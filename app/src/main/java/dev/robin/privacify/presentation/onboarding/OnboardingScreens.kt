@@ -85,12 +85,7 @@ import dev.robin.privacify.domain.onboarding.OnboardingStep
 import dev.robin.privacify.ui.components.PrivacifyBadge
 import dev.robin.privacify.ui.components.PrivacifyExpressiveCard
 import dev.robin.privacify.ui.components.PrivacifyIconBox
-import dev.robin.privacify.ui.theme.AutoGuardPrimary
-import dev.robin.privacify.ui.theme.BlueVibrant
-import dev.robin.privacify.ui.theme.GreenVibrant
-import dev.robin.privacify.ui.theme.OrangeVibrant
-import dev.robin.privacify.ui.theme.PurpleVibrant
-import dev.robin.privacify.ui.theme.RedVibrant
+import dev.robin.privacify.ui.theme.successColor
 
 @Composable
 fun OnboardingRoute(
@@ -622,8 +617,8 @@ private fun PermissionToggleItem(
 	isAdvanced: Boolean = false,
 	onClick: () -> Unit
 ) {
-	val iconTint = if (checked) GreenVibrant else MaterialTheme.colorScheme.onSurfaceVariant
-	val iconBg = if (checked) GreenVibrant.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainerHighest
+	val iconTint = if (checked) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.onSurfaceVariant
+	val iconBg = if (checked) MaterialTheme.colorScheme.successColor.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainerHighest
 
 	Row(
 		modifier = Modifier
@@ -648,7 +643,7 @@ private fun PermissionToggleItem(
 				)
 				if (isAdvanced) {
 					Spacer(Modifier.width(8.dp))
-					PrivacifyBadge(text = "ADVANCED", color = OrangeVibrant)
+					PrivacifyBadge(text = "ADVANCED", color = MaterialTheme.colorScheme.tertiary)
 				}
 			}
 			Spacer(Modifier.height(2.dp))
@@ -689,25 +684,25 @@ private fun FeatureIntroStepContent(
 			title = "Monitor Sensors",
 			description = "Track mic, camera and location access in real-time.",
 			icon = Icons.Rounded.VideocamOff,
-			color = PurpleVibrant
+			color = MaterialTheme.colorScheme.tertiary
 		),
 		FeatureItem(
 			title = "Block Trackers",
 			description = "Restrict internet access and stop data tracking.",
 			icon = Icons.Rounded.WifiOff,
-			color = BlueVibrant
+			color = MaterialTheme.colorScheme.secondary
 		),
 		FeatureItem(
 			title = "Lockdown Mode",
 			description = "One-tap system-wide sensor deactivation.",
 			icon = Icons.Rounded.Lock,
-			color = RedVibrant
+			color = MaterialTheme.colorScheme.error
 		),
 		FeatureItem(
 			title = "Auto-Guard",
 			description = "Smart protection that adapts to your usage.",
 			icon = Icons.Rounded.AutoAwesome,
-			color = AutoGuardPrimary
+			color = MaterialTheme.colorScheme.primary
 		)
 	)
 
