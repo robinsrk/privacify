@@ -48,6 +48,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.robin.privacify.data.onboarding.DatastoreOnboardingRepository
 import dev.robin.privacify.presentation.analytics.AnalyticsScreen
+import dev.robin.privacify.presentation.apps.AppListScreen
 import dev.robin.privacify.presentation.apps.AppsScreen
 import dev.robin.privacify.presentation.home.HomeScreen
 import dev.robin.privacify.presentation.lockdown.LockdownScreen
@@ -120,14 +121,37 @@ fun PrivacifyApp() {
 				exitTransition = { fadeOut(tween(250)) }
 			) {
 				composable(BottomNavDestination.HomeDestination.route) {
-					HomeScreen()
+					HomeScreen(
+						onNavigateToApps = {
+							navController.navigate("apps") {
+								popUpTo(navController.graph.findStartDestination().id) {
+									saveState = true
+								}
+								launchSingleTop = true
+								restoreState = true
+							}
+						},
+						onNavigateToHighRisk = { navController.navigate("app_list/risk/high") },
+						onNavigateToMediumRisk = { navController.navigate("app_list/risk/medium") },
+						onNavigateToPermissions = {
+							navController.navigate("analytics") {
+								popUpTo(navController.graph.findStartDestination().id) {
+									saveState = true
+								}
+								launchSingleTop = true
+								restoreState = true
+							}
+						}
+					)
 				}
 				composable(BottomNavDestination.AppsDestination.route) {
 					AppsScreen()
 				}
 				composable(BottomNavDestination.AnalyticsDestination.route) {
 					AnalyticsScreen(
-						onNavigateToHistory = { navController.navigate("sensor_history") }
+						onNavigateToHistory = { navController.navigate("sensor_history") },
+						onPermissionClick = { icon -> navController.navigate("app_list/perm/$icon") },
+						onRiskClick = { level -> navController.navigate("app_list/risk/$level") }
 					)
 				}
 				composable(BottomNavDestination.SettingsDestination.route) {
@@ -159,6 +183,13 @@ fun PrivacifyApp() {
 				}
 				composable("exemptions") {
 					ExemptionsScreen(
+						onBack = { navController.popBackStack() }
+					)
+				}
+				composable("app_list/{kind}/{value}") { backStackEntry ->
+					AppListScreen(
+						kind = backStackEntry.arguments?.getString("kind") ?: "risk",
+						value = backStackEntry.arguments?.getString("value") ?: "high",
 						onBack = { navController.popBackStack() }
 					)
 				}

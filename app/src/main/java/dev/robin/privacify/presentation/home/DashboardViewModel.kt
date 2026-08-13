@@ -157,6 +157,7 @@ class DashboardViewModel(
 		apps: List<AppPrivacyInfo>
 	): DashboardUiState {
 		val highRiskApps = apps.filter { it.riskLevel == AppRiskLevel.High }
+		val mediumRiskApps = apps.filter { it.riskLevel == AppRiskLevel.Medium }
 		val micApps = apps.filter { app -> app.permissionIcons.contains("mic") }
 		val cameraApps = apps.filter { app -> app.permissionIcons.contains("photo_camera") }
 		val locationApps = apps.filter { app -> app.permissionIcons.contains("location_on") }
@@ -188,6 +189,7 @@ class DashboardViewModel(
 			totalApps = apps.size,
 			totalPermissions = totalPermissions,
 			highRiskCount = highRiskApps.size,
+			mediumRiskCount = mediumRiskApps.size,
 			micAccessCount = micApps.size,
 			cameraAccessCount = cameraApps.size,
 			locationAccessCount = locationApps.size

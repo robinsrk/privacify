@@ -212,7 +212,7 @@ private fun FilterChip(
 }
 
 @Composable
-private fun AppRow(
+internal fun AppRow(
 	app: AppPrivacyInfo,
 	onClick: () -> Unit
 ) {

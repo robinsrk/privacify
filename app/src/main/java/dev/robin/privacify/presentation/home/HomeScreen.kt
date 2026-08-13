@@ -66,7 +66,12 @@ import dev.robin.privacify.ui.theme.ScoreOrange
 import dev.robin.privacify.ui.theme.ScoreRed
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+	onNavigateToApps: () -> Unit = {},
+	onNavigateToHighRisk: () -> Unit = {},
+	onNavigateToMediumRisk: () -> Unit = {},
+	onNavigateToPermissions: () -> Unit = {}
+) {
 	val context = LocalContext.current
 	val viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(context))
 	val state by viewModel.state.collectAsState()
@@ -84,12 +89,15 @@ fun HomeScreen() {
 		) {
 			PrivacyScoreCard(
 				score = state.privacyScore,
-				statusText = when {
-					state.privacyScore >= 90 -> "Secure"
-					state.privacyScore >= 75 -> "Moderate"
-					else -> "At Risk"
-				},
-				subtitle = state.statusSubtitle
+				highRiskCount = state.highRiskCount,
+				mediumRiskCount = state.mediumRiskCount,
+				onClick = {
+					when {
+						state.highRiskCount > 0 -> onNavigateToHighRisk()
+						state.mediumRiskCount > 0 -> onNavigateToMediumRisk()
+						else -> onNavigateToHighRisk()
+					}
+				}
 			)
 
 			PrivacifyAutoGuardCard(
@@ -113,7 +121,10 @@ fun HomeScreen() {
 			QuickStatsCard(
 				totalApps = state.totalApps,
 				totalPermissions = state.totalPermissions,
-				highRiskCount = state.highRiskCount
+				highRiskCount = state.highRiskCount,
+				onAppsClick = onNavigateToApps,
+				onPermissionsClick = onNavigateToPermissions,
+				onAtRiskClick = onNavigateToHighRisk
 			)
 
 			Row(
@@ -140,17 +151,30 @@ fun HomeScreen() {
 @Composable
 private fun PrivacyScoreCard(
 	score: Int,
-	statusText: String,
-	subtitle: String
+	highRiskCount: Int,
+	mediumRiskCount: Int,
+	onClick: () -> Unit
 ) {
+	val statusText = when {
+		highRiskCount > 0 -> "At Risk"
+		mediumRiskCount > 0 -> "Moderate"
+		else -> "Secure"
+	}
 	val statusColor = when {
-		score >= 90 -> ScoreGreen
-		score >= 75 -> ScoreOrange
-		else -> ScoreRed
+		highRiskCount > 0 -> ScoreRed
+		mediumRiskCount > 0 -> ScoreOrange
+		else -> ScoreGreen
+	}
+	val subtitle = when {
+		highRiskCount > 0 -> "$highRiskCount app(s) have elevated risk permissions"
+		mediumRiskCount > 0 -> "$mediumRiskCount app(s) have moderate risk permissions"
+		else -> "No risky permissions found"
 	}
 
 	Card(
-		modifier = Modifier.fillMaxWidth(),
+		modifier = Modifier
+			.fillMaxWidth()
+			.clickable { onClick() },
 		shape = MaterialTheme.shapes.extraLarge,
 		colors = CardDefaults.cardColors(
 			containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -384,7 +408,10 @@ private fun ScanNowButton(
 private fun QuickStatsCard(
 	totalApps: Int,
 	totalPermissions: Int,
-	highRiskCount: Int
+	highRiskCount: Int,
+	onAppsClick: () -> Unit,
+	onPermissionsClick: () -> Unit,
+	onAtRiskClick: () -> Unit
 ) {
 	Card(
 		modifier = Modifier.fillMaxWidth(),
@@ -403,19 +430,22 @@ private fun QuickStatsCard(
 				icon = Icons.Outlined.Shield,
 				value = "$totalApps",
 				label = "Apps",
-				color = BlueVibrant
+				color = BlueVibrant,
+				onClick = onAppsClick
 			)
 			StatItem(
 				icon = Icons.Outlined.Shield,
 				value = "$totalPermissions",
 				label = "Permissions",
-				color = OrangeVibrant
+				color = OrangeVibrant,
+				onClick = onPermissionsClick
 			)
 			StatItem(
 				icon = Icons.Outlined.Warning,
 				value = "$highRiskCount",
 				label = "At Risk",
-				color = if (highRiskCount > 0) RedVibrant else GreenVibrant
+				color = if (highRiskCount > 0) RedVibrant else GreenVibrant,
+				onClick = onAtRiskClick
 			)
 		}
 	}
@@ -426,9 +456,13 @@ private fun StatItem(
 	icon: androidx.compose.ui.graphics.vector.ImageVector,
 	value: String,
 	label: String,
-	color: androidx.compose.ui.graphics.Color
+	color: androidx.compose.ui.graphics.Color,
+	onClick: () -> Unit
 ) {
 	Column(
+		modifier = Modifier
+			.clickable { onClick() }
+			.padding(8.dp),
 		horizontalAlignment = Alignment.CenterHorizontally
 	) {
 		Box(

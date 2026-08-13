@@ -33,7 +33,9 @@ import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.Alignment
@@ -50,6 +52,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.data.sensorlog.SensorLogRepository
+import dev.robin.privacify.domain.apps.AppPrivacyInfo
+import dev.robin.privacify.presentation.apps.AppDetailBottomSheet
 import dev.robin.privacify.ui.components.PrivacifyBadge
 import dev.robin.privacify.ui.components.PrivacifyExpressiveCard
 import dev.robin.privacify.ui.theme.AmberVibrant
@@ -64,11 +68,14 @@ import java.util.Locale
 
 @Composable
 fun AnalyticsScreen(
-	onNavigateToHistory: () -> Unit = {}
+	onNavigateToHistory: () -> Unit = {},
+	onPermissionClick: (String) -> Unit = {},
+	onRiskClick: (String) -> Unit = {}
 ) {
 	val context = LocalContext.current
 	val viewModel: AnalyticsViewModel = viewModel(factory = AnalyticsViewModel.factory(context))
 	val state by viewModel.state.collectAsState()
+	var selectedApp by remember { mutableStateOf<AppPrivacyInfo?>(null) }
 
 	Surface(
 		modifier = Modifier.fillMaxSize(),
@@ -82,13 +89,23 @@ fun AnalyticsScreen(
 			verticalArrangement = Arrangement.spacedBy(16.dp)
 		) {
 			Header(totalApps = state.totalApps, totalGrants = state.totalPermissionGrants)
-			PermissionDistributionCard(state)
-			RiskBreakdownCard(state)
-			HighRiskAppsCard(state)
+			PermissionDistributionCard(state, onPermissionClick)
+			RiskBreakdownCard(state, onRiskClick)
+			HighRiskAppsCard(
+				state = state,
+				onAppClick = { selectedApp = it }
+			)
 			if (ProFeature.isAutoGuardAvailable()) {
 				SensorHistoryCard(onClick = onNavigateToHistory)
 			}
 		}
+	}
+
+	selectedApp?.let { app ->
+		AppDetailBottomSheet(
+			packageName = app.packageName,
+			onDismiss = { selectedApp = null }
+		)
 	}
 }
 
@@ -124,7 +141,8 @@ private fun Header(
 
 @Composable
 private fun PermissionDistributionCard(
-	state: AnalyticsUiState
+	state: AnalyticsUiState,
+	onPermissionClick: (String) -> Unit
 ) {
 	PrivacifyExpressiveCard {
 		Column(
@@ -140,11 +158,11 @@ private fun PermissionDistributionCard(
 			)
 			Spacer(modifier = Modifier.height(4.dp))
 			val maxCount = maxOf(state.locationAppCount, state.cameraAppCount, state.micAppCount, state.contactsAppCount, state.smsAppCount, 1)
-			PermissionBar(label = "Location", count = state.locationAppCount, color = BlueVibrant, maxCount = maxCount)
-			PermissionBar(label = "Camera", count = state.cameraAppCount, color = GreenVibrant, maxCount = maxCount)
-			PermissionBar(label = "Microphone", count = state.micAppCount, color = RedVibrant, maxCount = maxCount)
-			PermissionBar(label = "Contacts", count = state.contactsAppCount, color = OrangeVibrant, maxCount = maxCount)
-			PermissionBar(label = "SMS/Phone", count = state.smsAppCount, color = PurpleVibrant, maxCount = maxCount)
+			PermissionBar(label = "Location", count = state.locationAppCount, color = BlueVibrant, maxCount = maxCount, onClick = { onPermissionClick("location_on") })
+			PermissionBar(label = "Camera", count = state.cameraAppCount, color = GreenVibrant, maxCount = maxCount, onClick = { onPermissionClick("photo_camera") })
+			PermissionBar(label = "Microphone", count = state.micAppCount, color = RedVibrant, maxCount = maxCount, onClick = { onPermissionClick("mic") })
+			PermissionBar(label = "Contacts", count = state.contactsAppCount, color = OrangeVibrant, maxCount = maxCount, onClick = { onPermissionClick("contacts") })
+			PermissionBar(label = "SMS/Phone", count = state.smsAppCount, color = PurpleVibrant, maxCount = maxCount, onClick = { onPermissionClick("phone") })
 		}
 	}
 }
@@ -154,9 +172,16 @@ private fun PermissionBar(
 	label: String,
 	count: Int,
 	color: Color,
-	maxCount: Int
+	maxCount: Int,
+	onClick: () -> Unit
 ) {
-	Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+	Column(
+		modifier = Modifier
+			.fillMaxWidth()
+			.clickable { onClick() }
+			.padding(vertical = 4.dp),
+		verticalArrangement = Arrangement.spacedBy(4.dp)
+	) {
 		Row(
 			modifier = Modifier.fillMaxWidth(),
 			horizontalArrangement = Arrangement.SpaceBetween
@@ -197,7 +222,8 @@ private fun PermissionBar(
 
 @Composable
 private fun RiskBreakdownCard(
-	state: AnalyticsUiState
+	state: AnalyticsUiState,
+	onRiskClick: (String) -> Unit
 ) {
 	PrivacifyExpressiveCard {
 		Column(
@@ -215,9 +241,9 @@ private fun RiskBreakdownCard(
 				modifier = Modifier.fillMaxWidth(),
 				horizontalArrangement = Arrangement.SpaceEvenly
 			) {
-				RiskBadge(label = "High", count = state.highRiskCount, color = RedVibrant)
-				RiskBadge(label = "Medium", count = state.mediumRiskCount, color = OrangeVibrant)
-				RiskBadge(label = "Low", count = state.lowRiskCount, color = GreenVibrant)
+				RiskBadge(label = "High", count = state.highRiskCount, color = RedVibrant, onClick = { onRiskClick("high") })
+				RiskBadge(label = "Medium", count = state.mediumRiskCount, color = OrangeVibrant, onClick = { onRiskClick("medium") })
+				RiskBadge(label = "Low", count = state.lowRiskCount, color = GreenVibrant, onClick = { onRiskClick("low") })
 			}
 			Text(
 				text = "${state.totalPermissionGrants} total permission grants across ${state.totalApps} apps",
@@ -232,9 +258,13 @@ private fun RiskBreakdownCard(
 private fun RiskBadge(
 	label: String,
 	count: Int,
-	color: Color
+	color: Color,
+	onClick: () -> Unit
 ) {
 	Column(
+		modifier = Modifier
+			.clickable { onClick() }
+			.padding(8.dp),
 		horizontalAlignment = Alignment.CenterHorizontally
 	) {
 		Text(
@@ -254,7 +284,8 @@ private fun RiskBadge(
 
 @Composable
 private fun HighRiskAppsCard(
-	state: AnalyticsUiState
+	state: AnalyticsUiState,
+	onAppClick: (AppPrivacyInfo) -> Unit
 ) {
 	PrivacifyExpressiveCard {
 		Column(
@@ -291,7 +322,8 @@ private fun HighRiskAppsCard(
 			state.highRiskApps.forEach { app ->
 				HighRiskRow(
 					name = app.appName,
-					description = app.permissionsSummary
+					description = app.permissionsSummary,
+					onClick = { onAppClick(app) }
 				)
 			}
 		}
@@ -301,13 +333,15 @@ private fun HighRiskAppsCard(
 @Composable
 private fun HighRiskRow(
 	name: String,
-	description: String
+	description: String,
+	onClick: () -> Unit
 ) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
 			.clip(MaterialTheme.shapes.large)
 			.background(RedVibrant.copy(alpha = 0.06f))
+			.clickable { onClick() }
 			.padding(12.dp),
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 		verticalAlignment = Alignment.CenterVertically

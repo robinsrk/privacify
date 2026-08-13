@@ -6,6 +6,7 @@ data class DashboardUiState(
 	val totalApps: Int = 0,
 	val totalPermissions: Int = 0,
 	val highRiskCount: Int = 0,
+	val mediumRiskCount: Int = 0,
 	val micAccessCount: Int = 0,
 	val cameraAccessCount: Int = 0,
 	val locationAccessCount: Int = 0,
