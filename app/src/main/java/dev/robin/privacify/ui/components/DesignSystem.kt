@@ -57,9 +57,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import dev.robin.privacify.core.provider.ProFeature
-import dev.robin.privacify.ui.theme.AutoGuardGlow
-import dev.robin.privacify.ui.theme.AutoGuardPrimary
 import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
+import dev.robin.privacify.ui.theme.sensorGradient
 import dev.robin.privacify.ui.theme.MdSpacing
 
 @Composable
@@ -473,7 +472,7 @@ fun PrivacifyAutoGuardCard(
 		modifier = modifier.fillMaxWidth(),
 		shape = MaterialTheme.shapes.extraLarge,
 		colors = CardDefaults.cardColors(
-			containerColor = AutoGuardPrimary
+			containerColor = MaterialTheme.colorScheme.primary
 		),
 		elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
 	) {
@@ -551,7 +550,7 @@ fun PrivacifyProDialog(
 						.fillMaxWidth()
 						.background(
 							Brush.linearGradient(
-								colors = listOf(AutoGuardPrimary, AutoGuardGlow.copy(alpha = 0.6f)),
+								colors = MaterialTheme.colorScheme.sensorGradient,
 								start = androidx.compose.ui.geometry.Offset(0f, 0f),
 								end = androidx.compose.ui.geometry.Offset(
 									Float.POSITIVE_INFINITY,
@@ -619,7 +618,7 @@ fun PrivacifyProDialog(
 							.height(48.dp),
 						shape = ExpressiveLargeIncreased,
 						colors = ButtonDefaults.buttonColors(
-							containerColor = AutoGuardPrimary
+							containerColor = MaterialTheme.colorScheme.primary
 						)
 					) {
 						Icon(
