@@ -2,31 +2,6 @@ package dev.robin.privacify.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val SeedColor = Color(0xFF6750A4)
-
-val AutoGuardPrimary = Color(0xFF7C3AED)
-val AutoGuardSecondary = Color(0xFFA855F7)
-val AutoGuardGlow = Color(0xFFC084FC)
-
-val LockdownRed = Color(0xFFDC2626)
-val LockdownRedDark = Color(0xFF991B1B)
-
-val GreenVibrant = Color(0xFF10B981)
-val GreenVibrantDark = Color(0xFF065F46)
-val RedVibrant = Color(0xFFEF4444)
-val OrangeVibrant = Color(0xFFF97316)
-val AmberVibrant = Color(0xFFF59E0B)
-val PurpleVibrant = Color(0xFFA855F7)
-val BlueVibrant = Color(0xFF3B82F6)
-
-val ScoreGreen = Color(0xFF10B981)
-val ScoreOrange = Color(0xFFF59E0B)
-val ScoreRed = Color(0xFFEF4444)
-
-val GradientStart = Color(0xFF14B8A6)
-val GradientMid = Color(0xFF0EA5E9)
-val GradientEnd = Color(0xFF7C3AED)
-
 val PrimaryLight = Color(0xFF6750A4)
 val OnPrimaryLight = Color(0xFFFFFFFF)
 val PrimaryContainerLight = Color(0xFFEADDFF)
