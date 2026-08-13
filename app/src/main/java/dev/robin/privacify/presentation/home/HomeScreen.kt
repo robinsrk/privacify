@@ -54,16 +54,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
 import dev.robin.privacify.ui.components.SensorCard
-import dev.robin.privacify.ui.theme.AmberVibrant
-import dev.robin.privacify.ui.theme.BlueVibrant
-import dev.robin.privacify.ui.theme.GreenVibrant
-import dev.robin.privacify.ui.theme.LockdownRed
+import dev.robin.privacify.ui.theme.cameraColor
+import dev.robin.privacify.ui.theme.locationColor
+import dev.robin.privacify.ui.theme.lockdownColor
 import dev.robin.privacify.ui.theme.MdSpacing
-import dev.robin.privacify.ui.theme.OrangeVibrant
-import dev.robin.privacify.ui.theme.RedVibrant
-import dev.robin.privacify.ui.theme.ScoreGreen
-import dev.robin.privacify.ui.theme.ScoreOrange
-import dev.robin.privacify.ui.theme.ScoreRed
+import dev.robin.privacify.ui.theme.micColor
+import dev.robin.privacify.ui.theme.riskHighColor
+import dev.robin.privacify.ui.theme.riskLowColor
+import dev.robin.privacify.ui.theme.riskMediumColor
 
 @Composable
 fun HomeScreen(
@@ -161,9 +159,9 @@ private fun PrivacyScoreCard(
 		else -> "Secure"
 	}
 	val statusColor = when {
-		highRiskCount > 0 -> ScoreRed
-		mediumRiskCount > 0 -> ScoreOrange
-		else -> ScoreGreen
+		highRiskCount > 0 -> MaterialTheme.colorScheme.riskHighColor
+		mediumRiskCount > 0 -> MaterialTheme.colorScheme.riskMediumColor
+		else -> MaterialTheme.colorScheme.riskLowColor
 	}
 	val subtitle = when {
 		highRiskCount > 0 -> "$highRiskCount app(s) have elevated risk permissions"
@@ -283,7 +281,7 @@ private fun ProtectionSection(
 					icon = Icons.Outlined.MicOff,
 					title = "Mic",
 					active = micActive,
-					activeColor = RedVibrant,
+					activeColor = MaterialTheme.colorScheme.micColor,
 					onClick = { if (hasAccess) onMicToggle() }
 				)
 				Spacer(modifier = Modifier.width(10.dp))
@@ -291,7 +289,7 @@ private fun ProtectionSection(
 					icon = Icons.Outlined.CameraAlt,
 					title = "Camera",
 					active = cameraActive,
-					activeColor = OrangeVibrant,
+					activeColor = MaterialTheme.colorScheme.cameraColor,
 					onClick = { if (hasAccess) onCameraToggle() }
 				)
 				Spacer(modifier = Modifier.width(10.dp))
@@ -299,7 +297,7 @@ private fun ProtectionSection(
 					icon = Icons.Outlined.LocationOn,
 					title = "Location",
 					active = locationActive,
-					activeColor = AmberVibrant,
+					activeColor = MaterialTheme.colorScheme.locationColor,
 					onClick = { if (hasAccess) onLocationToggle() }
 				)
 			}
@@ -324,7 +322,7 @@ private fun LockdownRow(
 			.clickable(enabled = hasAccess) { onToggle() },
 		shape = MaterialTheme.shapes.large,
 		color = when {
-			isActive -> LockdownRed
+			isActive -> MaterialTheme.colorScheme.lockdownColor
 			hasAccess -> MaterialTheme.colorScheme.surfaceBright
 			else -> MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.6f)
 		}
@@ -430,21 +428,21 @@ private fun QuickStatsCard(
 				icon = Icons.Outlined.Shield,
 				value = "$totalApps",
 				label = "Apps",
-				color = BlueVibrant,
+				color = MaterialTheme.colorScheme.primary,
 				onClick = onAppsClick
 			)
 			StatItem(
 				icon = Icons.Outlined.Shield,
 				value = "$totalPermissions",
 				label = "Permissions",
-				color = OrangeVibrant,
+				color = MaterialTheme.colorScheme.tertiary,
 				onClick = onPermissionsClick
 			)
 			StatItem(
 				icon = Icons.Outlined.Warning,
 				value = "$highRiskCount",
 				label = "At Risk",
-				color = if (highRiskCount > 0) RedVibrant else GreenVibrant,
+				color = if (highRiskCount > 0) MaterialTheme.colorScheme.riskHighColor else MaterialTheme.colorScheme.riskLowColor,
 				onClick = onAtRiskClick
 			)
 		}
