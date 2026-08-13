@@ -52,12 +52,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.ui.components.SensorCard
-import dev.robin.privacify.ui.theme.GreenVibrant
-import dev.robin.privacify.ui.theme.LockdownRed
-import dev.robin.privacify.ui.theme.AmberVibrant
 import dev.robin.privacify.ui.theme.MdSpacing
-import dev.robin.privacify.ui.theme.OrangeVibrant
-import dev.robin.privacify.ui.theme.RedVibrant
+import dev.robin.privacify.ui.theme.cameraColor
+import dev.robin.privacify.ui.theme.locationColor
+import dev.robin.privacify.ui.theme.lockdownColor
+import dev.robin.privacify.ui.theme.micColor
+import dev.robin.privacify.ui.theme.successColor
 
 @Composable
 fun LockdownScreen(
@@ -128,21 +128,21 @@ fun LockdownScreen(
 					icon = Icons.Outlined.Mic,
 					title = "Mic",
 					active = state.micKilled,
-					activeColor = RedVibrant,
+					activeColor = MaterialTheme.colorScheme.micColor,
 					onClick = { viewModel.toggleMic() }
 				)
 				SensorCard(
 					icon = Icons.Outlined.CameraAlt,
 					title = "Camera",
 					active = state.cameraKilled,
-					activeColor = OrangeVibrant,
+					activeColor = MaterialTheme.colorScheme.cameraColor,
 					onClick = { viewModel.toggleCamera() }
 				)
 				SensorCard(
 					icon = Icons.Outlined.LocationOn,
 					title = "Location",
 					active = state.locationKilled,
-					activeColor = AmberVibrant,
+					activeColor = MaterialTheme.colorScheme.locationColor,
 					onClick = { viewModel.toggleLocation() }
 				)
 			}
@@ -153,7 +153,7 @@ fun LockdownScreen(
 				modifier = Modifier
 					.fillMaxWidth()
 					.clip(MaterialTheme.shapes.large)
-					.background(RedVibrant.copy(alpha = 0.08f))
+					.background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f))
 					.padding(MdSpacing.sm)
 					.semantics {
 						contentDescription = "Important: Lockdown mode will disable active communications. Emergency calls may be affected."
@@ -167,13 +167,13 @@ fun LockdownScreen(
 						modifier = Modifier
 							.size(24.dp)
 							.clip(CircleShape)
-							.background(RedVibrant.copy(alpha = 0.2f)),
+							.background(MaterialTheme.colorScheme.error.copy(alpha = 0.2f)),
 						contentAlignment = Alignment.Center
 					) {
 						Icon(
 							imageVector = Icons.AutoMirrored.Filled.Help,
 							contentDescription = null,
-							tint = RedVibrant,
+							tint = MaterialTheme.colorScheme.error,
 							modifier = Modifier.size(14.dp)
 						)
 					}
@@ -182,7 +182,7 @@ fun LockdownScreen(
 							text = "Important",
 							style = MaterialTheme.typography.titleSmall,
 							fontWeight = FontWeight.Black,
-							color = RedVibrant
+							color = MaterialTheme.colorScheme.error
 						)
 						Spacer(modifier = Modifier.height(4.dp))
 						Text(
@@ -205,7 +205,7 @@ private fun PanicButton(
 	onToggle: () -> Unit
 ) {
 	val bgColor by animateColorAsState(
-		targetValue = if (activated) LockdownRed else MaterialTheme.colorScheme.primary,
+		targetValue = if (activated) MaterialTheme.colorScheme.lockdownColor else MaterialTheme.colorScheme.primary,
 		animationSpec = spring(
 			stiffness = Spring.StiffnessMedium,
 			dampingRatio = Spring.DampingRatioMediumBouncy
@@ -279,7 +279,7 @@ private fun StatusBanner(active: Boolean) {
 			.fillMaxWidth()
 			.clip(MaterialTheme.shapes.extraLarge)
 			.background(
-				if (active) GreenVibrant.copy(alpha = 0.12f)
+				if (active) MaterialTheme.colorScheme.successColor.copy(alpha = 0.12f)
 				else MaterialTheme.colorScheme.surfaceBright
 			)
 			.padding(MdSpacing.sm)
@@ -292,7 +292,7 @@ private fun StatusBanner(active: Boolean) {
 		Icon(
 			imageVector = Icons.Outlined.Security,
 			contentDescription = null,
-			tint = if (active) GreenVibrant else MaterialTheme.colorScheme.onSurfaceVariant,
+			tint = if (active) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.onSurfaceVariant,
 			modifier = Modifier.size(24.dp)
 		)
 		Column {
@@ -300,7 +300,7 @@ private fun StatusBanner(active: Boolean) {
 				text = if (active) "All sensors disabled" else "Standard mode",
 				style = MaterialTheme.typography.titleSmall,
 				fontWeight = FontWeight.Black,
-				color = if (active) GreenVibrant else MaterialTheme.colorScheme.onSurface
+				color = if (active) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.onSurface
 			)
 			Text(
 				text = if (active) "Lockdown is active — device is secured"
