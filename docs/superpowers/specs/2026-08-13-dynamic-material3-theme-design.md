@@ -20,6 +20,17 @@ call sites), so the UI ignores the wallpaper.
 - No changes to typography or shapes.
 - No behavior changes in ViewModels/services.
 
+## Note (final review, 2026-08-13)
+
+The approved mapping row "Contacts/SMS → secondary" was refined during
+implementation for visual distinction and hue fidelity: original
+`PurpleVibrant` usages (SMS/Phone bar, root/advanced/scan-frequency items)
+map to `tertiary`, original `BlueVibrant` usages (Location, Contacts) map to
+`secondary`. `SeedColor` was removed (it was already dead code at baseline).
+On the Auto Guard card and Pro dialog, foreground is `onPrimary`/`onPrimary`
+alpha variants instead of hardcoded white to preserve contrast against the
+dynamic `primary` container in dark mode.
+
 ## Approach
 
 Semantic role accessors: add extension properties on `ColorScheme` in the
@@ -34,7 +45,8 @@ is a one-line change, and every accent follows the system wallpaper.
 |---|---|---|
 | Mic, High Risk, Lockdown, At Risk, score-red | `RedVibrant` / `LockdownRed` / `ScoreRed` | `error` |
 | Camera, Medium Risk, score-orange, Permissions count | `OrangeVibrant` / `ScoreOrange` | `tertiary` |
-| Location, amber, Contacts/SMS | `AmberVibrant` / `PurpleVibrant` | `secondary` |
+| Location, amber, Contacts | `AmberVibrant` / `BlueVibrant` | `secondary` |
+| SMS/Phone, root/advanced, Purple | `PurpleVibrant` | `tertiary` |
 | Low Risk, Secure, score-green, Apps count | `GreenVibrant` / `ScoreGreen` / `BlueVibrant` | `primary` |
 | Auto Guard card + gradients | `AutoGuardPrimary` / `GradientStart/Mid/End` | gradient `primary → tertiary`; glow → `primaryContainer` |
 | Mic/Camera/Location sensor card "active" colors | `RedVibrant` / `OrangeVibrant` / `AmberVibrant` | `error` / `tertiary` / `secondary` |

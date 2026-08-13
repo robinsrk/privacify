@@ -58,8 +58,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
-import dev.robin.privacify.ui.theme.sensorGradient
 import dev.robin.privacify.ui.theme.MdSpacing
+import dev.robin.privacify.ui.theme.sensorGradient
 
 @Composable
 fun PrivacifyCard(
@@ -487,14 +487,14 @@ fun PrivacifyAutoGuardCard(
 					text = "Auto-Guard",
 					style = MaterialTheme.typography.titleMedium,
 					fontWeight = FontWeight.Bold,
-					color = Color.White
+					color = MaterialTheme.colorScheme.onPrimary
 				)
 				Spacer(modifier = Modifier.height(2.dp))
 				Text(
 					text = if (enabled) "Monitors sensors & pauses kill switches when in use"
 					else "Intelligent sensor protection",
 					style = MaterialTheme.typography.bodySmall,
-					color = Color.White.copy(alpha = 0.8f)
+					color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
 				)
 			}
 			Switch(
@@ -566,21 +566,21 @@ fun PrivacifyProDialog(
 							imageVector = Icons.Default.Lock,
 							contentDescription = null,
 							modifier = Modifier.size(40.dp),
-							tint = Color.White
+							tint = MaterialTheme.colorScheme.onPrimary
 						)
 						Spacer(modifier = Modifier.height(12.dp))
 						Text(
 							text = "Pro Feature",
 							style = MaterialTheme.typography.titleLarge,
 							fontWeight = FontWeight.Black,
-							color = Color.White
+							color = MaterialTheme.colorScheme.onPrimary
 						)
 						Spacer(modifier = Modifier.height(MdSpacing.xxs))
 						Text(
 							text = featureName,
 							style = MaterialTheme.typography.bodyMedium,
 							fontWeight = FontWeight.Bold,
-							color = Color.White.copy(alpha = 0.85f)
+							color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
 						)
 					}
 				}
