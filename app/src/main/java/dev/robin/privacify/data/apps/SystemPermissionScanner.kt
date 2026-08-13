@@ -162,6 +162,15 @@ class SystemPermissionScanner private constructor(
 		) {
 			icons.add("folder")
 		}
+		if (granted.any {
+				it == android.Manifest.permission.READ_SMS ||
+						it == android.Manifest.permission.SEND_SMS ||
+						it == android.Manifest.permission.READ_PHONE_STATE ||
+						it == android.Manifest.permission.CALL_PHONE
+			}
+		) {
+			icons.add("phone")
+		}
 
 		return icons
 	}
