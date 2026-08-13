@@ -54,10 +54,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.data.sensorlog.SensorEvent
-import dev.robin.privacify.ui.theme.AmberVibrant
-import dev.robin.privacify.ui.theme.GreenVibrant
-import dev.robin.privacify.ui.theme.OrangeVibrant
-import dev.robin.privacify.ui.theme.RedVibrant
+import dev.robin.privacify.ui.theme.cameraColor
+import dev.robin.privacify.ui.theme.locationColor
+import dev.robin.privacify.ui.theme.micColor
+import dev.robin.privacify.ui.theme.successColor
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -406,7 +406,7 @@ private fun TimelineSessionCard(session: SensorSession) {
                         modifier = Modifier
                             .size(10.dp)
                             .clip(CircleShape)
-                            .background(GreenVibrant)
+                            .background(MaterialTheme.colorScheme.successColor)
                     )
                     // Vertical line
                     Box(
@@ -421,7 +421,7 @@ private fun TimelineSessionCard(session: SensorSession) {
                             modifier = Modifier
                                 .size(10.dp)
                                 .clip(CircleShape)
-                                .background(RedVibrant)
+                                .background(MaterialTheme.colorScheme.error)
                         )
                     } else {
                         Box(
@@ -448,7 +448,7 @@ private fun TimelineSessionCard(session: SensorSession) {
                         text = "Started",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = GreenVibrant
+                        color = MaterialTheme.colorScheme.successColor
                     )
                     Text(
                         text = timeFormat.format(Date(session.startTime)),
@@ -487,7 +487,7 @@ private fun TimelineSessionCard(session: SensorSession) {
                             text = "Stopped",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = RedVibrant
+                            color = MaterialTheme.colorScheme.error
                         )
                         Text(
                             text = timeFormat.format(Date(stopTime!!)),
@@ -502,7 +502,7 @@ private fun TimelineSessionCard(session: SensorSession) {
                         text = "Active",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
-                        color = GreenVibrant,
+                        color = MaterialTheme.colorScheme.successColor,
                         letterSpacing = 1.sp
                     )
                 }
@@ -575,9 +575,9 @@ private fun sensorIcon(type: String): ImageVector = when (type) {
 
 @Composable
 private fun sensorColor(type: String): Color = when (type) {
-    SensorEvent.TYPE_MIC -> RedVibrant
-    SensorEvent.TYPE_CAMERA -> OrangeVibrant
-    SensorEvent.TYPE_LOCATION -> AmberVibrant
+    SensorEvent.TYPE_MIC -> MaterialTheme.colorScheme.micColor
+    SensorEvent.TYPE_CAMERA -> MaterialTheme.colorScheme.cameraColor
+    SensorEvent.TYPE_LOCATION -> MaterialTheme.colorScheme.locationColor
     else -> MaterialTheme.colorScheme.primary
 }
 
