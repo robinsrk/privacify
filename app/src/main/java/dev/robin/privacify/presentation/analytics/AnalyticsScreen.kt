@@ -56,12 +56,12 @@ import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.presentation.apps.AppDetailBottomSheet
 import dev.robin.privacify.ui.components.PrivacifyBadge
 import dev.robin.privacify.ui.components.PrivacifyExpressiveCard
-import dev.robin.privacify.ui.theme.AmberVibrant
-import dev.robin.privacify.ui.theme.BlueVibrant
-import dev.robin.privacify.ui.theme.GreenVibrant
-import dev.robin.privacify.ui.theme.OrangeVibrant
-import dev.robin.privacify.ui.theme.PurpleVibrant
-import dev.robin.privacify.ui.theme.RedVibrant
+import dev.robin.privacify.ui.theme.cameraColor
+import dev.robin.privacify.ui.theme.locationColor
+import dev.robin.privacify.ui.theme.micColor
+import dev.robin.privacify.ui.theme.riskHighColor
+import dev.robin.privacify.ui.theme.riskLowColor
+import dev.robin.privacify.ui.theme.riskMediumColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -158,11 +158,11 @@ private fun PermissionDistributionCard(
 			)
 			Spacer(modifier = Modifier.height(4.dp))
 			val maxCount = maxOf(state.locationAppCount, state.cameraAppCount, state.micAppCount, state.contactsAppCount, state.smsAppCount, 1)
-			PermissionBar(label = "Location", count = state.locationAppCount, color = BlueVibrant, maxCount = maxCount, onClick = { onPermissionClick("location_on") })
-			PermissionBar(label = "Camera", count = state.cameraAppCount, color = GreenVibrant, maxCount = maxCount, onClick = { onPermissionClick("photo_camera") })
-			PermissionBar(label = "Microphone", count = state.micAppCount, color = RedVibrant, maxCount = maxCount, onClick = { onPermissionClick("mic") })
-			PermissionBar(label = "Contacts", count = state.contactsAppCount, color = OrangeVibrant, maxCount = maxCount, onClick = { onPermissionClick("contacts") })
-			PermissionBar(label = "SMS/Phone", count = state.smsAppCount, color = PurpleVibrant, maxCount = maxCount, onClick = { onPermissionClick("phone") })
+			PermissionBar(label = "Location", count = state.locationAppCount, color = MaterialTheme.colorScheme.locationColor, maxCount = maxCount, onClick = { onPermissionClick("location_on") })
+			PermissionBar(label = "Camera", count = state.cameraAppCount, color = MaterialTheme.colorScheme.cameraColor, maxCount = maxCount, onClick = { onPermissionClick("photo_camera") })
+			PermissionBar(label = "Microphone", count = state.micAppCount, color = MaterialTheme.colorScheme.micColor, maxCount = maxCount, onClick = { onPermissionClick("mic") })
+			PermissionBar(label = "Contacts", count = state.contactsAppCount, color = MaterialTheme.colorScheme.secondary, maxCount = maxCount, onClick = { onPermissionClick("contacts") })
+			PermissionBar(label = "SMS/Phone", count = state.smsAppCount, color = MaterialTheme.colorScheme.tertiary, maxCount = maxCount, onClick = { onPermissionClick("phone") })
 		}
 	}
 }
@@ -241,9 +241,9 @@ private fun RiskBreakdownCard(
 				modifier = Modifier.fillMaxWidth(),
 				horizontalArrangement = Arrangement.SpaceEvenly
 			) {
-				RiskBadge(label = "High", count = state.highRiskCount, color = RedVibrant, onClick = { onRiskClick("high") })
-				RiskBadge(label = "Medium", count = state.mediumRiskCount, color = OrangeVibrant, onClick = { onRiskClick("medium") })
-				RiskBadge(label = "Low", count = state.lowRiskCount, color = GreenVibrant, onClick = { onRiskClick("low") })
+				RiskBadge(label = "High", count = state.highRiskCount, color = MaterialTheme.colorScheme.riskHighColor, onClick = { onRiskClick("high") })
+				RiskBadge(label = "Medium", count = state.mediumRiskCount, color = MaterialTheme.colorScheme.riskMediumColor, onClick = { onRiskClick("medium") })
+				RiskBadge(label = "Low", count = state.lowRiskCount, color = MaterialTheme.colorScheme.riskLowColor, onClick = { onRiskClick("low") })
 			}
 			Text(
 				text = "${state.totalPermissionGrants} total permission grants across ${state.totalApps} apps",
@@ -340,7 +340,7 @@ private fun HighRiskRow(
 		modifier = Modifier
 			.fillMaxWidth()
 			.clip(MaterialTheme.shapes.large)
-			.background(RedVibrant.copy(alpha = 0.06f))
+			.background(MaterialTheme.colorScheme.riskHighColor.copy(alpha = 0.06f))
 			.clickable { onClick() }
 			.padding(12.dp),
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -350,14 +350,14 @@ private fun HighRiskRow(
 			modifier = Modifier
 				.size(40.dp)
 				.clip(CircleShape)
-				.background(RedVibrant.copy(alpha = 0.15f)),
+				.background(MaterialTheme.colorScheme.riskHighColor.copy(alpha = 0.15f)),
 			contentAlignment = Alignment.Center
 		) {
 			Text(
 				text = name.firstOrNull()?.uppercase() ?: "",
 				style = MaterialTheme.typography.titleSmall,
 				fontWeight = FontWeight.Black,
-				color = RedVibrant
+				color = MaterialTheme.colorScheme.riskHighColor
 			)
 		}
 		Column(modifier = Modifier.weight(1f)) {
@@ -371,7 +371,7 @@ private fun HighRiskRow(
 					style = MaterialTheme.typography.bodyMedium,
 					fontWeight = FontWeight.Bold
 				)
-				PrivacifyBadge(text = "HIGH", color = RedVibrant)
+				PrivacifyBadge(text = "HIGH", color = MaterialTheme.colorScheme.riskHighColor)
 			}
 			Spacer(modifier = Modifier.height(2.dp))
 			Text(
@@ -462,9 +462,9 @@ private fun MiniTimelineRow(session: MiniSession) {
 		else -> Icons.Outlined.History
 	}
 	val sensorColor = when (session.type) {
-		SensorEvent.TYPE_MIC -> RedVibrant
-		SensorEvent.TYPE_CAMERA -> OrangeVibrant
-		SensorEvent.TYPE_LOCATION -> AmberVibrant
+		SensorEvent.TYPE_MIC -> MaterialTheme.colorScheme.micColor
+		SensorEvent.TYPE_CAMERA -> MaterialTheme.colorScheme.cameraColor
+		SensorEvent.TYPE_LOCATION -> MaterialTheme.colorScheme.locationColor
 		else -> MaterialTheme.colorScheme.primary
 	}
 	val label = when (session.type) {
