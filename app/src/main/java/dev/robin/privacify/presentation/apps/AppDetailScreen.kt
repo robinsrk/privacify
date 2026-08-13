@@ -59,9 +59,9 @@ import dev.robin.privacify.ui.components.PrivacifyExpressiveCard
 import dev.robin.privacify.ui.components.PrivacifyIconBox
 import dev.robin.privacify.ui.theme.ExpressiveExtraLargeIncreased
 import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
-import dev.robin.privacify.ui.theme.GreenVibrant
-import dev.robin.privacify.ui.theme.OrangeVibrant
-import dev.robin.privacify.ui.theme.RedVibrant
+import dev.robin.privacify.ui.theme.riskHighColor
+import dev.robin.privacify.ui.theme.riskLowColor
+import dev.robin.privacify.ui.theme.riskMediumColor
 
 
 data class PermissionDetail(
@@ -142,9 +142,9 @@ private fun AppDetailScreen(
 	onAction: (String) -> Unit
 ) {
 	val riskColor = when (app.riskLevel) {
-		AppRiskLevel.High -> RedVibrant
-		AppRiskLevel.Medium -> OrangeVibrant
-		AppRiskLevel.Low -> GreenVibrant
+		AppRiskLevel.High -> MaterialTheme.colorScheme.riskHighColor
+		AppRiskLevel.Medium -> MaterialTheme.colorScheme.riskMediumColor
+		AppRiskLevel.Low -> MaterialTheme.colorScheme.riskLowColor
 	}
 
 	Surface(
@@ -381,9 +381,9 @@ private fun AppDetailContent(
 	onAction: (String) -> Unit
 ) {
 	val riskColor = when (app.riskLevel) {
-		AppRiskLevel.High -> RedVibrant
-		AppRiskLevel.Medium -> OrangeVibrant
-		AppRiskLevel.Low -> GreenVibrant
+		AppRiskLevel.High -> MaterialTheme.colorScheme.riskHighColor
+		AppRiskLevel.Medium -> MaterialTheme.colorScheme.riskMediumColor
+		AppRiskLevel.Low -> MaterialTheme.colorScheme.riskLowColor
 	}
 
 	Header(app, riskColor)
@@ -423,8 +423,8 @@ private fun PermissionRow(
 			modifier = Modifier
 				.clip(CircleShape)
 				.background(
-					if (isGranted) RedVibrant.copy(alpha = 0.12f)
-					else GreenVibrant.copy(alpha = 0.12f)
+					if (isGranted) MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+					else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
 				)
 				.padding(horizontal = 12.dp, vertical = 6.dp)
 		) {
@@ -432,7 +432,7 @@ private fun PermissionRow(
 				text = if (isGranted) "Granted" else "Denied",
 				style = MaterialTheme.typography.labelSmall,
 				fontWeight = FontWeight.Bold,
-				color = if (isGranted) RedVibrant else GreenVibrant
+				color = if (isGranted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
 			)
 		}
 	}
@@ -459,7 +459,7 @@ private fun AdvancedControls(
 						onAction(pendingActionId)
 					}
 				) {
-					Text("Execute", color = RedVibrant, fontWeight = FontWeight.Black)
+					Text("Execute", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Black)
 				}
 			},
 			dismissButton = {
@@ -482,7 +482,7 @@ private fun AdvancedControls(
 				text = "ADVANCED CONTROLS",
 				style = MaterialTheme.typography.labelMedium,
 				fontWeight = FontWeight.Black,
-				color = RedVibrant
+				color = MaterialTheme.colorScheme.error
 			)
 			Row(
 				verticalAlignment = Alignment.CenterVertically,
@@ -492,13 +492,13 @@ private fun AdvancedControls(
 					modifier = Modifier
 						.size(8.dp)
 						.clip(CircleShape)
-						.background(RedVibrant)
+						.background(MaterialTheme.colorScheme.error)
 				)
 				Text(
 					text = "ROOT ONLY",
 					style = MaterialTheme.typography.labelSmall,
 					fontWeight = FontWeight.Black,
-					color = RedVibrant
+					color = MaterialTheme.colorScheme.error
 				)
 			}
 		}
@@ -556,7 +556,7 @@ private fun AdvancedActionCard(
 		modifier = Modifier
 			.fillMaxWidth()
 			.clip(ExpressiveLargeIncreased)
-			.background(RedVibrant.copy(alpha = 0.06f * alpha))
+			.background(MaterialTheme.colorScheme.error.copy(alpha = 0.06f * alpha))
 			.clickable(enabled = enabled) { onClick() }
 			.padding(horizontal = 16.dp, vertical = 12.dp),
 		verticalAlignment = Alignment.CenterVertically,
@@ -564,8 +564,8 @@ private fun AdvancedActionCard(
 	) {
 		PrivacifyIconBox(
 			icon = icon,
-			tint = RedVibrant,
-			background = RedVibrant.copy(alpha = 0.12f),
+			tint = MaterialTheme.colorScheme.error,
+			background = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
 			iconSize = 20
 		)
 		Column(modifier = Modifier.weight(1f)) {
@@ -584,14 +584,14 @@ private fun AdvancedActionCard(
 		Box(
 			modifier = Modifier
 				.clip(RoundedCornerShape(999.dp))
-				.background(RedVibrant.copy(alpha = 0.12f))
+				.background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f))
 				.padding(horizontal = 12.dp, vertical = 6.dp)
 		) {
 			Text(
 				text = "Action",
 				style = MaterialTheme.typography.labelSmall,
 				fontWeight = FontWeight.Black,
-				color = RedVibrant
+				color = MaterialTheme.colorScheme.error
 			)
 		}
 	}

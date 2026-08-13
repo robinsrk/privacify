@@ -54,9 +54,9 @@ import dev.robin.privacify.domain.apps.AppRiskLevel
 import dev.robin.privacify.presentation.apps.AppDetailBottomSheet
 import dev.robin.privacify.ui.components.PrivacifyBadge
 import dev.robin.privacify.ui.components.PrivacifyExpressiveCard
-import dev.robin.privacify.ui.theme.GreenVibrant
-import dev.robin.privacify.ui.theme.OrangeVibrant
-import dev.robin.privacify.ui.theme.RedVibrant
+import dev.robin.privacify.ui.theme.riskHighColor
+import dev.robin.privacify.ui.theme.riskLowColor
+import dev.robin.privacify.ui.theme.riskMediumColor
 
 @Composable
 fun AppsScreen() {
@@ -217,9 +217,9 @@ internal fun AppRow(
 	onClick: () -> Unit
 ) {
 	val riskColor = when (app.riskLevel) {
-		AppRiskLevel.High -> RedVibrant
-		AppRiskLevel.Medium -> OrangeVibrant
-		AppRiskLevel.Low -> GreenVibrant
+		AppRiskLevel.High -> MaterialTheme.colorScheme.riskHighColor
+		AppRiskLevel.Medium -> MaterialTheme.colorScheme.riskMediumColor
+		AppRiskLevel.Low -> MaterialTheme.colorScheme.riskLowColor
 	}
 
 	PrivacifyExpressiveCard(onClick = onClick) {
@@ -304,20 +304,20 @@ private fun RiskBadge(app: AppPrivacyInfo) {
 	val (label, bg, fg) = when (app.riskLevel) {
 		AppRiskLevel.High -> Triple(
 			"High Risk",
-			RedVibrant.copy(alpha = 0.15f),
-			RedVibrant
+			MaterialTheme.colorScheme.riskHighColor.copy(alpha = 0.15f),
+			MaterialTheme.colorScheme.riskHighColor
 		)
 
 		AppRiskLevel.Medium -> Triple(
 			"Medium",
-			OrangeVibrant.copy(alpha = 0.15f),
-			OrangeVibrant
+			MaterialTheme.colorScheme.riskMediumColor.copy(alpha = 0.15f),
+			MaterialTheme.colorScheme.riskMediumColor
 		)
 
 		AppRiskLevel.Low -> Triple(
 			"Safe",
-			GreenVibrant.copy(alpha = 0.15f),
-			GreenVibrant
+			MaterialTheme.colorScheme.riskLowColor.copy(alpha = 0.15f),
+			MaterialTheme.colorScheme.riskLowColor
 		)
 	}
 
