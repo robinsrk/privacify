@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.ui.components.PrivacifyExpressiveCard
 import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
-import dev.robin.privacify.ui.theme.GreenVibrant
+import dev.robin.privacify.ui.theme.successColor
 
 @Composable
 fun HostsEditorScreen(
@@ -179,7 +179,7 @@ fun HostsEditorScreen(
 					.height(52.dp),
 				shape = ExpressiveLargeIncreased,
 				colors = ButtonDefaults.buttonColors(
-					containerColor = GreenVibrant,
+					containerColor = MaterialTheme.colorScheme.successColor,
 					contentColor = MaterialTheme.colorScheme.onPrimary
 				)
 			) {

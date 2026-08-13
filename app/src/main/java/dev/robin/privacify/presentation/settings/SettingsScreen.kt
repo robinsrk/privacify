@@ -71,11 +71,7 @@ import dev.robin.privacify.ui.components.PrivacifyStatusIndicator
 import dev.robin.privacify.ui.components.PrivacifyDivider
 import dev.robin.privacify.ui.components.PrivacifySwitch
 import dev.robin.privacify.ui.components.PrivacifyWarningBanner
-import dev.robin.privacify.ui.theme.AutoGuardPrimary
-import dev.robin.privacify.ui.theme.BlueVibrant
-import dev.robin.privacify.ui.theme.GreenVibrant
-import dev.robin.privacify.ui.theme.PurpleVibrant
-import dev.robin.privacify.ui.theme.RedVibrant
+import dev.robin.privacify.ui.theme.successColor
 
 @Composable
 fun SettingsScreen(onNavigateToExemptions: () -> Unit = {}) {
@@ -174,7 +170,7 @@ private fun ProtectionSection(
 				fontWeight = FontWeight.Black,
 				color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
 			)
-			PrivacifyBadge(text = "FEATURED", color = AutoGuardPrimary)
+			PrivacifyBadge(text = "FEATURED", color = MaterialTheme.colorScheme.primary)
 		}
 		PrivacifyAutoGuardCard(
 			enabled = enabled,
@@ -255,9 +251,9 @@ private fun ProtectionSection(
 				SettingsRow(
 					title = "Toast Notifications",
 					subtitle = "Show toast when sensors are blocked or unblocked",
-					icon = Icons.Outlined.Notifications,
-					iconTint = AutoGuardPrimary,
-					iconBackground = AutoGuardPrimary.copy(alpha = 0.12f),
+							icon = Icons.Outlined.Notifications,
+							iconTint = MaterialTheme.colorScheme.primary,
+							iconBackground = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
 					trailing = {
 						PrivacifySwitch(
 							checked = prefs.getBoolean("auto_guard_toast_enabled", true),
@@ -292,8 +288,8 @@ private fun ProtectionSection(
 				title = "App Autostart",
 				subtitle = "Automatically start at boot",
 				icon = Icons.Outlined.PowerSettingsNew,
-				iconTint = AutoGuardPrimary,
-				iconBackground = AutoGuardPrimary.copy(alpha = 0.12f),
+				iconTint = MaterialTheme.colorScheme.primary,
+				iconBackground = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
 				trailing = {
 					PrivacifySwitch(
 						checked = autostartEnabled,
@@ -382,8 +378,8 @@ private fun GeneralSection(
 					title = "Notifications",
 					subtitle = "Receive alerts when sensors are accessed",
 					icon = Icons.Outlined.Notifications,
-					iconTint = BlueVibrant,
-					iconBackground = BlueVibrant.copy(alpha = 0.12f),
+					iconTint = MaterialTheme.colorScheme.secondary,
+					iconBackground = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
 					trailing = {
 						PrivacifySwitch(
 							checked = state.notificationsEnabled,
@@ -396,8 +392,8 @@ private fun GeneralSection(
 					title = "Scan Frequency",
 					subtitle = state.scanFrequencyLabel,
 					icon = Icons.Outlined.Radar,
-					iconTint = PurpleVibrant,
-					iconBackground = PurpleVibrant.copy(alpha = 0.12f),
+					iconTint = MaterialTheme.colorScheme.tertiary,
+					iconBackground = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f),
 					onClick = onScanFrequencyClick
 				)
 				PrivacifyDivider(modifier = Modifier.padding(start = 56.dp))
@@ -444,20 +440,20 @@ private fun AdvancedSection(
 			) {
 				PrivacifyStatusIndicator(
 					status = if (state.rootAvailable) "Root" else "No Root",
-					color = if (state.rootAvailable) GreenVibrant else RedVibrant
+					color = if (state.rootAvailable) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.error
 				)
 				if (state.shizukuStatus.isNotEmpty()) {
 					val shizukuColor = when {
-						state.shizukuReady -> GreenVibrant
+						state.shizukuReady -> MaterialTheme.colorScheme.successColor
 						state.shizukuStatus == "Unknown" -> MaterialTheme.colorScheme.onSurfaceVariant
-						else -> RedVibrant
+						else -> MaterialTheme.colorScheme.error
 					}
 					PrivacifyStatusIndicator(
 						status = if (state.shizukuReady) "Shizuku" else state.shizukuStatus,
 						color = shizukuColor
 					)
 				}
-				PrivacifyChip(text = "Root/Shizuku", color = PurpleVibrant)
+				PrivacifyChip(text = "Root/Shizuku", color = MaterialTheme.colorScheme.tertiary)
 			}
 		}
 
@@ -474,8 +470,8 @@ private fun AdvancedSection(
 					) {
 						PrivacifyIconBox(
 							icon = Icons.Outlined.Terminal,
-							tint = PurpleVibrant,
-							background = PurpleVibrant.copy(alpha = 0.12f)
+							tint = MaterialTheme.colorScheme.tertiary,
+							background = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f)
 						)
 						Column(modifier = Modifier.weight(1f)) {
 							Text(
@@ -491,7 +487,7 @@ private fun AdvancedSection(
 										modifier = Modifier
 											.clip(RoundedCornerShape(999.dp))
 											.background(
-												if (isSelected) PurpleVibrant
+												if (isSelected) MaterialTheme.colorScheme.tertiary
 												else MaterialTheme.colorScheme.surfaceBright
 											)
 											.clickable {
@@ -523,7 +519,7 @@ private fun AdvancedSection(
 								Text(
 									text = "Active: ${state.activeShellMethod}",
 									style = MaterialTheme.typography.bodySmall,
-									color = if (state.activeShellMethod == "Root") GreenVibrant else PurpleVibrant,
+									color = if (state.activeShellMethod == "Root") MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.tertiary,
 									fontWeight = FontWeight.Medium
 								)
 							}
@@ -545,8 +541,8 @@ private fun AdvancedSection(
 						subtitle = if (state.batteryOptimizationGranted) "Already unrestricted"
 						else "Disable for reliable background operation",
 						icon = Icons.Outlined.Shield,
-						iconTint = if (state.batteryOptimizationGranted) GreenVibrant else PurpleVibrant,
-						iconBackground = (if (state.batteryOptimizationGranted) GreenVibrant else PurpleVibrant).copy(alpha = 0.12f),
+						iconTint = if (state.batteryOptimizationGranted) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.tertiary,
+						iconBackground = (if (state.batteryOptimizationGranted) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.tertiary).copy(alpha = 0.12f),
 						onClick = {
 							try {
 								val intent = android.content.Intent().apply {
