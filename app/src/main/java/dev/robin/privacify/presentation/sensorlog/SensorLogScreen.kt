@@ -1,8 +1,5 @@
 package dev.robin.privacify.presentation.sensorlog
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.Drawable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,8 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.data.sensorlog.SensorEvent
+import dev.robin.privacify.ui.components.rememberAppIcon
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
@@ -271,8 +267,6 @@ private fun ClearConfirmDialog(
     )
 }
 
-private data class AppDisplayInfo(val name: String, val icon: Drawable?)
-
 data class SensorSession(
     val type: String,
     val appPackage: String?,
@@ -293,30 +287,7 @@ private fun TimelineSessionCard(session: SensorSession) {
     val hasStopped = stopTime != null
 
     val pkg = session.appPackage
-    val appInfo = remember(pkg) {
-        if (pkg.isNullOrBlank()) null
-        else try {
-            val pm = context.packageManager
-            val ai = pm.getApplicationInfo(pkg, 0)
-            AppDisplayInfo(
-                name = pm.getApplicationLabel(ai).toString(),
-                icon = pm.getApplicationIcon(ai)
-            )
-        } catch (_: Exception) {
-            AppDisplayInfo(name = pkg, icon = null)
-        }
-    }
-    val iconPainter = remember(appInfo) {
-        appInfo?.icon?.let { drawable ->
-            val w = drawable.intrinsicWidth.coerceAtLeast(1)
-            val h = drawable.intrinsicHeight.coerceAtLeast(1)
-            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            drawable.setBounds(0, 0, w, h)
-            drawable.draw(canvas)
-            BitmapPainter(bitmap.asImageBitmap())
-        }
-    }
+    val appIcon = rememberAppIcon(pkg)
 
     Column(
         modifier = Modifier
@@ -348,9 +319,9 @@ private fun TimelineSessionCard(session: SensorSession) {
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (iconPainter != null) {
+                    if (appIcon.painter != null) {
                         Icon(
-                            painter = iconPainter,
+                            painter = appIcon.painter,
                             contentDescription = null,
                             tint = Color.Unspecified,
                             modifier = Modifier
@@ -360,7 +331,7 @@ private fun TimelineSessionCard(session: SensorSession) {
                         Spacer(modifier = Modifier.width(5.dp))
                     }
                     Text(
-                        text = appInfo?.name ?: sensorLabel,
+                        text = appIcon.name ?: sensorLabel,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -371,7 +342,7 @@ private fun TimelineSessionCard(session: SensorSession) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (!pkg.isNullOrBlank() && appInfo?.name != pkg) {
+            if (!pkg.isNullOrBlank() && appIcon.name != pkg) {
                 Text(
                     text = pkg,
                     style = MaterialTheme.typography.labelSmall,

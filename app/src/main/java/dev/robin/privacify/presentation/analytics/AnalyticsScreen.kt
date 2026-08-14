@@ -27,17 +27,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +51,7 @@ import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.presentation.apps.AppDetailBottomSheet
 import dev.robin.privacify.ui.components.PrivacifyBadge
 import dev.robin.privacify.ui.components.PrivacifyExpressiveCard
+import dev.robin.privacify.ui.components.rememberAppIcon
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
@@ -454,7 +450,6 @@ private fun SensorHistoryCard(
 
 @Composable
 private fun MiniTimelineRow(session: MiniSession) {
-	val context = LocalContext.current
 	val sensorIcon = when (session.type) {
 		SensorEvent.TYPE_MIC -> Icons.Outlined.MicOff
 		SensorEvent.TYPE_CAMERA -> Icons.Outlined.CameraAlt
@@ -479,25 +474,7 @@ private fun MiniTimelineRow(session: MiniSession) {
 	} else "Running"
 
 	val pkg = session.appPackage
-	val appInfo = remember(pkg) {
-		if (pkg.isNullOrBlank()) null
-		else try {
-			val pm = context.packageManager
-			val ai = pm.getApplicationInfo(pkg, 0)
-			Pair(pm.getApplicationLabel(ai).toString(), pm.getApplicationIcon(ai))
-		} catch (_: Exception) { Pair(pkg, null) }
-	}
-	val iconPainter = remember(appInfo) {
-		appInfo?.second?.let { drawable ->
-			val w = drawable.intrinsicWidth.coerceAtLeast(1)
-			val h = drawable.intrinsicHeight.coerceAtLeast(1)
-			val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-			val c = Canvas(bmp)
-			drawable.setBounds(0, 0, w, h)
-			drawable.draw(c)
-			BitmapPainter(bmp.asImageBitmap())
-		}
-	}
+	val appIcon = rememberAppIcon(pkg)
 
 	Row(
 		modifier = Modifier
@@ -524,9 +501,9 @@ private fun MiniTimelineRow(session: MiniSession) {
 		Spacer(modifier = Modifier.width(10.dp))
 		Column(modifier = Modifier.weight(1f)) {
 			Row(verticalAlignment = Alignment.CenterVertically) {
-				if (iconPainter != null) {
+				if (appIcon.painter != null) {
 					Icon(
-						painter = iconPainter,
+						painter = appIcon.painter,
 						contentDescription = null,
 						tint = Color.Unspecified,
 						modifier = Modifier.size(14.dp).clip(RoundedCornerShape(3.dp))
@@ -534,7 +511,7 @@ private fun MiniTimelineRow(session: MiniSession) {
 					Spacer(modifier = Modifier.width(4.dp))
 				}
 				Text(
-					text = appInfo?.first ?: label,
+					text = appIcon.name ?: label,
 					style = MaterialTheme.typography.bodySmall,
 					fontWeight = FontWeight.Bold
 				)
