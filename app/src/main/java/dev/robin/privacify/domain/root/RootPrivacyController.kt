@@ -9,5 +9,6 @@ interface RootPrivacyController {
 	suspend fun setMicDisabled(disabled: Boolean)
 	suspend fun setCameraDisabled(disabled: Boolean)
 	suspend fun setLocationDisabled(disabled: Boolean)
+	suspend fun refreshActualState()
 }
 

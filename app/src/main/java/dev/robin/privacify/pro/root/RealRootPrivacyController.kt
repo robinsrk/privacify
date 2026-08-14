@@ -24,25 +24,31 @@ class RealRootPrivacyController : RootPrivacyController {
         scope.launch { syncState() }
     }
 
-    private fun syncState() {
+    private suspend fun syncState() {
         try {
             val hasRoot = ShellUtils.isRootAvailable()
             val hasShizuku = ShellUtils.isShizukuAvailable() && ShellUtils.isShizukuGranted()
-
             if (hasRoot || hasShizuku) {
-                val micState = ShellUtils.runCommandWithFallbackOutput("cmd sensor_privacy get-state 0 microphone")
-                mutableMicDisabled.value = micState.contains("enabled", ignoreCase = true) || micState.contains("true", ignoreCase = true)
-
-                val camState = ShellUtils.runCommandWithFallbackOutput("cmd sensor_privacy get-state 0 camera")
-                mutableCameraDisabled.value = camState.contains("enabled", ignoreCase = true) || camState.contains("true", ignoreCase = true)
-
-                val locMode = ShellUtils.runCommandWithFallbackOutput("settings get secure location_mode").trim()
-                val isLocationOn = locMode == "3" || locMode == "2" || locMode == "1"
-                val locCmd = ShellUtils.runCommandWithFallbackOutput("cmd location get-location-enabled")
-                val cmdSaysOn = locCmd.contains("true", ignoreCase = true)
-                mutableLocationDisabled.value = !isLocationOn && !cmdSaysOn
+                refreshActualState()
             }
         } catch (_: Exception) {
+        }
+    }
+
+    private fun readSensorPrivacyState(sensorArg: String): Boolean =
+        parseSensorPrivacyOutput(ShellUtils.runCommandWithFallbackOutput("cmd sensor_privacy get-state 0 $sensorArg"))
+
+    private fun readLocationBlockedState(): Boolean =
+        parseLocationBlockedState(
+            ShellUtils.runCommandWithFallbackOutput("settings get secure location_mode").trim(),
+            ShellUtils.runCommandWithFallbackOutput("cmd location get-location-enabled")
+        )
+
+    override suspend fun refreshActualState() {
+        withContext(Dispatchers.IO) {
+            mutableMicDisabled.value = readSensorPrivacyState("microphone")
+            mutableCameraDisabled.value = readSensorPrivacyState("camera")
+            mutableLocationDisabled.value = readLocationBlockedState()
         }
     }
 
