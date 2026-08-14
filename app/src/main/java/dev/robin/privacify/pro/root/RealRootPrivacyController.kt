@@ -55,41 +55,42 @@ class RealRootPrivacyController : RootPrivacyController {
     override suspend fun setMicDisabled(disabled: Boolean) {
         withContext(Dispatchers.IO) {
             val state = if (disabled) "1" else "0"
-
-            mutableMicDisabled.value = disabled
-
             val serviceCmd = "service call sensor_privacy 10 i32 0 i32 0 i32 1 i32 $state"
-            android.util.Log.d("RealRootPrivacyController", "Attempting mic disable: $serviceCmd")
-
-            val ok = ShellUtils.runCommandWithFallback(serviceCmd)
-            android.util.Log.d("RealRootPrivacyController", "Result for mic: $ok")
-
-            if (!ok) {
-                val altCmd = "settings put global mic_lock ${if (disabled) "1" else "0"}"
-                ShellUtils.runCommandWithFallback(altCmd)
-                android.util.Log.d("RealRootPrivacyController", "Tried alt mic command")
-            }
+            val altCmd = "settings put global mic_lock ${if (disabled) "1" else "0"}"
+            runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("microphone") }, disabled, "mic")
+            mutableMicDisabled.value = readSensorPrivacyState("microphone")
         }
     }
 
     override suspend fun setCameraDisabled(disabled: Boolean) {
         withContext(Dispatchers.IO) {
             val state = if (disabled) "1" else "0"
-
-            mutableCameraDisabled.value = disabled
-
             val serviceCmd = "service call sensor_privacy 10 i32 0 i32 0 i32 2 i32 $state"
-            android.util.Log.d("RealRootPrivacyController", "Attempting camera disable: $serviceCmd")
-
-            val ok = ShellUtils.runCommandWithFallback(serviceCmd)
-            android.util.Log.d("RealRootPrivacyController", "Result for camera: $ok")
-
-            if (!ok) {
-                val altCmd = "settings put global cam_lock ${if (disabled) "1" else "0"}"
-                ShellUtils.runCommandWithFallback(altCmd)
-                android.util.Log.d("RealRootPrivacyController", "Tried alt camera command")
-            }
+            val altCmd = "settings put global cam_lock ${if (disabled) "1" else "0"}"
+            runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("camera") }, disabled, "camera")
+            mutableCameraDisabled.value = readSensorPrivacyState("camera")
         }
+    }
+
+    private suspend fun runWithVerify(
+        primaryCmd: String,
+        altCmd: String,
+        verify: () -> Boolean,
+        requestedBlocked: Boolean,
+        tag: String
+    ): Boolean {
+        for (attempt in 1..3) {
+            ShellUtils.runCommandWithFallback(primaryCmd)
+            if (verify() != requestedBlocked) {
+                ShellUtils.runCommandWithFallback(altCmd)
+            }
+            val verified = verify()
+            android.util.Log.d("RealRootPrivacyController", "$tag attempt $attempt: requested=$requestedBlocked verified=$verified")
+            if (verified == requestedBlocked) return true
+            if (attempt < 3) Thread.sleep(300)
+        }
+        android.util.Log.w("RealRootPrivacyController", "$tag failed to reach requested state=$requestedBlocked after 3 attempts")
+        return false
     }
 
     override suspend fun setLocationDisabled(disabled: Boolean) {
