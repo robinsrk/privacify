@@ -15,7 +15,7 @@ android {
     defaultConfig {
         applicationId = "dev.robin.privacify"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 34
         versionCode = 27
         versionName = "2.7"
 
