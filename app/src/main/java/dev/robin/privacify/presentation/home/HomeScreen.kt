@@ -322,7 +322,7 @@ private fun WeeklyChartCard(
 			.fillMaxWidth()
 			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
 			.clickable { onClick() },
-		shape = RoundedCornerShape(32.dp),
+		shape = RoundedCornerShape(24.dp),
 		color = MaterialTheme.colorScheme.surfaceContainerHigh,
 		tonalElevation = 1.dp
 	) {
@@ -352,7 +352,7 @@ private fun WeeklyChartCard(
 			}
 			Surface(
 				modifier = Modifier.fillMaxWidth(),
-				shape = RoundedCornerShape(24.dp),
+				shape = RoundedCornerShape(16.dp),
 				color = MaterialTheme.colorScheme.surfaceContainer,
 				tonalElevation = 0.dp
 			) {
@@ -373,7 +373,7 @@ private fun MonthlyHeatmapCard(
 		modifier = Modifier
 			.fillMaxWidth()
 			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
-		shape = RoundedCornerShape(32.dp),
+		shape = RoundedCornerShape(24.dp),
 		color = MaterialTheme.colorScheme.surfaceContainerHigh,
 		tonalElevation = 1.dp
 	) {
@@ -403,7 +403,7 @@ private fun MonthlyHeatmapCard(
 			}
 			Surface(
 				modifier = Modifier.fillMaxWidth(),
-				shape = RoundedCornerShape(24.dp),
+				shape = RoundedCornerShape(16.dp),
 				color = MaterialTheme.colorScheme.surfaceContainer,
 				tonalElevation = 0.dp
 			) {
@@ -432,7 +432,7 @@ private fun ProtectionSection(
 		modifier = Modifier
 			.fillMaxWidth()
 			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
-		shape = RoundedCornerShape(32.dp),
+		shape = RoundedCornerShape(24.dp),
 		color = MaterialTheme.colorScheme.surfaceContainerHigh,
 		tonalElevation = 0.dp
 	) {
@@ -556,10 +556,10 @@ private fun LockdownRow(
 				if (isActive && hasAccess) Modifier.border(
 					width = 2.dp,
 					color = lockdown.copy(alpha = borderAlpha),
-					shape = RoundedCornerShape(32.dp)
+					shape = RoundedCornerShape(24.dp)
 				) else Modifier
 			),
-		shape = RoundedCornerShape(32.dp),
+		shape = RoundedCornerShape(24.dp),
 		colors = CardDefaults.cardColors(
 			containerColor = if (isActive) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest
 		),
@@ -703,7 +703,7 @@ private fun ExpressiveSensorTile(
 				haptics.performHapticFeedback(HapticFeedbackType.LongPress)
 				onClick()
 			},
-		shape = RoundedCornerShape(32.dp),
+		shape = RoundedCornerShape(20.dp),
 		colors = CardDefaults.cardColors(containerColor = bgColor),
 		elevation = CardDefaults.cardElevation(defaultElevation = if (active) 2.dp else 0.dp)
 	) {
@@ -798,7 +798,7 @@ private fun QuickStatsCard(
 		modifier = Modifier
 			.fillMaxWidth()
 			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
-		shape = RoundedCornerShape(32.dp),
+		shape = RoundedCornerShape(24.dp),
 		color = MaterialTheme.colorScheme.surfaceContainerHigh,
 		tonalElevation = 1.dp
 	) {
@@ -831,7 +831,7 @@ private fun ExpressiveStatTile(
 		modifier = modifier
 			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
 			.clickable { onClick() },
-		shape = RoundedCornerShape(32.dp),
+		shape = RoundedCornerShape(20.dp),
 		colors = CardDefaults.cardColors(containerColor = if (active) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest),
 		elevation = CardDefaults.cardElevation(defaultElevation = if (active) 2.dp else 0.dp)
 	) {

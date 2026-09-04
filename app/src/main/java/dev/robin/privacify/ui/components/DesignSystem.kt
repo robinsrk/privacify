@@ -90,7 +90,7 @@ fun PrivacifyRoundedCard(
 ) {
 	Column(
 		modifier = modifier
-			.clip(MaterialTheme.shapes.extraLarge)
+			.clip(MaterialTheme.shapes.large)
 			.background(MaterialTheme.colorScheme.surfaceBright),
 		verticalArrangement = Arrangement.spacedBy(2.dp)
 	) {
@@ -407,7 +407,7 @@ fun SensorCard(
 				this.role = Role.Button
 			}
 			.clickable { onClick() },
-		shape = MaterialTheme.shapes.extraLarge,
+		shape = MaterialTheme.shapes.large,
 		colors = CardDefaults.cardColors(containerColor = bgColor),
 		elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
 	) {
