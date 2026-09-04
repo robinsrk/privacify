@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.robin.privacify.ui.components.OdometerText
 import dev.robin.privacify.ui.theme.riskHighColor
 import dev.robin.privacify.ui.theme.riskLowColor
 import dev.robin.privacify.ui.theme.riskMediumColor
@@ -51,11 +52,12 @@ fun WavyPrivacyRing(
             color = ringColor,
             trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         )
-        Text(
-            text = clamped.toString(),
-            style = MaterialTheme.typography.displayLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = ringColor
+        OdometerText(
+            value = clamped,
+            style = MaterialTheme.typography.displayLarge.copy(
+                fontWeight = FontWeight.ExtraBold,
+                color = ringColor
+            )
         )
     }
 }
