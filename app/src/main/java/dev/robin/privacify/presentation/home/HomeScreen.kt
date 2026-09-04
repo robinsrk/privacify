@@ -28,9 +28,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.LocationOn
@@ -43,6 +47,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -67,6 +72,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.ui.components.MonthlyHeatmap
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
@@ -103,8 +109,8 @@ fun HomeScreen(
 			modifier = Modifier
 				.fillMaxSize()
 				.verticalScroll(rememberScrollState())
-				.padding(horizontal = 20.dp, vertical = MdSpacing.md),
-			verticalArrangement = Arrangement.spacedBy(MdSpacing.md)
+				.padding(24.dp),
+			verticalArrangement = Arrangement.spacedBy(20.dp)
 		) {
 			PrivacyScoreCard(
 				score = state.privacyScore,
@@ -311,20 +317,49 @@ private fun WeeklyChartCard(
 	hits: List<Int>,
 	onClick: () -> Unit
 ) {
-	Card(
+	Surface(
 		modifier = Modifier
 			.fillMaxWidth()
-			.animateContentSize()
+			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
 			.clickable { onClick() },
-		shape = MaterialTheme.shapes.extraLarge,
-		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+		shape = RoundedCornerShape(32.dp),
+		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		tonalElevation = 1.dp
 	) {
 		Column(
-			modifier = Modifier.padding(MdSpacing.md),
-			verticalArrangement = Arrangement.spacedBy(12.dp)
+			modifier = Modifier.padding(20.dp),
+			verticalArrangement = Arrangement.spacedBy(14.dp)
 		) {
-			Text(text = "Weekly Activity", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-			WeeklyBarChartInt(values = hits)
+			Row(
+				modifier = Modifier.fillMaxWidth(),
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.spacedBy(12.dp)
+			) {
+				Box(
+					modifier = Modifier
+						.size(40.dp)
+						.clip(CircleShape)
+						.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+					contentAlignment = Alignment.Center
+				) {
+					Icon(imageVector = Icons.Outlined.BarChart, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+				}
+				Column(modifier = Modifier.weight(1f)) {
+					Text(text = "Weekly Activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+					Text(text = "Sensor access · last 7 days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+				}
+				Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
+			}
+			Surface(
+				modifier = Modifier.fillMaxWidth(),
+				shape = RoundedCornerShape(24.dp),
+				color = MaterialTheme.colorScheme.surfaceContainer,
+				tonalElevation = 0.dp
+			) {
+				Box(modifier = Modifier.padding(14.dp)) {
+					WeeklyBarChartInt(values = hits)
+				}
+			}
 		}
 	}
 }
@@ -334,19 +369,48 @@ private fun MonthlyHeatmapCard(
 	scores: List<Int>,
 	onDayClick: (Int) -> Unit
 ) {
-	Card(
+	Surface(
 		modifier = Modifier
 			.fillMaxWidth()
-			.animateContentSize(),
-		shape = MaterialTheme.shapes.extraLarge,
-		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
+		shape = RoundedCornerShape(32.dp),
+		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		tonalElevation = 1.dp
 	) {
 		Column(
-			modifier = Modifier.padding(MdSpacing.md),
-			verticalArrangement = Arrangement.spacedBy(12.dp)
+			modifier = Modifier.padding(20.dp),
+			verticalArrangement = Arrangement.spacedBy(14.dp)
 		) {
-			Text(text = "Monthly Overview", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-			MonthlyHeatmap(scores = scores, onDayClick = onDayClick, modifier = Modifier.fillMaxWidth().height(180.dp))
+			Row(
+				modifier = Modifier.fillMaxWidth(),
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.spacedBy(12.dp)
+			) {
+				Box(
+					modifier = Modifier
+						.size(40.dp)
+						.clip(CircleShape)
+						.background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)),
+					contentAlignment = Alignment.Center
+				) {
+					Icon(imageVector = Icons.Outlined.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(20.dp))
+				}
+				Column(modifier = Modifier.weight(1f)) {
+					Text(text = "Monthly Overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+					Text(text = "Daily risk · 5 weeks", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+				}
+				Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
+			}
+			Surface(
+				modifier = Modifier.fillMaxWidth(),
+				shape = RoundedCornerShape(24.dp),
+				color = MaterialTheme.colorScheme.surfaceContainer,
+				tonalElevation = 0.dp
+			) {
+				Box(modifier = Modifier.padding(14.dp)) {
+					MonthlyHeatmap(scores = scores, onDayClick = onDayClick, modifier = Modifier.fillMaxWidth().height(180.dp))
+				}
+			}
 		}
 	}
 }
@@ -730,33 +794,60 @@ private fun QuickStatsCard(
 	onPermissionsClick: () -> Unit,
 	onAtRiskClick: () -> Unit
 ) {
-	Card(
-		modifier = Modifier.fillMaxWidth().animateContentSize(),
-		shape = MaterialTheme.shapes.extraLarge,
-		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+	Surface(
+		modifier = Modifier
+			.fillMaxWidth()
+			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
+		shape = RoundedCornerShape(32.dp),
+		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		tonalElevation = 1.dp
 	) {
-		Row(modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm), horizontalArrangement = Arrangement.SpaceEvenly) {
-			StatItem(icon = Icons.Outlined.Shield, value = "$totalApps", label = "Apps", color = MaterialTheme.colorScheme.primary, onClick = onAppsClick)
-			StatItem(icon = Icons.Outlined.Shield, value = "$totalPermissions", label = "Permissions", color = MaterialTheme.colorScheme.tertiary, onClick = onPermissionsClick)
-			StatItem(icon = Icons.Outlined.Warning, value = "$highRiskCount", label = "At Risk", color = if (highRiskCount > 0) MaterialTheme.colorScheme.riskHighColor else MaterialTheme.colorScheme.riskLowColor, onClick = onAtRiskClick)
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(16.dp),
+			horizontalArrangement = Arrangement.spacedBy(12.dp)
+		) {
+			ExpressiveStatTile(icon = Icons.Outlined.Shield, value = totalApps, label = "Apps", color = MaterialTheme.colorScheme.primary, onClick = onAppsClick, modifier = Modifier.weight(1f))
+			ExpressiveStatTile(icon = Icons.Outlined.Shield, value = totalPermissions, label = "Permissions", color = MaterialTheme.colorScheme.tertiary, onClick = onPermissionsClick, modifier = Modifier.weight(1f))
+			ExpressiveStatTile(icon = Icons.Outlined.Warning, value = highRiskCount, label = "At Risk", color = if (highRiskCount > 0) MaterialTheme.colorScheme.riskHighColor else MaterialTheme.colorScheme.riskLowColor, onClick = onAtRiskClick, modifier = Modifier.weight(1f))
 		}
 	}
 }
 
 @Composable
-private fun StatItem(
+private fun ExpressiveStatTile(
 	icon: ImageVector,
-	value: String,
+	value: Int,
 	label: String,
 	color: Color,
-	onClick: () -> Unit
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier
 ) {
-	Column(modifier = Modifier.clickable { onClick() }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-		Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-			Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+	val active = value > 0
+	val iconCorner by animateDpAsState(targetValue = if (active) 16.dp else 999.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), label = "stat_corner")
+	val iconBg by animateColorAsState(targetValue = if (active) color.copy(alpha = 0.2f) else color.copy(alpha = 0.11f), animationSpec = spring(stiffness = Spring.StiffnessMediumLow), label = "stat_icon_bg")
+	Card(
+		modifier = modifier
+			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+			.clickable { onClick() },
+		shape = RoundedCornerShape(32.dp),
+		colors = CardDefaults.cardColors(containerColor = if (active) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest),
+		elevation = CardDefaults.cardElevation(defaultElevation = if (active) 2.dp else 0.dp)
+	) {
+		Box(
+			modifier = Modifier
+				.fillMaxWidth()
+				.background(if (active) Brush.linearGradient(listOf(color.copy(alpha = 0.18f), color.copy(alpha = 0.07f))) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+				.padding(vertical = 14.dp, horizontal = 8.dp)
+		) {
+			Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+				Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(iconCorner)).background(iconBg), contentAlignment = Alignment.Center) {
+					Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+				}
+				Text(text = value.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = color)
+				Text(text = label.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.6.sp)
+			}
 		}
-		Spacer(modifier = Modifier.height(MdSpacing.xxs))
-		Text(text = value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = color)
-		Text(text = label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
 	}
 }
