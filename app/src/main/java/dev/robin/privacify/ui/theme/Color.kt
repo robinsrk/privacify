@@ -79,3 +79,10 @@ val OutlineVariantDark = Color(0xFF49454F)
 val InverseSurfaceDark = Color(0xFFE6E0E9)
 val InverseOnSurfaceDark = Color(0xFF322F35)
 val InversePrimaryDark = Color(0xFF6750A4)
+
+val TideSeed = Color(0xFF00A88E)
+val EmberSeed = Color(0xFFE76F51)
+val ForestSeed = Color(0xFF2A9D8F)
+val ZenSeed = Color(0xFF7A7C99)
+
+val SurfaceDarkAmoled = Color(0xFF000000)
