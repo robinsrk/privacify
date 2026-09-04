@@ -67,16 +67,27 @@ class DefaultLockdownUseCase(
 	
 	override suspend fun enableLockdown() {
 		Log.d(TAG, "enableLockdown called")
+		rootPrivacyController.setMicDisabled(true)
+		rootPrivacyController.setCameraDisabled(true)
+		rootPrivacyController.setLocationDisabled(true)
+		rootPrivacyController.refreshActualState()
+		val micOk = rootPrivacyController.micDisabled.value
+		val camOk = rootPrivacyController.cameraDisabled.value
+		val locOk = rootPrivacyController.locationDisabled.value
+		if (!micOk || !camOk) Log.w(TAG, "Lockdown verify partial failure mic=$micOk cam=$camOk loc=$locOk — ROM may not support sensor_privacy")
+		enableDnd(true)
 		prefs.edit().putBoolean(KEY_LOCKDOWN_ACTIVE, true).apply()
 		_lockdownActiveFlow.value = true
-		applyLockdownState(true)
 	}
 	
 	override suspend fun disableLockdown() {
 		Log.d(TAG, "disableLockdown called")
+		rootPrivacyController.setMicDisabled(false)
+		rootPrivacyController.setCameraDisabled(false)
+		rootPrivacyController.setLocationDisabled(false)
+		enableDnd(false)
 		prefs.edit().putBoolean(KEY_LOCKDOWN_ACTIVE, false).apply()
 		_lockdownActiveFlow.value = false
-		applyLockdownState(false)
 	}
 	
 	fun isEnabled(): Boolean = _lockdownActiveFlow.value
