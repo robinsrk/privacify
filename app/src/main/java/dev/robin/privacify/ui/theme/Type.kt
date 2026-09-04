@@ -17,11 +17,18 @@ val PlusJakartaSans = FontFamily(
 )
 
 val GoogleSansFlexFamily = FontFamily(
-    Font(R.font.google_sans_flex, FontWeight.Normal),
-    Font(R.font.google_sans_flex, FontWeight.Medium),
-    Font(R.font.google_sans_flex, FontWeight.SemiBold),
-    Font(R.font.google_sans_flex, FontWeight.Bold),
+    Font(R.font.google_sans_flex_variable, FontWeight.Normal),
+    Font(R.font.google_sans_flex_variable, FontWeight.Medium),
+    Font(R.font.google_sans_flex_variable, FontWeight.SemiBold),
+    Font(R.font.google_sans_flex_variable, FontWeight.Bold),
 )
+
+val NunitoFamily = FontFamily(Font(R.font.nunito_variable))
+val InterFamily = FontFamily(Font(R.font.inter_variable))
+val OutfitFamily = FontFamily(Font(R.font.outfit_variable))
+val LexendFamily = FontFamily(Font(R.font.lexend_variable))
+val ManropeFamily = FontFamily(Font(R.font.manrope_variable))
+val SpaceGroteskFamily = FontFamily(Font(R.font.space_grotesk_variable))
 
 private fun typographyWithFamily(family: FontFamily): Typography = Typography(
     displayLarge = TextStyle(fontFamily = family, fontWeight = FontWeight.ExtraBold, fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.25).sp),
@@ -43,8 +50,17 @@ private fun typographyWithFamily(family: FontFamily): Typography = Typography(
 
 val Typography: Typography = typographyWithFamily(PlusJakartaSans)
 
-fun typographyFor(name: String): Typography = when (name) {
-    "GoogleSansFlex" -> typographyWithFamily(GoogleSansFlexFamily)
-    "PlusJakartaSans" -> typographyWithFamily(PlusJakartaSans)
-    else -> typographyWithFamily(GoogleSansFlexFamily)
+fun typographyFor(name: String): Typography {
+    val fam = when (name) {
+        "Nunito" -> NunitoFamily
+        "Inter" -> InterFamily
+        "Outfit" -> OutfitFamily
+        "Lexend" -> LexendFamily
+        "Manrope" -> ManropeFamily
+        "SpaceGrotesk", "Space Grotesk", "SpaceGroteskVariable", "space_grotesk_variable" -> SpaceGroteskFamily
+        "GoogleSansFlex", "Google Sans Flex", "google_sans_flex_variable" -> GoogleSansFlexFamily
+        "PlusJakartaSans", "Plus Jakarta Sans" -> PlusJakartaSans
+        else -> GoogleSansFlexFamily
+    }
+    return typographyWithFamily(fam)
 }
