@@ -357,7 +357,7 @@ private fun AdvancedSection(context: android.content.Context, state: SettingsUiS
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 shellOptions.forEach { option ->
                                     val isSelected = option == state.shellTypeLabel
-                                    Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (isSelected) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceBright).clickable { val newValue = when (option) { "Root" -> "root"; "Shizuku" -> "shizuku"; else -> "auto" }; onShellTypeChange(newValue); if (option == "Shizuku" && state.shizukuStatus != "Ready") onRequestShizukuPermission(); onRefreshRuntimeStatus() }.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                    Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (isSelected) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceBright).clickable { val newValue = when (option) { "Root" -> "root"; "Shizuku" -> "shizuku"; else -> "auto" }; onShellTypeChange(newValue); if (option == "Shizuku" && state.shizukuStatus != "Ready") onRequestShizukuPermission(); onRefreshRuntimeStatus() }.padding(horizontal = 16.dp, vertical = 8.dp)) {
                                         Text(text = option, style = MaterialTheme.typography.labelLarge, fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold, color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }

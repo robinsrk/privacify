@@ -152,7 +152,7 @@ private fun HeroSection(app: AppDetailInfo, riskColor: Color, sharedScope: andro
             }
             Text(text = app.appName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(text = app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(riskColor.copy(alpha = 0.15f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(riskColor.copy(alpha = 0.15f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Text(text = when (app.riskLevel) { AppRiskLevel.High -> "High Risk"; AppRiskLevel.Medium -> "Medium Risk"; AppRiskLevel.Low -> "Low Risk" }, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = riskColor)
             }
         }
@@ -233,7 +233,7 @@ private fun ExpressivePermissionRow(title: String, description: String, isGrante
             Text(text = title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (isGranted) MaterialTheme.colorScheme.error.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 6.dp)) {
+        Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (isGranted) MaterialTheme.colorScheme.error.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 6.dp)) {
             Text(text = if (isGranted) "Granted" else "Denied", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = if (isGranted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
         }
     }
@@ -276,7 +276,7 @@ private fun TimelineStep(event: SensorEvent, isLast: Boolean) {
         Column(modifier = Modifier.weight(1f).padding(top = 6.dp, bottom = if (isLast) 0.dp else 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(text = event.type, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Black, color = color)
-                Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (event.isStart) color.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (event.isStart) color.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 8.dp, vertical = 2.dp)) {
                     Text(text = event.action, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = if (event.isStart) color else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -349,6 +349,6 @@ private fun AdvancedActionCard(icon: ImageVector, title: String, description: St
             Spacer(modifier = Modifier.height(2.dp))
             Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Box(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 6.dp)) { Text(text = "Action", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.error) }
+        Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 6.dp)) { Text(text = "Action", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.error) }
     }
 }

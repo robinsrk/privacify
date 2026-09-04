@@ -116,7 +116,7 @@ private fun PagerDots(current: Int, total: Int, modifier: Modifier = Modifier) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(total) { index ->
             val isSelected = index == current
-            Box(modifier = Modifier.size(if (isSelected) 24.dp else 8.dp, if (isSelected) 8.dp else 8.dp).clip(if (isSelected) RoundedCornerShape(999.dp) else CircleShape).background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)))
+            Box(modifier = Modifier.size(if (isSelected) 24.dp else 8.dp, if (isSelected) 8.dp else 8.dp).clip(if (isSelected) RoundedCornerShape(16.dp) else CircleShape).background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)))
         }
     }
 }
@@ -152,7 +152,7 @@ private fun WelcomeStepContent(onContinue: () -> Unit) {
                     Box(modifier = Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
                         Icon(imageVector = Icons.Rounded.Shield, contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
                     }
-                    Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).clip(RoundedCornerShape(999.dp)).background(Color.White.copy(alpha = 0.22f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.22f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(text = "Stride • Expressive", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = Color.White)
                     }
                 }

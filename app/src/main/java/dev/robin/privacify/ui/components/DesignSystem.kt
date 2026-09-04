@@ -231,7 +231,7 @@ fun PrivacifyBadge(
 ) {
 	Box(
 		modifier = modifier
-			.clip(RoundedCornerShape(999.dp))
+			.clip(RoundedCornerShape(16.dp))
 			.background(color.copy(alpha = 0.15f))
 			.padding(horizontal = 10.dp, vertical = 4.dp)
 	) {

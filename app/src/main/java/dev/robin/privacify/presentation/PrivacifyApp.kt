@@ -267,7 +267,7 @@ private fun ExpressiveNavItem(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() }
             .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
             .padding(horizontal = 14.dp, vertical = 10.dp)
@@ -338,7 +338,7 @@ private fun FloatingToolbarItem(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() }
             .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
             .padding(horizontal = 16.dp, vertical = 12.dp)

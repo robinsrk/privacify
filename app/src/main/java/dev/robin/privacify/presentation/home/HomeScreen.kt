@@ -531,7 +531,7 @@ private fun LockdownRow(
 		label = "lockdown_icon_size"
 	)
 	val iconCorner by animateDpAsState(
-		targetValue = if (isActive) 16.dp else 999.dp,
+		targetValue = if (isActive) 16.dp else 24.dp,
 		animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
 		label = "lockdown_icon_corner"
 	)
@@ -633,7 +633,7 @@ private fun LockdownRow(
 					if (hasAccess) {
 						Box(
 							modifier = Modifier
-								.clip(RoundedCornerShape(999.dp))
+								.clip(CircleShape)
 								.background(if (isActive) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceContainerHigh)
 								.padding(horizontal = 8.dp, vertical = 2.dp)
 						) {
@@ -676,7 +676,7 @@ private fun ExpressiveSensorTile(
 		label = "tile_bg"
 	)
 	val iconCorner by animateDpAsState(
-		targetValue = if (active) 14.dp else 999.dp,
+		targetValue = if (active) 14.dp else 24.dp,
 		animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
 		label = "tile_icon_corner"
 	)
@@ -825,7 +825,7 @@ private fun ExpressiveStatTile(
 	modifier: Modifier = Modifier
 ) {
 	val active = value > 0
-	val iconCorner by animateDpAsState(targetValue = if (active) 16.dp else 999.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), label = "stat_corner")
+	val iconCorner by animateDpAsState(targetValue = if (active) 16.dp else 20.dp, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), label = "stat_corner")
 	val iconBg by animateColorAsState(targetValue = if (active) color.copy(alpha = 0.2f) else color.copy(alpha = 0.11f), animationSpec = spring(stiffness = Spring.StiffnessMediumLow), label = "stat_icon_bg")
 	Card(
 		modifier = modifier
