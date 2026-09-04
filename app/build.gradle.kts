@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 val isProBuild = gradle.startParameter.taskNames.any { task ->
@@ -9,12 +10,12 @@ val isProBuild = gradle.startParameter.taskNames.any { task ->
 
 android {
     namespace = "dev.robin.privacify"
-    compileSdk = 34
+    compileSdk = 36
     
     defaultConfig {
         applicationId = "dev.robin.privacify"
-        minSdk = 24
-        targetSdk = 34
+        minSdk = 26
+        targetSdk = 36
         versionCode = 27
         versionName = "2.7"
 
@@ -45,10 +46,6 @@ android {
     
     buildFeatures {
         compose = true
-    }
-    
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.10"
     }
     
     packaging {
