@@ -2,14 +2,22 @@ package dev.robin.privacify.presentation.home
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,8 +26,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.FlashOn
@@ -42,10 +52,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.ui.components.MonthlyHeatmap
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
-import dev.robin.privacify.ui.components.SensorCard
 import dev.robin.privacify.ui.components.WavyPrivacyRing
 import dev.robin.privacify.ui.components.WeeklyBarChartInt
 import dev.robin.privacify.ui.theme.MdSpacing
@@ -350,25 +364,82 @@ private fun ProtectionSection(
 	onCameraToggle: () -> Unit,
 	onLocationToggle: () -> Unit
 ) {
-	Card(
-		modifier = Modifier.fillMaxWidth().animateContentSize(),
-		shape = MaterialTheme.shapes.extraLarge,
-		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+	Surface(
+		modifier = Modifier
+			.fillMaxWidth()
+			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
+		shape = RoundedCornerShape(32.dp),
+		color = MaterialTheme.colorScheme.surfaceContainerHigh,
+		tonalElevation = 0.dp
 	) {
 		Column(
-			modifier = Modifier.padding(MdSpacing.sm),
-			verticalArrangement = Arrangement.spacedBy(14.dp)
+			modifier = Modifier.padding(24.dp),
+			verticalArrangement = Arrangement.spacedBy(16.dp)
 		) {
-			Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-				Text(text = "PROTECTION", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.semantics { heading() })
+			Row(
+				modifier = Modifier.fillMaxWidth(),
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.spacedBy(12.dp)
+			) {
+				Text(
+					text = "Protection",
+					style = MaterialTheme.typography.titleMedium,
+					fontWeight = FontWeight.Bold,
+					color = MaterialTheme.colorScheme.onSurface,
+					modifier = Modifier.semantics { heading() }
+				)
+				Box(
+					modifier = Modifier
+						.size(28.dp)
+						.clip(CircleShape)
+						.background(MaterialTheme.colorScheme.primaryContainer),
+					contentAlignment = Alignment.Center
+				) {
+					Icon(
+						imageVector = Icons.Outlined.Shield,
+						contentDescription = null,
+						tint = MaterialTheme.colorScheme.onPrimaryContainer,
+						modifier = Modifier.size(16.dp)
+					)
+				}
 			}
-			LockdownRow(hasAccess = hasAccess, isActive = lockdownActive, shellType = shellType, onToggle = onLockdownToggle)
-			Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-				SensorCard(icon = Icons.Outlined.MicOff, title = "Mic", active = micActive, activeColor = MaterialTheme.colorScheme.micColor, onClick = { if (hasAccess) onMicToggle() })
-				Spacer(modifier = Modifier.width(10.dp))
-				SensorCard(icon = Icons.Outlined.CameraAlt, title = "Camera", active = cameraActive, activeColor = MaterialTheme.colorScheme.cameraColor, onClick = { if (hasAccess) onCameraToggle() })
-				Spacer(modifier = Modifier.width(10.dp))
-				SensorCard(icon = Icons.Outlined.LocationOn, title = "Location", active = locationActive, activeColor = MaterialTheme.colorScheme.locationColor, onClick = { if (hasAccess) onLocationToggle() })
+			LockdownRow(
+				hasAccess = hasAccess,
+				isActive = lockdownActive,
+				shellType = shellType,
+				onToggle = onLockdownToggle
+			)
+			Row(
+				modifier = Modifier.fillMaxWidth(),
+				horizontalArrangement = Arrangement.spacedBy(12.dp)
+			) {
+				ExpressiveSensorTile(
+					icon = Icons.Outlined.MicOff,
+					title = "Mic",
+					active = micActive,
+					activeColor = MaterialTheme.colorScheme.micColor,
+					enabled = hasAccess,
+					onClick = onMicToggle,
+					modifier = Modifier.weight(1f)
+				)
+				ExpressiveSensorTile(
+					icon = Icons.Outlined.CameraAlt,
+					title = "Camera",
+					active = cameraActive,
+					activeColor = MaterialTheme.colorScheme.cameraColor,
+					enabled = hasAccess,
+					onClick = onCameraToggle,
+					modifier = Modifier.weight(1f)
+				)
+				ExpressiveSensorTile(
+					icon = Icons.Outlined.LocationOn,
+					title = "Location",
+					active = locationActive,
+					activeColor = MaterialTheme.colorScheme.locationColor,
+					enabled = hasAccess,
+					onClick = onLocationToggle,
+					modifier = Modifier.weight(1f)
+				)
 			}
 		}
 	}
@@ -381,25 +452,257 @@ private fun LockdownRow(
 	shellType: String,
 	onToggle: () -> Unit
 ) {
-	Surface(
-		modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Lockdown Mode, ${if (isActive) "Active" else "Inactive"}"; stateDescription = if (isActive) "Active" else "Inactive" }.clickable(enabled = hasAccess) { onToggle() },
-		shape = MaterialTheme.shapes.large,
-		color = when {
-			isActive -> MaterialTheme.colorScheme.lockdownColor
-			hasAccess -> MaterialTheme.colorScheme.surfaceBright
-			else -> MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.6f)
-		}
+	val lockdown = MaterialTheme.colorScheme.lockdownColor
+	val haptics = LocalHapticFeedback.current
+	val infinite = rememberInfiniteTransition(label = "lockdown_pulse")
+	val pulse by infinite.animateFloat(
+		initialValue = 0.96f,
+		targetValue = 1.06f,
+		animationSpec = infiniteRepeatable(animation = tween(durationMillis = 900)),
+		label = "pulse"
+	)
+	val iconSize by animateDpAsState(
+		targetValue = if (isActive) 48.dp else 36.dp,
+		animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+		label = "lockdown_icon_size"
+	)
+	val iconCorner by animateDpAsState(
+		targetValue = if (isActive) 16.dp else 999.dp,
+		animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+		label = "lockdown_icon_corner"
+	)
+	val borderAlpha by animateFloatAsState(
+		targetValue = if (isActive) 0.35f else 0f,
+		animationSpec = spring(stiffness = Spring.StiffnessLow),
+		label = "border_alpha"
+	)
+	Card(
+		modifier = Modifier
+			.fillMaxWidth()
+			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+			.semantics {
+				contentDescription = "Lockdown Mode, ${if (isActive) "Active" else "Inactive"}"
+				stateDescription = if (isActive) "Active" else "Inactive"
+			}
+			.clickable(enabled = hasAccess) {
+				haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+				onToggle()
+			}
+			.then(
+				if (isActive && hasAccess) Modifier.border(
+					width = 2.dp,
+					color = lockdown.copy(alpha = borderAlpha),
+					shape = RoundedCornerShape(32.dp)
+				) else Modifier
+			),
+		shape = RoundedCornerShape(32.dp),
+		colors = CardDefaults.cardColors(
+			containerColor = if (isActive) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest
+		),
+		elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 6.dp else 0.dp)
 	) {
-		Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-			Icon(imageVector = if (isActive) Icons.Filled.Security else Icons.Outlined.Lock, contentDescription = null, tint = if (isActive) Color.White else MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-			Spacer(modifier = Modifier.width(12.dp))
-			Column(modifier = Modifier.weight(1f)) {
-				Text(text = "Lockdown Mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurface)
-				Text(text = when { isActive -> "All sensors blocked · DND enabled"; hasAccess -> "Instantly block all sensors"; else -> "Requires ${if (shellType == "shizuku") "Shizuku" else "Root"} access" }, style = MaterialTheme.typography.bodySmall, color = if (isActive) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant)
+		Box(
+			modifier = Modifier
+				.fillMaxWidth()
+				.background(
+					if (isActive) Brush.linearGradient(listOf(lockdown, lockdown.copy(alpha = 0.88f)))
+					else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+				)
+				.padding(16.dp)
+		) {
+			Row(
+				modifier = Modifier.fillMaxWidth(),
+				verticalAlignment = Alignment.CenterVertically
+			) {
+				Box(
+					modifier = Modifier
+						.size(iconSize)
+						.scale(if (isActive) pulse else 1f)
+						.clip(RoundedCornerShape(iconCorner))
+						.background(if (isActive) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+					contentAlignment = Alignment.Center
+				) {
+					Icon(
+						imageVector = if (isActive) Icons.Filled.Security else Icons.Outlined.Lock,
+						contentDescription = null,
+						tint = if (isActive) Color.White else MaterialTheme.colorScheme.primary,
+						modifier = Modifier.size(22.dp)
+					)
+					if (isActive) {
+						Box(
+							modifier = Modifier
+								.align(Alignment.TopEnd)
+								.size(10.dp)
+								.clip(CircleShape)
+								.background(Color.White)
+								.border(1.5.dp, lockdown, CircleShape)
+						)
+					}
+				}
+				Spacer(modifier = Modifier.width(14.dp))
+				Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+					Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+						Text(
+							text = "Lockdown Mode",
+							style = MaterialTheme.typography.titleSmall,
+							fontWeight = FontWeight.Bold,
+							color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurface
+						)
+						if (isActive) {
+							Box(
+								modifier = Modifier
+									.size(8.dp)
+									.clip(CircleShape)
+									.background(Color.White)
+							)
+						}
+					}
+					Text(
+						text = when {
+							isActive -> "All sensors blocked · DND enabled"
+							hasAccess -> "Instantly block all sensors"
+							else -> "Requires ${if (shellType == "shizuku") "Shizuku" else "Root"} access"
+						},
+						style = MaterialTheme.typography.bodySmall,
+						color = if (isActive) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+					)
+					if (hasAccess) {
+						Box(
+							modifier = Modifier
+								.clip(RoundedCornerShape(999.dp))
+								.background(if (isActive) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceContainerHigh)
+								.padding(horizontal = 8.dp, vertical = 2.dp)
+						) {
+							Text(
+								text = shellType.uppercase(),
+								style = MaterialTheme.typography.labelSmall,
+								fontWeight = FontWeight.Black,
+								color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+							)
+						}
+					}
+				}
+				if (isActive) {
+					Icon(
+						imageVector = Icons.Outlined.FlashOn,
+						contentDescription = null,
+						tint = Color.White.copy(alpha = 0.9f),
+						modifier = Modifier.size(20.dp)
+					)
+				}
 			}
-			if (isActive) {
-				Icon(imageVector = Icons.Outlined.FlashOn, contentDescription = null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
+		}
+	}
+}
+
+@Composable
+private fun ExpressiveSensorTile(
+	icon: ImageVector,
+	title: String,
+	active: Boolean,
+	activeColor: Color,
+	enabled: Boolean,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier
+) {
+	val haptics = LocalHapticFeedback.current
+	val bgColor by androidx.compose.animation.animateColorAsState(
+		targetValue = if (active) activeColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceContainerHighest,
+		animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioMediumBouncy),
+		label = "tile_bg"
+	)
+	val iconCorner by animateDpAsState(
+		targetValue = if (active) 14.dp else 999.dp,
+		animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+		label = "tile_icon_corner"
+	)
+	val iconBg by androidx.compose.animation.animateColorAsState(
+		targetValue = if (active) activeColor.copy(alpha = 0.22f) else activeColor.copy(alpha = 0.12f),
+		animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+		label = "tile_icon_bg"
+	)
+	val checkScale by animateFloatAsState(
+		targetValue = if (active) 1f else 0f,
+		animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+		label = "tile_check"
+	)
+	Card(
+		modifier = modifier
+			.aspectRatio(1f)
+			.alpha(if (enabled) 1f else 0.6f)
+			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+			.semantics {
+				contentDescription = "$title, ${if (active) "Blocked" else "Monitoring"}"
+				stateDescription = if (active) "ON" else "OFF"
 			}
+			.clickable(enabled = enabled) {
+				haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+				onClick()
+			},
+		shape = RoundedCornerShape(32.dp),
+		colors = CardDefaults.cardColors(containerColor = bgColor),
+		elevation = CardDefaults.cardElevation(defaultElevation = if (active) 2.dp else 0.dp)
+	) {
+		Column(
+			modifier = Modifier
+				.fillMaxSize()
+				.padding(12.dp),
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.Center
+		) {
+			Box(
+				modifier = Modifier
+					.size(48.dp)
+					.clip(RoundedCornerShape(iconCorner))
+					.background(iconBg),
+				contentAlignment = Alignment.Center
+			) {
+				Icon(
+					imageVector = icon,
+					contentDescription = null,
+					tint = activeColor,
+					modifier = Modifier.size(24.dp)
+				)
+				if (active) {
+					Box(
+						modifier = Modifier
+							.align(Alignment.TopEnd)
+							.size(16.dp)
+							.scale(checkScale)
+							.clip(CircleShape)
+							.background(activeColor),
+						contentAlignment = Alignment.Center
+					) {
+						Icon(
+							imageVector = Icons.Filled.Check,
+							contentDescription = null,
+							tint = Color.White,
+							modifier = Modifier.size(10.dp)
+						)
+					}
+					Box(
+						modifier = Modifier
+							.align(Alignment.BottomEnd)
+							.size(8.dp)
+							.clip(CircleShape)
+							.background(activeColor)
+							.border(1.5.dp, Color.White, CircleShape)
+					)
+				}
+			}
+			Spacer(modifier = Modifier.height(10.dp))
+			Text(
+				text = title,
+				style = MaterialTheme.typography.labelMedium,
+				fontWeight = FontWeight.Bold,
+				color = MaterialTheme.colorScheme.onSurface
+			)
+			Text(
+				text = if (active) "ON" else "OFF",
+				style = MaterialTheme.typography.labelSmall,
+				fontWeight = FontWeight.Black,
+				color = if (active) activeColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+			)
 		}
 	}
 }
