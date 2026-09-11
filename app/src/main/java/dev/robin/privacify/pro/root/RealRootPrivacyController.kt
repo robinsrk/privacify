@@ -35,8 +35,15 @@ class RealRootPrivacyController : RootPrivacyController {
         }
     }
 
-    private fun readSensorPrivacyState(sensorArg: String): Boolean =
-        parseSensorPrivacyOutput(ShellUtils.runCommandWithFallbackOutput("cmd sensor_privacy get-state 0 $sensorArg"))
+    private fun readSensorPrivacyState(sensorArg: String): Boolean {
+        val out = ShellUtils.runCommandWithFallbackOutput("cmd sensor_privacy get-state 0 $sensorArg")
+        if (out.isBlank() || out.contains("Unknown", ignoreCase = true) || out.contains("error", ignoreCase = true)) return false
+        return parseSensorPrivacyOutput(out)
+    }
+    private fun isSensorPrivacyGetStateSupported(): Boolean {
+        val out = ShellUtils.runCommandWithFallbackOutput("cmd sensor_privacy get-state 0 microphone 2>&1")
+        return !(out.isBlank() || out.contains("Unknown", ignoreCase = true) || out.contains("error", ignoreCase = true))
+    }
 
     private fun readLocationBlockedState(): Boolean =
         parseLocationBlockedState(
@@ -56,9 +63,14 @@ class RealRootPrivacyController : RootPrivacyController {
         withContext(Dispatchers.IO) {
             val state = if (disabled) "1" else "0"
             val serviceCmd = "service call sensor_privacy 10 i32 0 i32 0 i32 1 i32 $state"
+            val cmdEnable = if (disabled) "cmd sensor_privacy enable 0 microphone" else "cmd sensor_privacy disable 0 microphone"
             val altCmd = "settings put global mic_lock ${if (disabled) "1" else "0"}"
-            runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("microphone") }, disabled, "mic")
-            mutableMicDisabled.value = readSensorPrivacyState("microphone")
+            val ok = runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("microphone") }, disabled, "mic")
+            if (!ok) ShellUtils.runCommandWithFallback(cmdEnable)
+            val verified = readSensorPrivacyState("microphone")
+            val getStateSupported = isSensorPrivacyGetStateSupported()
+            mutableMicDisabled.value = if (!getStateSupported) disabled else verified
+            if (!getStateSupported) android.util.Log.d("RealRootPrivacyController", "mic get-state unsupported, assuming requested=$disabled")
         }
     }
 
@@ -66,9 +78,14 @@ class RealRootPrivacyController : RootPrivacyController {
         withContext(Dispatchers.IO) {
             val state = if (disabled) "1" else "0"
             val serviceCmd = "service call sensor_privacy 10 i32 0 i32 0 i32 2 i32 $state"
+            val cmdEnable = if (disabled) "cmd sensor_privacy enable 0 camera" else "cmd sensor_privacy disable 0 camera"
             val altCmd = "settings put global cam_lock ${if (disabled) "1" else "0"}"
-            runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("camera") }, disabled, "camera")
-            mutableCameraDisabled.value = readSensorPrivacyState("camera")
+            val ok = runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("camera") }, disabled, "camera")
+            if (!ok) ShellUtils.runCommandWithFallback(cmdEnable)
+            val verified = readSensorPrivacyState("camera")
+            val getStateSupported = isSensorPrivacyGetStateSupported()
+            mutableCameraDisabled.value = if (!getStateSupported) disabled else verified
+            if (!getStateSupported) android.util.Log.d("RealRootPrivacyController", "camera get-state unsupported, assuming requested=$disabled")
         }
     }
 
