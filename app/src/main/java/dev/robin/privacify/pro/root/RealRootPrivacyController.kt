@@ -40,9 +40,13 @@ class RealRootPrivacyController : RootPrivacyController {
         if (out.isBlank() || out.contains("Unknown", ignoreCase = true) || out.contains("error", ignoreCase = true)) return false
         return parseSensorPrivacyOutput(out)
     }
+    private var getStateSupportedCache: Boolean? = null
     private fun isSensorPrivacyGetStateSupported(): Boolean {
+        getStateSupportedCache?.let { return it }
         val out = ShellUtils.runCommandWithFallbackOutput("cmd sensor_privacy get-state 0 microphone 2>&1")
-        return !(out.isBlank() || out.contains("Unknown", ignoreCase = true) || out.contains("error", ignoreCase = true))
+        val supported = !(out.isBlank() || out.contains("Unknown", ignoreCase = true) || out.contains("error", ignoreCase = true))
+        getStateSupportedCache = supported
+        return supported
     }
 
     private fun readLocationBlockedState(): Boolean =
@@ -61,31 +65,37 @@ class RealRootPrivacyController : RootPrivacyController {
 
     override suspend fun setMicDisabled(disabled: Boolean) {
         withContext(Dispatchers.IO) {
+            if (!isSensorPrivacyGetStateSupported()) {
+                val state = if (disabled) "1" else "0"
+                ShellUtils.runCommandWithFallback("service call sensor_privacy 10 i32 0 i32 0 i32 1 i32 $state")
+                ShellUtils.runCommandWithFallback(if (disabled) "cmd sensor_privacy enable 0 microphone" else "cmd sensor_privacy disable 0 microphone")
+                mutableMicDisabled.value = disabled
+                android.util.Log.d("RealRootPrivacyController", "mic fast-path (get-state unsupported) set to $disabled")
+                return@withContext
+            }
             val state = if (disabled) "1" else "0"
             val serviceCmd = "service call sensor_privacy 10 i32 0 i32 0 i32 1 i32 $state"
-            val cmdEnable = if (disabled) "cmd sensor_privacy enable 0 microphone" else "cmd sensor_privacy disable 0 microphone"
             val altCmd = "settings put global mic_lock ${if (disabled) "1" else "0"}"
-            val ok = runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("microphone") }, disabled, "mic")
-            if (!ok) ShellUtils.runCommandWithFallback(cmdEnable)
-            val verified = readSensorPrivacyState("microphone")
-            val getStateSupported = isSensorPrivacyGetStateSupported()
-            mutableMicDisabled.value = if (!getStateSupported) disabled else verified
-            if (!getStateSupported) android.util.Log.d("RealRootPrivacyController", "mic get-state unsupported, assuming requested=$disabled")
+            runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("microphone") }, disabled, "mic")
+            mutableMicDisabled.value = readSensorPrivacyState("microphone")
         }
     }
 
     override suspend fun setCameraDisabled(disabled: Boolean) {
         withContext(Dispatchers.IO) {
+            if (!isSensorPrivacyGetStateSupported()) {
+                val state = if (disabled) "1" else "0"
+                ShellUtils.runCommandWithFallback("service call sensor_privacy 10 i32 0 i32 0 i32 2 i32 $state")
+                ShellUtils.runCommandWithFallback(if (disabled) "cmd sensor_privacy enable 0 camera" else "cmd sensor_privacy disable 0 camera")
+                mutableCameraDisabled.value = disabled
+                android.util.Log.d("RealRootPrivacyController", "camera fast-path (get-state unsupported) set to $disabled")
+                return@withContext
+            }
             val state = if (disabled) "1" else "0"
             val serviceCmd = "service call sensor_privacy 10 i32 0 i32 0 i32 2 i32 $state"
-            val cmdEnable = if (disabled) "cmd sensor_privacy enable 0 camera" else "cmd sensor_privacy disable 0 camera"
             val altCmd = "settings put global cam_lock ${if (disabled) "1" else "0"}"
-            val ok = runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("camera") }, disabled, "camera")
-            if (!ok) ShellUtils.runCommandWithFallback(cmdEnable)
-            val verified = readSensorPrivacyState("camera")
-            val getStateSupported = isSensorPrivacyGetStateSupported()
-            mutableCameraDisabled.value = if (!getStateSupported) disabled else verified
-            if (!getStateSupported) android.util.Log.d("RealRootPrivacyController", "camera get-state unsupported, assuming requested=$disabled")
+            runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("camera") }, disabled, "camera")
+            mutableCameraDisabled.value = readSensorPrivacyState("camera")
         }
     }
 
