@@ -1,18 +1,40 @@
 package dev.robin.privacify.pro.utils
 
+import android.os.SystemClock
 import android.util.Log
-import android.content.pm.PackageManager
 import rikka.shizuku.Shizuku
+import java.io.BufferedReader
 import java.io.DataOutputStream
 import java.io.IOException
-import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
+/**
+ * Central shell access for root / Shizuku.
+ *
+ * Reliability notes:
+ *  - A single persistent root shell is kept open after the first successful `su`,
+ *    so polling loops no longer spawn a new `su` process (and two `su` processes per
+ *    command through [isRootAvailable]) every second.
+ *  - Every backend call is bounded by a timeout. Shizuku used to call `waitFor()`
+ *    without a timeout, which could hang the automation service forever.
+ *  - Root availability is cached. A failing device-locked `su` prompt no longer
+ *    stalls every subsequent command for the full timeout.
+ *  - If the persistent shell is unavailable on a ROM, the previous one-shot
+ *    behaviour is used as a fallback.
+ */
 object ShellUtils {
 
     private const val TAG = "ShellUtils"
-    private const val ROOT_TIMEOUT = 5L
+    private const val ROOT_TIMEOUT_MS = 5_000L
+    private const val OUTPUT_TIMEOUT_MS = 8_000L
+    private const val BATCH_TIMEOUT_MS = 15_000L
+    private const val ROOT_CACHE_TTL_MS = 60_000L
+    private const val MAX_PERSISTENT_FAILURES = 3
+    private const val PERSISTENT_RETRY_COOLDOWN_MS = 5 * 60_000L
+    private const val READER_CLOSED = "__PRIVACIFY_SHELL_READER_CLOSED__"
 
     @Volatile
     private var binderReceived = false
@@ -20,6 +42,7 @@ object ShellUtils {
     var shellTypePreference: String = "auto"
         set(value) {
             field = value
+            invalidateRootCache()
             Log.d(TAG, "Shell type preference set to: $value")
         }
 
@@ -42,15 +65,209 @@ object ShellUtils {
         }
     }
 
-    fun setShellType(type: String) {
-        shellTypePreference = type
+    // ---------------------------------------------------------------------
+    // Persistent root shell
+    // ---------------------------------------------------------------------
+
+    private data class ShellResult(val output: String, val success: Boolean)
+
+    private val rootShellLock = Any()
+
+    @Volatile
+    private var rootShell: Process? = null
+
+    @Volatile
+    private var rootShellReader: Thread? = null
+
+    private val rootShellLines = LinkedBlockingQueue<String>()
+    private val commandSequence = AtomicLong(0L)
+
+    @Volatile
+    private var persistentFailures = 0
+
+    @Volatile
+    private var persistentDisabledUntil = 0L
+
+    @Volatile
+    private var lastRootCheckAt = 0L
+
+    @Volatile
+    private var lastRootCheckResult = false
+
+    fun invalidateRootCache() {
+        lastRootCheckAt = 0L
     }
 
-    fun runRootCommand(command: String): Boolean {
+    /**
+     * Clears the root backoff after a user unlock. Root/Shizuku can fail while
+     * the device is locked (Pixel OS); retrying immediately on unlock is what
+     * makes Auto Guard restore the kill switches quickly.
+     */
+    fun resetRootBackoff() {
+        invalidateRootCache()
+        // Deliberately lock-free: this is called from broadcast receivers on the
+        // main thread and must never wait for a long-running shell command.
+        persistentFailures = 0
+        persistentDisabledUntil = 0L
+    }
+
+    private fun isPersistentRootAlive(): Boolean {
+        val process = rootShell ?: return false
+        return try {
+            process.isAlive
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Must be called while holding [rootShellLock]. */
+    private fun ensureRootShellLocked(): Process? {
+        val existing = rootShell
+        if (existing != null && existing.isAlive) return existing
+
+        destroyRootShellLocked()
+        return try {
+            val process = ProcessBuilder("su").redirectErrorStream(true).start()
+            val reader = Thread {
+                try {
+                    BufferedReader(InputStreamReader(process.inputStream)).use { bufferedReader ->
+                        while (true) {
+                            val line = bufferedReader.readLine() ?: break
+                            rootShellLines.offer(line)
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Shell died; the sentinel below wakes any waiting command.
+                } finally {
+                    rootShellLines.offer(READER_CLOSED)
+                }
+            }
+            reader.isDaemon = true
+            reader.name = "privacify-root-shell"
+            reader.start()
+            rootShell = process
+            rootShellReader = reader
+            Log.d(TAG, "Persistent root shell started")
+            process
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start persistent root shell", e)
+            null
+        }
+    }
+
+    /** Must be called while holding [rootShellLock]. */
+    private fun destroyRootShellLocked() {
+        val process = rootShell
+        rootShell = null
+        rootShellReader = null
+        rootShellLines.clear()
+        try {
+            process?.destroyForcibly()
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Runs [command] in the persistent shell.
+     *
+     * Returns null when the shell is unusable (could not start, died, or timed out),
+     * in which case callers fall back to a one-shot `su` invocation.
+     */
+    private fun runPersistentRoot(command: String, timeoutMs: Long): ShellResult? {
+        synchronized(rootShellLock) {
+            val process = ensureRootShellLocked() ?: run {
+                registerPersistentFailure()
+                return null
+            }
+
+            val id = commandSequence.incrementAndGet()
+            val begin = "__PRIV_BEGIN_${id}__"
+            val end = "__PRIV_END_${id}__"
+            val exitPrefix = "__PRIV_EXIT_${id}__:"
+
+            val script = "echo $begin\n{ $command ; } 2>&1; echo \"$exitPrefix\$?\"\necho $end\n"
+            try {
+                val outputStream = process.outputStream
+                outputStream.write(script.toByteArray(Charsets.UTF_8))
+                outputStream.flush()
+            } catch (e: Exception) {
+                Log.w(TAG, "Persistent shell write failed", e)
+                destroyRootShellLocked()
+                registerPersistentFailure()
+                return null
+            }
+
+            val output = StringBuilder()
+            var exitCode: Int? = null
+            var collecting = false
+            val deadline = SystemClock.elapsedRealtime() + timeoutMs
+
+            while (true) {
+                val remaining = deadline - SystemClock.elapsedRealtime()
+                if (remaining <= 0) {
+                    Log.w(TAG, "Persistent shell timed out after ${timeoutMs}ms: ${command.take(80)}")
+                    destroyRootShellLocked()
+                    registerPersistentFailure()
+                    return null
+                }
+                val line = try {
+                    rootShellLines.poll(remaining, TimeUnit.MILLISECONDS)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    destroyRootShellLocked()
+                    return null
+                } ?: continue
+
+                if (line == READER_CLOSED) {
+                    Log.w(TAG, "Persistent root shell closed unexpectedly")
+                    destroyRootShellLocked()
+                    registerPersistentFailure()
+                    return null
+                }
+                if (line == begin) {
+                    collecting = true
+                    continue
+                }
+                if (!collecting) continue
+                if (line == end) break
+                if (line.startsWith(exitPrefix)) {
+                    exitCode = line.removePrefix(exitPrefix).trim().toIntOrNull()
+                    continue
+                }
+                output.append(line).append('\n')
+            }
+
+            persistentFailures = 0
+            // A missing exit code means the command itself terminated the shell.
+            return ShellResult(output.toString(), exitCode == null || exitCode == 0)
+        }
+    }
+
+    private fun registerPersistentFailure() {
+        persistentFailures += 1
+        if (persistentFailures >= MAX_PERSISTENT_FAILURES) {
+            // Recover after a cool-down: a locked-device `su` prompt or a
+            // temporarily denied grant should not disable the fast path forever.
+            persistentDisabledUntil = SystemClock.elapsedRealtime() + PERSISTENT_RETRY_COOLDOWN_MS
+            persistentFailures = 0
+            Log.w(TAG, "Persistent root shell unavailable; retrying in 5 minutes")
+        }
+    }
+
+    private fun shouldUsePersistentRoot(): Boolean {
+        if (shellTypePreference.equals("shizuku", true)) return false
+        return SystemClock.elapsedRealtime() >= persistentDisabledUntil
+    }
+
+    // ---------------------------------------------------------------------
+    // One-shot root shell (fallback)
+    // ---------------------------------------------------------------------
+
+    private fun runRootCommandOneShot(command: String, timeoutMs: Long): ShellResult {
         var process: Process? = null
         var os: DataOutputStream? = null
-        var stdout = StringBuilder()
-        var stderr = StringBuilder()
+        val stdout = StringBuilder()
+        val stderr = StringBuilder()
         return try {
             process = Runtime.getRuntime().exec("su")
             os = DataOutputStream(process.outputStream)
@@ -63,7 +280,8 @@ object ShellUtils {
                             stdout.append(line).append('\n')
                         }
                     }
-                } catch (_: Exception) { /* ignore */ }
+                } catch (_: Exception) {
+                }
             }
             val stderrReader = Thread {
                 try {
@@ -73,7 +291,8 @@ object ShellUtils {
                             stderr.append(line).append('\n')
                         }
                     }
-                } catch (_: Exception) { /* ignore */ }
+                } catch (_: Exception) {
+                }
             }
             stdoutReader.start()
             stderrReader.start()
@@ -81,39 +300,161 @@ object ShellUtils {
             os.writeBytes(command + "\n")
             os.writeBytes("exit\n")
             os.flush()
-            process.waitFor(ROOT_TIMEOUT, TimeUnit.SECONDS)
 
-            stdoutReader.join(1000)
-            stderrReader.join(1000)
+            val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+            if (!finished) {
+                Log.w(TAG, "One-shot root command timed out after ${timeoutMs}ms")
+                process.destroyForcibly()
+            }
+            stdoutReader.join(750)
+            stderrReader.join(750)
 
-            val ok = try {
+            val success = finished && try {
                 process.exitValue() == 0
             } catch (_: IllegalThreadStateException) {
-                process.destroyForcibly()
                 false
             }
-            if (!stdout.isEmpty()) {
-                Log.d(TAG, "root stdout: $stdout")
-            }
-            if (!stderr.isEmpty()) {
-                Log.d(TAG, "root stderr: $stderr")
-            }
-            ok
+            logShellOutput("root", stdout, stderr)
+            ShellResult(stdout.toString().trim(), success)
         } catch (e: Exception) {
             Log.e(TAG, "root command failed", e)
-            false
+            ShellResult("", false)
         } finally {
             try {
                 os?.close()
                 process?.destroy()
-            } catch (e: IOException) {
-                e.printStackTrace()
+            } catch (_: IOException) {
             }
         }
     }
 
+    private fun logShellOutput(kind: String, stdout: StringBuilder, stderr: StringBuilder) {
+        if (stdout.isNotEmpty() && stdout.length <= 300) {
+            Log.d(TAG, "$kind stdout: $stdout")
+        }
+        if (stderr.isNotEmpty()) {
+            Log.d(TAG, "$kind stderr: ${stderr.take(300)}")
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Shizuku
+    // ---------------------------------------------------------------------
+
+    private fun runShizukuCommandResult(command: String, timeoutMs: Long): ShellResult {
+        var process: Process? = null
+        val stdout = StringBuilder()
+        val stderr = StringBuilder()
+        return try {
+            val shizukuProcess = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
+            process = shizukuProcess
+
+            val stdoutReader = Thread {
+                try {
+                    BufferedReader(InputStreamReader(shizukuProcess.inputStream)).use { br ->
+                        var line: String?
+                        while (br.readLine().also { line = it } != null) {
+                            stdout.append(line).append('\n')
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            val stderrReader = Thread {
+                try {
+                    BufferedReader(InputStreamReader(shizukuProcess.errorStream)).use { br ->
+                        var line: String?
+                        while (br.readLine().also { line = it } != null) {
+                            stderr.append(line).append('\n')
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            stdoutReader.start()
+            stderrReader.start()
+
+            val finished = shizukuProcess.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+            if (!finished) {
+                Log.w(TAG, "Shizuku command timed out after ${timeoutMs}ms")
+                shizukuProcess.destroyForcibly()
+            }
+            stdoutReader.join(750)
+            stderrReader.join(750)
+
+            if (stderr.isNotEmpty()) {
+                Log.d(TAG, "Shizuku stderr: ${stderr.take(300)}")
+            }
+            val success = finished && try {
+                shizukuProcess.exitValue() == 0
+            } catch (_: IllegalThreadStateException) {
+                false
+            }
+            ShellResult(stdout.toString().trim(), success)
+        } catch (e: Exception) {
+            Log.e(TAG, "Shizuku command failed", e)
+            ShellResult("", false)
+        } finally {
+            try {
+                process?.destroy()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Public API
+    // ---------------------------------------------------------------------
+
+    fun setShellType(type: String) {
+        shellTypePreference = type
+    }
+
+    fun runRootCommand(command: String): Boolean {
+        return runRootCommandResult(command, ROOT_TIMEOUT_MS)?.success ?: false
+    }
+
+    private fun runRootCommandResult(command: String, timeoutMs: Long): ShellResult? {
+        if (shouldUsePersistentRoot()) {
+            runPersistentRoot(command, timeoutMs)?.let { return it }
+        }
+        return runRootCommandOneShot(command, timeoutMs)
+    }
+
     fun isRootAvailable(): Boolean {
-        return runRootCommand("id")
+        if (isPersistentRootAlive()) {
+            lastRootCheckAt = SystemClock.elapsedRealtime()
+            lastRootCheckResult = true
+            return true
+        }
+
+        val now = SystemClock.elapsedRealtime()
+        if (lastRootCheckAt != 0L && now - lastRootCheckAt < ROOT_CACHE_TTL_MS) {
+            return lastRootCheckResult
+        }
+
+        val result = runRootCommandResult("id", ROOT_TIMEOUT_MS)
+        val available = result?.success == true
+        lastRootCheckResult = available
+        lastRootCheckAt = SystemClock.elapsedRealtime()
+        return available
+    }
+
+    /**
+     * True when the backend selected by the user (root, Shizuku, or auto) can
+     * run commands. Respects the preference so choosing Shizuku never triggers
+     * a surprise `su` prompt.
+     */
+    fun isBackendReady(): Boolean {
+        return try {
+            when (shellTypePreference.lowercase()) {
+                "root" -> isRootAvailable()
+                "shizuku" -> isShizukuReady()
+                else -> isRootAvailable() || isShizukuReady()
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun runAdbCommand(command: String): Boolean {
@@ -125,8 +466,9 @@ object ShellUtils {
                 command
             }
             process = Runtime.getRuntime().exec(arrayOf("adb", "shell", shellCmd))
-            process.waitFor()
-            process.exitValue() == 0
+            val finished = process.waitFor(ROOT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            if (!finished) process.destroyForcibly()
+            finished && process.exitValue() == 0
         } catch (e: Exception) {
             Log.e(TAG, "adb command failed", e)
             false
@@ -138,7 +480,6 @@ object ShellUtils {
     fun isShizukuAvailable(): Boolean {
         return try {
             val available = Shizuku.pingBinder()
-            Log.d(TAG, "Shizuku ping result: $available")
             if (available) {
                 binderReceived = true
             }
@@ -151,20 +492,17 @@ object ShellUtils {
 
     fun isShizukuGranted(): Boolean {
         if (!binderReceived && !Shizuku.pingBinder()) {
-            Log.d(TAG, "Shizuku binder not yet available")
             return false
         }
-        
+
         return try {
-            val result = Shizuku.checkSelfPermission()
-            Log.d(TAG, "Shizuku checkSelfPermission: $result, GRANTED=${android.content.pm.PackageManager.PERMISSION_GRANTED}")
-            result == android.content.pm.PackageManager.PERMISSION_GRANTED
+            Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED
         } catch (e: Exception) {
             Log.e(TAG, "Shizuku permission check failed", e)
             false
         }
     }
-    
+
     fun isShizukuReady(): Boolean {
         return isShizukuAvailable() && isShizukuGranted()
     }
@@ -179,42 +517,30 @@ object ShellUtils {
     }
 
     fun getShizukuStatus(context: android.content.Context? = null): String {
-        Log.d(TAG, "getShizukuStatus called")
-        
         val pingResult = try {
-            val result = Shizuku.pingBinder()
-            Log.d(TAG, "Shizuku pingBinder result: $result")
-            result
+            Shizuku.pingBinder()
         } catch (e: Exception) {
             Log.d(TAG, "Shizuku ping failed: ${e.message}")
             if (context != null) {
                 val packageInstalled = try {
                     context.packageManager.getPackageInfo("rikka.shizuku.privileged.api", 0)
                     true
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     false
                 }
-                if (!packageInstalled) {
-                    return "Not installed"
-                }
-                return "Not running"
+                return if (!packageInstalled) "Not installed" else "Not running"
             }
             return "Not installed"
         }
-        
-        if (!pingResult) {
-            return "Not running"
-        }
-        
+
+        if (!pingResult) return "Not running"
+
         val granted = try {
-            val permission = Shizuku.checkSelfPermission()
-            Log.d(TAG, "Shizuku checkSelfPermission result: $permission")
-            permission == android.content.pm.PackageManager.PERMISSION_GRANTED
+            Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED
         } catch (e: Exception) {
             Log.d(TAG, "Shizuku checkSelfPermission failed: ${e.message}")
             false
         }
-        
         return if (!granted) "Not granted" else "Ready"
     }
 
@@ -222,7 +548,7 @@ object ShellUtils {
         return try {
             context.packageManager.getPackageInfo("rikka.shizuku.privileged.api", 0)
             true
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -231,7 +557,7 @@ object ShellUtils {
         return try {
             val prefs = context.getSharedPreferences("shizuku_prefs", android.content.Context.MODE_PRIVATE)
             prefs.getBoolean("auto_start", false)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -242,7 +568,6 @@ object ShellUtils {
             intent.setPackage("rikka.shizuku.privileged.api")
             intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
-            Log.d(TAG, "Requested Shizuku autostart")
             true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to request Shizuku autostart", e)
@@ -258,7 +583,6 @@ object ShellUtils {
             context.startActivity(intent)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to open Shizuku settings", e)
-            // Fallback to opening Shizuku main app
             openShizukuSettings(context)
         }
     }
@@ -282,157 +606,63 @@ object ShellUtils {
     }
 
     fun runShizukuCommand(command: String): Boolean {
-        return try {
-            val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
-            val exitCode = process.waitFor()
-            if (exitCode != 0) {
-                val errorStream = process.errorStream
-                val errorReader = BufferedReader(InputStreamReader(errorStream))
-                val errorOutput = errorReader.readText()
-                Log.d(TAG, "Shizuku stderr: $errorOutput")
-            }
-            exitCode == 0
-        } catch (e: Exception) {
-            Log.e(TAG, "Shizuku command failed", e)
-            false
-        }
+        return runShizukuCommandResult(command, ROOT_TIMEOUT_MS).success
     }
 
     fun runCommandWithFallback(command: String): Boolean {
-        val preference = shellTypePreference
-
-        when (preference) {
-            "root" -> {
-                if (isRootAvailable()) {
-                    Log.d(TAG, "Using root (forced)")
-                    return runRootCommand(command)
-                }
-                Log.d(TAG, "Root forced but not available")
-                return false
-            }
-            "shizuku" -> {
-                if (isShizukuAvailable() && isShizukuGranted()) {
-                    Log.d(TAG, "Using Shizuku (forced)")
-                    return runShizukuCommand(command)
-                }
-                Log.d(TAG, "Shizuku forced but not available")
-                return false
-            }
-            else -> {
-                if (isRootAvailable()) {
-                    Log.d(TAG, "Using root for command")
-                    return runRootCommand(command)
-                }
-                if (isShizukuAvailable() && isShizukuGranted()) {
-                    Log.d(TAG, "Using Shizuku for command")
-                    return runShizukuCommand(command)
-                }
-                Log.d(TAG, "No root or Shizuku available, command may fail")
-                return runRootCommand(command)
-            }
-        }
+        return executeWithPreferredBackend(command, ROOT_TIMEOUT_MS).success
     }
 
     fun runRootCommandWithOutput(command: String): String {
-        var process: Process? = null
-        var os: DataOutputStream? = null
-        var stdout = StringBuilder()
-        var stderr = StringBuilder()
-        return try {
-            process = Runtime.getRuntime().exec("su")
-            os = DataOutputStream(process.outputStream)
-
-            val stdoutReader = Thread {
-                try {
-                    BufferedReader(InputStreamReader(process.inputStream)).use { br ->
-                        var line: String?
-                        while (br.readLine().also { line = it } != null) {
-                            stdout.append(line).append('\n')
-                        }
-                    }
-                } catch (_: Exception) { /* ignore */ }
-            }
-            val stderrReader = Thread {
-                try {
-                    BufferedReader(InputStreamReader(process.errorStream)).use { br ->
-                        var line: String?
-                        while (br.readLine().also { line = it } != null) {
-                            stderr.append(line).append('\n')
-                        }
-                    }
-                } catch (_: Exception) { /* ignore */ }
-            }
-            stdoutReader.start()
-            stderrReader.start()
-
-            os.writeBytes(command + "\n")
-            os.writeBytes("exit\n")
-            os.flush()
-            process.waitFor(ROOT_TIMEOUT, TimeUnit.SECONDS)
-
-            stdoutReader.join(1000)
-            stderrReader.join(1000)
-
-            stdout.toString().trim()
-        } catch (e: Exception) {
-            Log.e(TAG, "root command with output failed", e)
-            ""
-        } finally {
-            try {
-                os?.close()
-                process?.destroy()
-            } catch (e: IOException) {
-                e.printStackTrace()
-            }
-        }
+        return runRootCommandResult(command, OUTPUT_TIMEOUT_MS)?.output ?: ""
     }
 
     fun runShizukuCommandWithOutput(command: String): String {
-        return try {
-            val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
-            val stdout = BufferedReader(InputStreamReader(process.inputStream)).readText()
-            val exitCode = process.waitFor()
-            if (exitCode != 0) {
-                val errorStream = process.errorStream
-                val errorReader = BufferedReader(InputStreamReader(errorStream))
-                val errorOutput = errorReader.readText()
-                Log.d(TAG, "Shizuku stderr: $errorOutput")
-            }
-            stdout.trim()
-        } catch (e: Exception) {
-            Log.e(TAG, "Shizuku command with output failed", e)
-            ""
-        }
+        return runShizukuCommandResult(command, OUTPUT_TIMEOUT_MS).output
     }
 
     fun runCommandWithFallbackOutput(command: String): String {
-        val preference = shellTypePreference
+        return executeWithPreferredBackend(command, OUTPUT_TIMEOUT_MS).output
+    }
 
-        when (preference) {
+    /**
+     * Executes several commands in one shell invocation and returns their stdout
+     * in the same order. This avoids one root round-trip per command in the
+     * automation safety net and location checks.
+     */
+    fun runCommandsWithFallbackOutput(vararg commands: String): List<String> {
+        if (commands.isEmpty()) return emptyList()
+
+        val session = "P${SystemClock.elapsedRealtime()}_${commandSequence.incrementAndGet()}"
+        val tokens = commands.indices.map { "${session}_$it" }
+        val script = buildString {
+            commands.forEachIndexed { index, command ->
+                append("echo ${tokens[index]}_S\n")
+                append(command)
+                append("\necho ${tokens[index]}_E\n")
+            }
+        }
+
+        val raw = executeWithPreferredBackend(script, BATCH_TIMEOUT_MS).output
+        return tokens.map { token ->
+            extractMarkedSection(raw, "${token}_S", "${token}_E")
+        }
+    }
+
+    private fun executeWithPreferredBackend(command: String, timeoutMs: Long): ShellResult {
+        return when (shellTypePreference.lowercase()) {
             "root" -> {
-                if (isRootAvailable()) {
-                    Log.d(TAG, "Using root (forced)")
-                    return runRootCommandWithOutput(command)
-                }
-                Log.d(TAG, "Root forced but not available")
-                return ""
+                if (isRootAvailable()) runRootCommandResult(command, timeoutMs) ?: ShellResult("", false)
+                else ShellResult("", false)
             }
             "shizuku" -> {
-                if (isShizukuAvailable() && isShizukuGranted()) {
-                    Log.d(TAG, "Using Shizuku (forced)")
-                    return runShizukuCommandWithOutput(command)
-                }
-                Log.d(TAG, "Shizuku forced but not available")
-                return ""
+                if (isShizukuReady()) runShizukuCommandResult(command, timeoutMs)
+                else ShellResult("", false)
             }
-            else -> {
-                if (isRootAvailable()) {
-                    return runRootCommandWithOutput(command)
-                }
-                if (isShizukuAvailable() && isShizukuGranted()) {
-                    return runShizukuCommandWithOutput(command)
-                }
-                return runRootCommandWithOutput(command)
+            else -> when {
+                isRootAvailable() -> runRootCommandResult(command, timeoutMs) ?: ShellResult("", false)
+                isShizukuReady() -> runShizukuCommandResult(command, timeoutMs)
+                else -> ShellResult("", false)
             }
         }
     }

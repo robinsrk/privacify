@@ -10,6 +10,16 @@ class SensorLogRepository(private val context: Context) {
     private val file = File(context.filesDir, FILE_NAME)
     private val lock = Any()
 
+    /**
+     * Single-threaded writer so events are appended in order without doing disk
+     * I/O on the main thread (broadcast receivers and audio callbacks log here).
+     */
+    private val writer by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "privacify-sensor-log").apply { isDaemon = true }
+        }
+    }
+
     fun addEvent(event: SensorEvent) {
         synchronized(lock) {
             val events = readEventsInternal().toMutableList()
@@ -18,6 +28,15 @@ class SensorLogRepository(private val context: Context) {
                 events.removeAt(events.lastIndex)
             }
             writeEventsInternal(events)
+        }
+    }
+
+    /** Queues [event] for an ordered background write. */
+    fun enqueueEvent(event: SensorEvent) {
+        try {
+            writer.execute { addEvent(event) }
+        } catch (_: Exception) {
+            // Rejected execution only happens on shutdown; drop the event.
         }
     }
 

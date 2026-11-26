@@ -1,6 +1,7 @@
 package dev.robin.privacify.pro.root
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,7 +27,16 @@ class SensorPrivacyStateParserTest {
     }
 
     @Test
-    fun locationBlockedWhenModeOffAndCmdOff() {
+    fun unknownSensorStateIsTriState() {
+        assertNull(parseSensorStateOutput(""))
+        assertNull(parseSensorStateOutput("Unknown sensor microphone"))
+        assertNull(parseSensorStateOutput("Error: permission denied"))
+        assertTrue(parseSensorStateOutput("Sensors: enabled") == true)
+        assertFalse(parseSensorStateOutput("Sensors: disabled") == true)
+    }
+
+    @Test
+    fun locationBlockedWhenModeOff() {
         assertTrue(parseLocationBlockedState("0", "false"))
     }
 
@@ -38,8 +48,21 @@ class SensorPrivacyStateParserTest {
     }
 
     @Test
-    fun locationNotBlockedWhenCmdSaysOn() {
-        assertFalse(parseLocationBlockedState("0", "true"))
+    fun modeOffWinsEvenWhenCmdOutputDisagrees() {
+        // Regression: an empty/failed `cmd location` used to hide a real
+        // location_mode=0 block, so Auto Guard forgot the user's intent.
+        assertTrue(parseLocationBlockedState("0", "true"))
+        assertTrue(parseLocationBlockedState("0", ""))
+    }
+
+    @Test
+    fun locationModeParsing() {
+        assertTrue(parseLocationModeBlocked("0") == true)
+        assertFalse(parseLocationModeBlocked("1") == true)
+        assertFalse(parseLocationModeBlocked("2") == true)
+        assertFalse(parseLocationModeBlocked("3") == true)
+        assertNull(parseLocationModeBlocked("unknown"))
+        assertNull(parseLocationModeBlocked(""))
     }
 
     @Test

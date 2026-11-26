@@ -12,6 +12,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import dev.robin.privacify.core.provider.PermissionAutomationProvider
+import dev.robin.privacify.core.settings.UserPreferencesManager
 import dev.robin.privacify.core.theme.AppThemeMode
 import dev.robin.privacify.core.theme.ThemePreferenceManager
 import dev.robin.privacify.presentation.PrivacifyApp
@@ -93,6 +95,20 @@ class MainActivity : ComponentActivity() {
 		}
 
 		setupShizukuPermissionListener()
+	}
+
+	override fun onStart() {
+		super.onStart()
+		// Android 12+ forbids starting a foreground service from Application.onCreate
+		// (the process is still background then). Start Auto Guard again whenever the
+		// app reaches the foreground so it survives process death.
+		try {
+			if (UserPreferencesManager.getInstance(this).automationEnabled.value) {
+				PermissionAutomationProvider.provide().automatePermissions(true)
+			}
+		} catch (e: Exception) {
+			Log.e("MainActivity", "Failed to resume Auto Guard", e)
+		}
 	}
 
 	private fun setupShizukuPermissionListener() {
