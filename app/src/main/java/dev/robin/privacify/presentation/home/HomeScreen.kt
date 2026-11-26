@@ -692,7 +692,7 @@ private fun ExpressiveSensorTile(
 	)
 	Card(
 		modifier = modifier
-			.aspectRatio(1f)
+			.height(110.dp)
 			.alpha(if (enabled) 1f else 0.6f)
 			.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
 			.semantics {
