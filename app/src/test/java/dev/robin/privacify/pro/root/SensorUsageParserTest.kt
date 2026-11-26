@@ -88,6 +88,37 @@ class SensorUsageParserTest {
     }
 
     @Test
+    fun recentCameraConnectRequestsAreExtracted() {
+        val now = System.currentTimeMillis()
+        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US)
+        val recent = fmt.format(java.util.Date(now - 2_000))
+        val old = fmt.format(java.util.Date(now - 120_000))
+        val dump = """
+            Active Camera Clients:
+            []
+
+            == Camera service events log (most recent at top): ==
+              $recent : CONNECT device 4 client for package com.android.camera (PID 21256)
+              $old : CONNECT device 1 client for package co.aospa.sense (PID 4809)
+        """.trimIndent()
+
+        assertEquals(listOf("com.android.camera"), extractRecentCameraRequesters(dump, now))
+    }
+
+    @Test
+    fun staleCameraConnectRequestsAreIgnored() {
+        val now = System.currentTimeMillis()
+        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US)
+        val old = fmt.format(java.util.Date(now - 120_000))
+        val dump = """
+            == Camera service events log (most recent at top): ==
+              $old : CONNECT device 4 client for package com.android.camera (PID 21256)
+        """.trimIndent()
+
+        assertTrue(extractRecentCameraRequesters(dump, now).isEmpty())
+    }
+
+    @Test
     fun malformedForegroundPackagesAreRejected() {
         assertFalse(isValidForegroundPackage("NotificationShade}"))
         assertFalse(isValidForegroundPackage("com.android.camera/"))

@@ -59,6 +59,41 @@ internal fun extractActiveLocationPackages(dumpsysOutput: String): List<String> 
 }
 
 /**
+ * Packages that recently tried to connect to the camera, from the camera
+ * service event log. This lets Auto Guard unblock the camera immediately when
+ * an app opens it, instead of waiting for the system sensor-use dialog to
+ * time out.
+ */
+internal fun extractRecentCameraRequesters(dumpsysOutput: String, nowMillis: Long): List<String> {
+    val format = java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US)
+    val calendar = java.util.Calendar.getInstance()
+    val result = linkedSetOf<String>()
+    val connectRegex = Regex("""^(\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s*:\s*CONNECT device \d+ client for package ([a-zA-Z0-9._]+)""")
+
+    for (line in dumpsysOutput.lineSequence()) {
+        val match = connectRegex.find(line.trim()) ?: continue
+        try {
+            val parsed = format.parse(match.groupValues[1]) ?: continue
+            calendar.time = parsed
+            calendar.set(java.util.Calendar.YEAR, java.util.Calendar.getInstance().get(java.util.Calendar.YEAR))
+            var whenMs = calendar.timeInMillis
+            // Handle the year boundary: a parsed date in the future is from last year.
+            if (whenMs - nowMillis > 24 * 60 * 60 * 1000L) {
+                calendar.add(java.util.Calendar.YEAR, -1)
+                whenMs = calendar.timeInMillis
+            }
+            val age = nowMillis - whenMs
+            if (age in 0..15_000L) {
+                val pkg = match.groupValues[2]
+                if (isValidForegroundPackage(pkg) && isUserPackage(pkg)) result.add(pkg)
+            }
+        } catch (_: Exception) {
+        }
+    }
+    return result.toList()
+}
+
+/**
  * Returns user packages listed in `Active Camera Clients`. The camera service
  * events log is deliberately ignored: it contains historical connect events
  * from face-unlock services that are not active clients.
