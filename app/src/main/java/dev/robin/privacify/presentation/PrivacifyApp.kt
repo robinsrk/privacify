@@ -57,7 +57,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.robin.privacify.data.onboarding.DatastoreOnboardingRepository
 import dev.robin.privacify.presentation.analytics.AnalyticsScreen
-import dev.robin.privacify.presentation.apps.AppDetailRoute
 import dev.robin.privacify.presentation.apps.AppListScreen
 import dev.robin.privacify.presentation.apps.AppsScreen
 import dev.robin.privacify.presentation.home.HomeScreen
@@ -94,30 +93,6 @@ fun PrivacifyApp() {
     SharedTransitionLayout {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            floatingActionButton = {
-                AnimatedVisibility(
-                    visible = currentRoute == BottomNavDestination.HomeDestination.route,
-                    enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
-                    exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(300))
-                ) {
-                    FloatingActionButton(
-                        onClick = {},
-                        shape = RoundedCornerShape(24.dp),
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(imageVector = Icons.Filled.Security, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text(text = "Scan Now", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            },
             bottomBar = {
                 AnimatedVisibility(
                     visible = showBottomBar,
@@ -214,24 +189,6 @@ fun PrivacifyApp() {
                 composable(BottomNavDestination.SettingsDestination.route) {
                     SettingsScreen(onNavigateToExemptions = { navController.navigate("exemptions") })
                 }
-                composable("app_detail/{packageName}") { backStackEntry ->
-                    val pkg = backStackEntry.arguments?.getString("packageName") ?: ""
-                    Box(
-                        modifier = Modifier.sharedBounds(
-                            rememberSharedContentState(key = "detail_bounds_$pkg"),
-                            animatedVisibilityScope = this
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier.sharedElement(
-                                rememberSharedContentState(key = "app_icon_$pkg"),
-                                animatedVisibilityScope = this@composable
-                            )
-                        ) {
-                            AppDetailRoute(packageName = pkg)
-                        }
-                    }
-                }
                 composable("onboarding") {
                     OnboardingRoute(onFinished = { navController.popBackStack("home", inclusive = false) })
                 }
@@ -290,77 +247,6 @@ private fun ExpressiveNavItem(
                 Text(
                     text = stringResource(destination.labelRes),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PrivacifyFloatingToolbar(
-    currentRoute: String?,
-    onDestinationSelected: (BottomNavDestination) -> Unit
-) {
-    val destinations = BottomNavDestination.items
-    Surface(
-        modifier = Modifier
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 12.dp, end = 12.dp, bottom = 0.dp),
-        shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 3.dp,
-        shadowElevation = 6.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .animateContentSize(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            destinations.forEach { destination ->
-                FloatingToolbarItem(
-                    destination = destination,
-                    selected = currentRoute == destination.route,
-                    onClick = { onDestinationSelected(destination) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FloatingToolbarItem(
-    destination: BottomNavDestination,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() }
-            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .animateContentSize(
-                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                contentDescription = stringResource(destination.labelRes),
-                modifier = Modifier.size(24.dp),
-                tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (selected) {
-                Text(
-                    text = stringResource(destination.labelRes),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black, fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.onPrimary,
                     maxLines = 1
                 )

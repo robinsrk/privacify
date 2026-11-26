@@ -31,8 +31,6 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -61,7 +59,6 @@ import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.presentation.apps.AppDetailBottomSheet
-import dev.robin.privacify.ui.components.MonthlyHeatmapSimple
 import dev.robin.privacify.ui.components.PrivacifyBadge
 import dev.robin.privacify.ui.components.WeeklyBarChart
 import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
@@ -119,7 +116,6 @@ fun AnalyticsScreen(
         ) {
             Header(totalApps = state.totalApps, totalGrants = state.totalPermissionGrants)
             WeeklyBreakdownCard(state)
-            MonthlyHeatmapCard()
             StreakAndAchievementsCard(state)
             PermissionDistributionCard(state, onPermissionClick)
             RiskBreakdownCard(state, onRiskClick)
@@ -180,9 +176,6 @@ private fun WeeklyBreakdownCard(state: AnalyticsUiState) {
                 LegendDot(label = "Camera", color = MaterialTheme.colorScheme.cameraColor)
                 LegendDot(label = "Mic", color = MaterialTheme.colorScheme.micColor)
             }
-            Button(onClick = {}, modifier = Modifier.fillMaxWidth(), shape = ExpressiveLargeIncreased, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)) {
-                Text(text = "View detailed breakdown", fontWeight = FontWeight.Bold)
-            }
         }
     }
 }
@@ -192,23 +185,6 @@ private fun LegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
         Text(text = label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun MonthlyHeatmapCard() {
-    val scores = remember { List(35) { (0..100).random() } }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text = "Monthly Heatmap", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-            Text(text = "Daily privacy score intensity", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            MonthlyHeatmapSimple(scores = scores, modifier = Modifier.fillMaxWidth().height(180.dp))
-        }
     }
 }
 
