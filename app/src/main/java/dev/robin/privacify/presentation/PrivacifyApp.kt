@@ -40,6 +40,7 @@ import dev.robin.privacify.presentation.settings.HostsEditorScreen
 import dev.robin.privacify.presentation.settings.SettingsScreen
 import dev.robin.privacify.ui.expressive.AppsQueryRoutePattern
 import dev.robin.privacify.ui.expressive.LocalReduceMotion
+import dev.robin.privacify.ui.expressive.appsRoute
 import dev.robin.privacify.ui.expressive.PetalFloatingNavBar
 import dev.robin.privacify.ui.expressive.PetalMotionKind
 import dev.robin.privacify.ui.expressive.PetalNavPresentation
@@ -139,6 +140,7 @@ fun PrivacifyApp() {
                             onNavigateToHighRisk = { navController.navigate("app_list/risk/high") },
                             onNavigateToMediumRisk = { navController.navigate("app_list/risk/medium") },
                             onNavigateToPermissions = { navigateTab(BottomNavDestination.AnalyticsDestination.route) },
+                            onNavigateToAppsSearch = { query -> navController.navigate(appsRoute(query)) },
                         )
                     }
                 }
