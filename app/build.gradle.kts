@@ -54,6 +54,10 @@ android {
         }
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
 	sourceSets {
 		if (isProBuild) {
 			val proDir = File(project.rootDir.parentFile, "privacify_pro/app/src/main")

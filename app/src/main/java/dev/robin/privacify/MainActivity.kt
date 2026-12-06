@@ -6,16 +6,16 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import dev.robin.privacify.core.provider.PermissionAutomationProvider
 import dev.robin.privacify.core.settings.UserPreferencesManager
-import dev.robin.privacify.core.theme.AppThemeMode
-import dev.robin.privacify.core.theme.ThemePreferenceManager
+import dev.robin.privacify.core.theme.ThemeStateProvider
+import dev.robin.privacify.data.theme.ThemeRepository
 import dev.robin.privacify.presentation.PrivacifyApp
 import dev.robin.privacify.ui.theme.PrivacifyTheme
 import kotlinx.coroutines.CoroutineScope
@@ -78,13 +78,38 @@ class MainActivity : ComponentActivity() {
 		enableEdgeToEdge()
 
 		setContent {
-			val themeMode by ThemePreferenceManager.themeMode.collectAsState()
-			val darkTheme = when (themeMode) {
-				AppThemeMode.Dark -> true
-				AppThemeMode.Light -> false
-				AppThemeMode.System -> isSystemInDarkTheme()
-			}
-			PrivacifyTheme(darkTheme = darkTheme) {
+			val context = this@MainActivity
+			val themeRepository = remember { ThemeStateProvider.repository(context) }
+			val userPreferences = remember { UserPreferencesManager.getInstance(context) }
+
+			val mode by themeRepository.mode.collectAsState(initial = ThemeRepository.DEFAULT_MODE)
+			val palette by themeRepository.palette.collectAsState(initial = ThemeRepository.DEFAULT_PALETTE)
+			val amoled by themeRepository.amoled.collectAsState(initial = ThemeRepository.DEFAULT_AMOLED)
+			val font by themeRepository.font.collectAsState(initial = ThemeRepository.DEFAULT_FONT)
+			val colorStyle by themeRepository.colorStyle.collectAsState(initial = ThemeRepository.DEFAULT_COLOR_STYLE)
+			val monet by themeRepository.monet.collectAsState(initial = ThemeRepository.DEFAULT_MONET)
+
+			val bloom by userPreferences.bloomEnabled.collectAsState()
+			val navLabels by userPreferences.navLabelsEnabled.collectAsState()
+			val expressiveShapes by userPreferences.expressiveShapesEnabled.collectAsState()
+			val reduceMotion by userPreferences.reduceMotion.collectAsState()
+			val haptics by userPreferences.hapticsEnabled.collectAsState()
+			val navSounds by userPreferences.navSoundsEnabled.collectAsState()
+
+			PrivacifyTheme(
+				mode = mode,
+				palette = palette,
+				amoled = amoled,
+				font = font,
+				monet = monet,
+				colorStyle = colorStyle,
+				bloom = bloom,
+				navLabels = navLabels,
+				expressiveShapes = expressiveShapes,
+				reduceMotion = reduceMotion,
+				haptics = haptics,
+				navSounds = navSounds,
+			) {
 				PrivacifyApp()
 			}
 
