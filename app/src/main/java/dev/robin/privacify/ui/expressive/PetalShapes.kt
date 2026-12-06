@@ -77,8 +77,9 @@ private class SuperellipseShape(private val squareness: Float) : Shape {
         layoutDirection: LayoutDirection,
         density: Density,
     ): Outline {
+        if (size.width <= 0f || size.height <= 0f) return Outline.Generic(Path())
+
         val path = Path()
-        if (size.width <= 0f || size.height <= 0f) return Outline.Generic(path)
 
         val halfWidth = size.width / 2f
         val halfHeight = size.height / 2f
@@ -116,8 +117,9 @@ private class PetalLobeShape(
         layoutDirection: LayoutDirection,
         density: Density,
     ): Outline {
+        if (size.width <= 0f || size.height <= 0f) return Outline.Generic(Path())
+
         val path = Path()
-        if (size.width <= 0f || size.height <= 0f) return Outline.Generic(path)
 
         val halfWidth = size.width / 2f
         val halfHeight = size.height / 2f
