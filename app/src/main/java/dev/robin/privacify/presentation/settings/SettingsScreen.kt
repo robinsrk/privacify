@@ -68,14 +68,11 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.core.provider.ProFeature
+import dev.robin.privacify.core.theme.ThemeStateProvider
 import dev.robin.privacify.data.theme.ThemeRepository
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
 import dev.robin.privacify.ui.components.PrivacifyBadge
@@ -95,10 +92,7 @@ import dev.robin.privacify.ui.theme.MdSpacing
 import dev.robin.privacify.ui.theme.TideSeed
 import dev.robin.privacify.ui.theme.ZenSeed
 import dev.robin.privacify.ui.theme.successColor
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-private val Context.themeDataStore by preferencesDataStore(name = "theme_prefs")
 
 @Composable
 fun SettingsScreen(onNavigateToExemptions: () -> Unit = {}) {
@@ -133,14 +127,11 @@ private fun ThemingSection() {
     val isPro = ProFeature.isAutoGuardAvailable()
     var showProDialog by remember { mutableStateOf(false) }
     var proLockedFeature by remember { mutableStateOf("") }
-    val paletteFlow = remember { context.themeDataStore.data.map { it[stringPreferencesKey("theme_palette")] ?: ThemeRepository.DEFAULT_PALETTE } }
-    val fontFlow = remember { context.themeDataStore.data.map { it[stringPreferencesKey("theme_font")] ?: ThemeRepository.DEFAULT_FONT } }
-    val amoledFlow = remember { context.themeDataStore.data.map { it[booleanPreferencesKey("theme_amoled")] ?: ThemeRepository.DEFAULT_AMOLED } }
-    val modeFlow = remember { context.themeDataStore.data.map { it[stringPreferencesKey("theme_mode")] ?: ThemeRepository.DEFAULT_MODE } }
-    val palette by paletteFlow.collectAsState(initial = ThemeRepository.DEFAULT_PALETTE)
-    val font by fontFlow.collectAsState(initial = ThemeRepository.DEFAULT_FONT)
-    val amoled by amoledFlow.collectAsState(initial = ThemeRepository.DEFAULT_AMOLED)
-    val mode by modeFlow.collectAsState(initial = ThemeRepository.DEFAULT_MODE)
+    val repository = remember(context) { ThemeStateProvider.repository(context) }
+    val palette by repository.palette.collectAsState(initial = ThemeRepository.DEFAULT_PALETTE)
+    val font by repository.font.collectAsState(initial = ThemeRepository.DEFAULT_FONT)
+    val amoled by repository.amoled.collectAsState(initial = ThemeRepository.DEFAULT_AMOLED)
+    val mode by repository.mode.collectAsState(initial = ThemeRepository.DEFAULT_MODE)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PrivacifySectionHeader(title = "Theming")
@@ -149,13 +140,13 @@ private fun ThemingSection() {
                 Text(text = "Palette", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black)
                 PaletteGrid(selected = palette, isPro = isPro, onSelect = { chosen ->
                     val locked = (chosen == "Ember" || chosen == "Forest") && !isPro
-                    if (locked) { proLockedFeature = chosen; showProDialog = true } else scope.launch { context.themeDataStore.edit { it[stringPreferencesKey("theme_palette")] = chosen } }
+                    if (locked) { proLockedFeature = chosen; showProDialog = true } else scope.launch { repository.setPalette(chosen) }
                 })
                 PrivacifyDivider()
                 Text(text = "Color Style", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black)
                 ColorStylePicker()
                 PrivacifyDivider()
-                FontDropdown(selectedFont = font, onSelect = { chosen -> scope.launch { context.themeDataStore.edit { it[stringPreferencesKey("theme_font")] = chosen } } })
+                FontDropdown(selectedFont = font, onSelect = { chosen -> scope.launch { repository.setFont(chosen) } })
                 PrivacifyDivider()
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -165,11 +156,11 @@ private fun ThemingSection() {
                             Text(text = "Pure black background in dark mode", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    PrivacifySwitch(checked = amoled, onCheckedChange = { v -> scope.launch { context.themeDataStore.edit { it[booleanPreferencesKey("theme_amoled")] = v } } })
+                    PrivacifySwitch(checked = amoled, onCheckedChange = { v -> scope.launch { repository.setAmoled(v) } })
                 }
                 PrivacifyDivider()
                 Text(text = "Theme Mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black)
-                ThemeModePicker(selected = mode, onSelect = { chosen -> scope.launch { context.themeDataStore.edit { it[stringPreferencesKey("theme_mode")] = chosen } } })
+                ThemeModePicker(selected = mode, onSelect = { chosen -> scope.launch { repository.setMode(chosen) } })
             }
         }
     }

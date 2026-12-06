@@ -41,7 +41,7 @@ class SettingsViewModel(
 	init {
 		viewModelScope.launch {
 			kotlinx.coroutines.flow.combine<Any?, SettingsUiState>(
-				prefs.themeMode,
+				ThemePreferenceManager.themeMode,
 				prefs.notificationsEnabled,
 				prefs.scanFrequency,
 				prefs.automationEnabled,
@@ -111,7 +111,7 @@ class SettingsViewModel(
 	}
 
 	fun onThemeClicked() {
-		prefs.cycleTheme()
+		ThemePreferenceManager.cycleTheme()
 	}
 
 	fun onShellTypeClicked() {

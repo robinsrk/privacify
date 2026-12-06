@@ -2,15 +2,11 @@ package dev.robin.privacify.core.settings
 
 import android.content.Context
 import android.content.SharedPreferences
-import dev.robin.privacify.core.theme.AppThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 class UserPreferencesManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("privacify_prefs", Context.MODE_PRIVATE)
-
-    private val _themeMode = MutableStateFlow(loadTheme())
-    val themeMode: StateFlow<AppThemeMode> = _themeMode
 
     private val _notificationsEnabled = MutableStateFlow(prefs.getBoolean("notifications_enabled", true))
     val notificationsEnabled: StateFlow<Boolean> = _notificationsEnabled
@@ -30,19 +26,23 @@ class UserPreferencesManager(context: Context) {
     private val _autoGuardToastEnabled = MutableStateFlow(prefs.getBoolean("auto_guard_toast_enabled", true))
     val autoGuardToastEnabled: StateFlow<Boolean> = _autoGuardToastEnabled
 
-    fun setTheme(mode: AppThemeMode) {
-        _themeMode.value = mode
-        prefs.edit().putString("theme_mode", mode.name).apply()
-    }
+    private val _bloomEnabled = MutableStateFlow(prefs.getBoolean("ui_bloom", true))
+    val bloomEnabled: StateFlow<Boolean> = _bloomEnabled
 
-    fun cycleTheme() {
-        val next = when (_themeMode.value) {
-            AppThemeMode.Dark -> AppThemeMode.System
-            AppThemeMode.System -> AppThemeMode.Light
-            AppThemeMode.Light -> AppThemeMode.Dark
-        }
-        setTheme(next)
-    }
+    private val _navLabelsEnabled = MutableStateFlow(prefs.getBoolean("ui_nav_labels", true))
+    val navLabelsEnabled: StateFlow<Boolean> = _navLabelsEnabled
+
+    private val _expressiveShapesEnabled = MutableStateFlow(prefs.getBoolean("ui_expressive_shapes", true))
+    val expressiveShapesEnabled: StateFlow<Boolean> = _expressiveShapesEnabled
+
+    private val _reduceMotion = MutableStateFlow(prefs.getBoolean("ui_reduce_motion", false))
+    val reduceMotion: StateFlow<Boolean> = _reduceMotion
+
+    private val _hapticsEnabled = MutableStateFlow(prefs.getBoolean("ui_haptics", true))
+    val hapticsEnabled: StateFlow<Boolean> = _hapticsEnabled
+
+    private val _navSoundsEnabled = MutableStateFlow(prefs.getBoolean("ui_nav_sounds", false))
+    val navSoundsEnabled: StateFlow<Boolean> = _navSoundsEnabled
 
     fun setNotificationsEnabled(enabled: Boolean) {
         _notificationsEnabled.value = enabled
@@ -74,13 +74,34 @@ class UserPreferencesManager(context: Context) {
         prefs.edit().putBoolean("auto_guard_toast_enabled", enabled).apply()
     }
 
-    private fun loadTheme(): AppThemeMode {
-        val name = prefs.getString("theme_mode", AppThemeMode.Dark.name)
-        return try {
-            AppThemeMode.valueOf(name!!)
-        } catch (e: Exception) {
-            AppThemeMode.Dark
-        }
+    fun setBloomEnabled(enabled: Boolean) {
+        _bloomEnabled.value = enabled
+        prefs.edit().putBoolean("ui_bloom", enabled).apply()
+    }
+
+    fun setNavLabelsEnabled(enabled: Boolean) {
+        _navLabelsEnabled.value = enabled
+        prefs.edit().putBoolean("ui_nav_labels", enabled).apply()
+    }
+
+    fun setExpressiveShapesEnabled(enabled: Boolean) {
+        _expressiveShapesEnabled.value = enabled
+        prefs.edit().putBoolean("ui_expressive_shapes", enabled).apply()
+    }
+
+    fun setReduceMotion(enabled: Boolean) {
+        _reduceMotion.value = enabled
+        prefs.edit().putBoolean("ui_reduce_motion", enabled).apply()
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        _hapticsEnabled.value = enabled
+        prefs.edit().putBoolean("ui_haptics", enabled).apply()
+    }
+
+    fun setNavSoundsEnabled(enabled: Boolean) {
+        _navSoundsEnabled.value = enabled
+        prefs.edit().putBoolean("ui_nav_sounds", enabled).apply()
     }
 
     companion object {
