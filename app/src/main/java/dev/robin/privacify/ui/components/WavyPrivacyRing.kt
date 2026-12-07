@@ -71,9 +71,10 @@ private fun WavyPrivacyRingFallback(
     modifier: Modifier = Modifier
 ) {
     val clamped = score.coerceIn(0, 100)
+    val reduceMotion = LocalReduceMotion.current
     val progress by animateFloatAsState(
         targetValue = clamped / 100f,
-        animationSpec = spring(stiffness = 400f),
+        animationSpec = if (reduceMotion) snap() else spring(stiffness = 400f),
         label = "privacy_progress_fallback"
     )
     val ringColor = when {

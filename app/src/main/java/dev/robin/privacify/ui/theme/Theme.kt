@@ -247,7 +247,8 @@ fun PrivacifyThemeFromPreferences(content: @Composable () -> Unit) {
  * Compatibility overload for one-off activities that do not collect the appearance state
  * (for example the pro update sheet) and for previews/testing.
  *
- * It delegates to the full runtime root so there is exactly one theme implementation: [monet] maps
+ * It delegates to the full runtime root so this overload shares one implementation with the rest of
+ * the app: [monet] maps
  * onto the same `useDynamicColor` API gate, and the static palette/color-style/AMOLED pipeline is
  * reused instead of a second ad-hoc scheme.
  */

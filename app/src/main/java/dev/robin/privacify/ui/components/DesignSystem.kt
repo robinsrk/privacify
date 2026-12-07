@@ -51,6 +51,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.core.snap
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material.icons.Icons
@@ -200,9 +202,10 @@ fun PrivacifySwitch(
 	modifier: Modifier = Modifier,
 	enabled: Boolean = true
 ) {
+	val reduceMotion = LocalReduceMotion.current
 	val scale by animateFloatAsState(
 		targetValue = if (checked) 1f else 0.95f,
-		animationSpec = spring(
+		animationSpec = if (reduceMotion) snap() else spring(
 			stiffness = Spring.StiffnessMediumLow,
 			dampingRatio = Spring.DampingRatioMediumBouncy
 		),
@@ -389,9 +392,10 @@ fun SensorCard(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier
 ) {
+	val reduceMotion = LocalReduceMotion.current
 	val bgColor by animateColorAsState(
 		targetValue = if (active) activeColor else MaterialTheme.colorScheme.surfaceBright,
-		animationSpec = spring(
+		animationSpec = if (reduceMotion) snap() else spring(
 			stiffness = Spring.StiffnessMediumLow,
 			dampingRatio = Spring.DampingRatioMediumBouncy
 		),

@@ -52,13 +52,18 @@ fun OdometerText(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.displayLarge
 ) {
+    val reduceMotion = LocalReduceMotion.current
     Row(modifier = modifier) {
         value.toList().forEach { char ->
             AnimatedContent(
                 targetState = char,
                 transitionSpec = {
-                    (slideInVertically(animationSpec = tween(300)) { it } + fadeIn(tween(300)))
-                        .togetherWith(slideOutVertically(animationSpec = tween(300)) { -it } + fadeOut(tween(300)))
+                    if (reduceMotion) {
+                        fadeIn(animationSpec = tween(0)).togetherWith(fadeOut(animationSpec = tween(0)))
+                    } else {
+                        (slideInVertically(animationSpec = tween(300)) { it } + fadeIn(tween(300)))
+                            .togetherWith(slideOutVertically(animationSpec = tween(300)) { -it } + fadeOut(tween(300)))
+                    }
                 },
                 label = "odometer_$char"
             ) { target ->

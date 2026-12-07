@@ -50,6 +50,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.animation.core.snap
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.data.sensorlog.SensorEvent
@@ -115,9 +117,10 @@ private fun AppDetailScreen(app: AppDetailInfo, isRooted: Boolean = false, onAct
 
 @Composable
 private fun HeroSection(app: AppDetailInfo, riskColor: Color) {
+    val reduceMotion = LocalReduceMotion.current
     val corner by animateDpAsState(
         targetValue = when (app.riskLevel) { AppRiskLevel.High -> 16.dp; AppRiskLevel.Medium -> 22.dp; AppRiskLevel.Low -> 32.dp },
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.8f, stiffness = 300f),
         label = "hero_morph"
     )
     val score = when (app.riskLevel) { AppRiskLevel.High -> 25; AppRiskLevel.Medium -> 55; AppRiskLevel.Low -> 88 }

@@ -1,6 +1,7 @@
 package dev.robin.privacify.ui.components
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
@@ -12,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 
 @Composable
 fun MorphingRiskChip(
@@ -21,9 +23,10 @@ fun MorphingRiskChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val reduceMotion = LocalReduceMotion.current
     val cornerRadius by animateDpAsState(
         targetValue = if (selected) 28.dp else 16.dp,
-        animationSpec = spring(
+        animationSpec = if (reduceMotion) snap() else spring(
             dampingRatio = 0.8f,
             stiffness = 300f
         ),
