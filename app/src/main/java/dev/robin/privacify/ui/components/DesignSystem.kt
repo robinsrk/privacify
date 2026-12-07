@@ -51,16 +51,17 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.core.snap
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import dev.robin.privacify.core.provider.ProFeature
-import dev.robin.privacify.ui.theme.AutoGuardGlow
-import dev.robin.privacify.ui.theme.AutoGuardPrimary
 import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
 import dev.robin.privacify.ui.theme.MdSpacing
+import dev.robin.privacify.ui.theme.sensorGradient
 
 @Composable
 fun PrivacifyCard(
@@ -91,7 +92,7 @@ fun PrivacifyRoundedCard(
 ) {
 	Column(
 		modifier = modifier
-			.clip(MaterialTheme.shapes.extraLarge)
+			.clip(MaterialTheme.shapes.large)
 			.background(MaterialTheme.colorScheme.surfaceBright),
 		verticalArrangement = Arrangement.spacedBy(2.dp)
 	) {
@@ -201,9 +202,10 @@ fun PrivacifySwitch(
 	modifier: Modifier = Modifier,
 	enabled: Boolean = true
 ) {
+	val reduceMotion = LocalReduceMotion.current
 	val scale by animateFloatAsState(
 		targetValue = if (checked) 1f else 0.95f,
-		animationSpec = spring(
+		animationSpec = if (reduceMotion) snap() else spring(
 			stiffness = Spring.StiffnessMediumLow,
 			dampingRatio = Spring.DampingRatioMediumBouncy
 		),
@@ -232,7 +234,7 @@ fun PrivacifyBadge(
 ) {
 	Box(
 		modifier = modifier
-			.clip(RoundedCornerShape(999.dp))
+			.clip(RoundedCornerShape(16.dp))
 			.background(color.copy(alpha = 0.15f))
 			.padding(horizontal = 10.dp, vertical = 4.dp)
 	) {
@@ -390,9 +392,10 @@ fun SensorCard(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier
 ) {
+	val reduceMotion = LocalReduceMotion.current
 	val bgColor by animateColorAsState(
 		targetValue = if (active) activeColor else MaterialTheme.colorScheme.surfaceBright,
-		animationSpec = spring(
+		animationSpec = if (reduceMotion) snap() else spring(
 			stiffness = Spring.StiffnessMediumLow,
 			dampingRatio = Spring.DampingRatioMediumBouncy
 		),
@@ -408,7 +411,7 @@ fun SensorCard(
 				this.role = Role.Button
 			}
 			.clickable { onClick() },
-		shape = MaterialTheme.shapes.extraLarge,
+		shape = MaterialTheme.shapes.large,
 		colors = CardDefaults.cardColors(containerColor = bgColor),
 		elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
 	) {
@@ -473,7 +476,7 @@ fun PrivacifyAutoGuardCard(
 		modifier = modifier.fillMaxWidth(),
 		shape = MaterialTheme.shapes.extraLarge,
 		colors = CardDefaults.cardColors(
-			containerColor = AutoGuardPrimary
+			containerColor = MaterialTheme.colorScheme.primary
 		),
 		elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
 	) {
@@ -488,14 +491,14 @@ fun PrivacifyAutoGuardCard(
 					text = "Auto-Guard",
 					style = MaterialTheme.typography.titleMedium,
 					fontWeight = FontWeight.Bold,
-					color = Color.White
+					color = MaterialTheme.colorScheme.onPrimary
 				)
 				Spacer(modifier = Modifier.height(2.dp))
 				Text(
 					text = if (enabled) "Monitors sensors & pauses kill switches when in use"
 					else "Intelligent sensor protection",
 					style = MaterialTheme.typography.bodySmall,
-					color = Color.White.copy(alpha = 0.8f)
+					color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
 				)
 			}
 			Switch(
@@ -551,7 +554,7 @@ fun PrivacifyProDialog(
 						.fillMaxWidth()
 						.background(
 							Brush.linearGradient(
-								colors = listOf(AutoGuardPrimary, AutoGuardGlow.copy(alpha = 0.6f)),
+								colors = MaterialTheme.colorScheme.sensorGradient,
 								start = androidx.compose.ui.geometry.Offset(0f, 0f),
 								end = androidx.compose.ui.geometry.Offset(
 									Float.POSITIVE_INFINITY,
@@ -567,21 +570,21 @@ fun PrivacifyProDialog(
 							imageVector = Icons.Default.Lock,
 							contentDescription = null,
 							modifier = Modifier.size(40.dp),
-							tint = Color.White
+							tint = MaterialTheme.colorScheme.onPrimary
 						)
 						Spacer(modifier = Modifier.height(12.dp))
 						Text(
 							text = "Pro Feature",
 							style = MaterialTheme.typography.titleLarge,
 							fontWeight = FontWeight.Black,
-							color = Color.White
+							color = MaterialTheme.colorScheme.onPrimary
 						)
 						Spacer(modifier = Modifier.height(MdSpacing.xxs))
 						Text(
 							text = featureName,
 							style = MaterialTheme.typography.bodyMedium,
 							fontWeight = FontWeight.Bold,
-							color = Color.White.copy(alpha = 0.85f)
+							color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
 						)
 					}
 				}
@@ -619,7 +622,7 @@ fun PrivacifyProDialog(
 							.height(48.dp),
 						shape = ExpressiveLargeIncreased,
 						colors = ButtonDefaults.buttonColors(
-							containerColor = AutoGuardPrimary
+							containerColor = MaterialTheme.colorScheme.primary
 						)
 					) {
 						Icon(

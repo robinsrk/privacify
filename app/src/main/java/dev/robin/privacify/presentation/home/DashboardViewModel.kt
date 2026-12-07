@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import dev.robin.privacify.core.root.RootManagerProvider
 import dev.robin.privacify.core.settings.UserPreferencesManager
 import dev.robin.privacify.data.apps.SystemPermissionScanner
+import dev.robin.privacify.data.sensorlog.SensorEvent
+import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.domain.apps.AppRiskLevel
 import dev.robin.privacify.domain.apps.PermissionScanner
@@ -14,23 +16,34 @@ import dev.robin.privacify.core.security.PrivacyControllersProvider
 import dev.robin.privacify.domain.lockdown.LockdownUseCase
 import dev.robin.privacify.domain.root.RootManager
 import dev.robin.privacify.domain.root.RootPrivacyController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 class DashboardViewModel(
 	private val rootPrivacyController: RootPrivacyController,
 	private val lockdownUseCase: LockdownUseCase,
 	private val permissionScanner: PermissionScanner,
 	private val rootManager: RootManager,
-	private val prefs: UserPreferencesManager
+	private val prefs: UserPreferencesManager,
+	private val sensorLogRepository: SensorLogRepository
 ) : ViewModel() {
 
 	private val mutableState = MutableStateFlow(DashboardUiState())
 	val state: StateFlow<DashboardUiState> = mutableState
+
+	private val _weeklyHits = MutableStateFlow<List<Int>>(List(7) { 0 })
+	val weeklyHits: StateFlow<List<Int>> = _weeklyHits
+
+	private val _monthlyScores = MutableStateFlow<List<Int>>(List(30) { 0 })
+	val monthlyScores: StateFlow<List<Int>> = _monthlyScores
 
 	init {
 		viewModelScope.launch {
@@ -66,6 +79,7 @@ class DashboardViewModel(
 				mutableState.update { current ->
 					computeFromApps(current, apps)
 				}
+				refreshHistograms()
 			}
 		}
 		viewModelScope.launch {
@@ -75,6 +89,7 @@ class DashboardViewModel(
 				}
 			}
 		}
+		refreshHistograms()
 	}
 
 	fun onQuickActionToggled(action: QuickAction) {
@@ -89,6 +104,7 @@ class DashboardViewModel(
 		viewModelScope.launch {
 			mutableState.update { it.copy(isScanning = true, statusSubtitle = "Scanning system...") }
 			permissionScanner.refresh()
+			refreshHistograms()
 			mutableState.update { it.copy(isScanning = false, statusSubtitle = "Scan complete. Dashboard is up to date.") }
 		}
 	}
@@ -157,6 +173,7 @@ class DashboardViewModel(
 		apps: List<AppPrivacyInfo>
 	): DashboardUiState {
 		val highRiskApps = apps.filter { it.riskLevel == AppRiskLevel.High }
+		val mediumRiskApps = apps.filter { it.riskLevel == AppRiskLevel.Medium }
 		val micApps = apps.filter { app -> app.permissionIcons.contains("mic") }
 		val cameraApps = apps.filter { app -> app.permissionIcons.contains("photo_camera") }
 		val locationApps = apps.filter { app -> app.permissionIcons.contains("location_on") }
@@ -188,10 +205,50 @@ class DashboardViewModel(
 			totalApps = apps.size,
 			totalPermissions = totalPermissions,
 			highRiskCount = highRiskApps.size,
+			mediumRiskCount = mediumRiskApps.size,
 			micAccessCount = micApps.size,
 			cameraAccessCount = cameraApps.size,
 			locationAccessCount = locationApps.size
 		)
+	}
+
+	private fun refreshHistograms() {
+		viewModelScope.launch(Dispatchers.IO) {
+			val events = try { sensorLogRepository.getEvents() } catch (e: Exception) { emptyList() }
+			val weekly = aggregatePerDay(events, 7, onlyStarted = true)
+			val monthlyRaw = aggregatePerDay(events, 30, onlyStarted = true)
+			val max = (monthlyRaw.maxOrNull() ?: 0).coerceAtLeast(1)
+			val monthly = monthlyRaw.map { count -> ((count.toFloat() / max * 100).toInt()).coerceIn(0, 100) }
+			val today = LocalDate.now(ZoneId.systemDefault())
+			val todayEvents = events.filter { toLocalDate(it.timestamp) == today && it.isStart }
+			val micToday = todayEvents.count { it.type == SensorEvent.TYPE_MIC }
+			val cameraToday = todayEvents.count { it.type == SensorEvent.TYPE_CAMERA }
+			val locationToday = todayEvents.count { it.type == SensorEvent.TYPE_LOCATION }
+			withContext(Dispatchers.Main) {
+				_weeklyHits.value = weekly
+				_monthlyScores.value = monthly
+				mutableState.update { it.copy(weeklyHits = weekly, monthlyScores = monthly, micToday = micToday, cameraToday = cameraToday, locationToday = locationToday) }
+			}
+		}
+	}
+
+	private fun aggregatePerDay(events: List<SensorEvent>, days: Int, onlyStarted: Boolean): List<Int> {
+		val zone = ZoneId.systemDefault()
+		val today = LocalDate.now(zone)
+		val buckets = mutableMapOf<LocalDate, Int>()
+		for (e in events) {
+			if (onlyStarted && !e.isStart) continue
+			val d = toLocalDate(e.timestamp)
+			buckets[d] = (buckets[d] ?: 0) + 1
+		}
+		return List(days) { i ->
+			val date = today.minusDays((days - 1 - i).toLong())
+			buckets[date] ?: 0
+		}
+	}
+
+	private fun toLocalDate(millis: Long): LocalDate {
+		return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
 	}
 
 	companion object {
@@ -205,7 +262,8 @@ class DashboardViewModel(
 						lockdownUseCase = PrivacyControllersProvider.lockdownUseCase,
 						permissionScanner = scanner,
 						rootManager = RootManagerProvider.instance,
-						prefs = UserPreferencesManager.getInstance(context)
+						prefs = UserPreferencesManager.getInstance(context),
+						sensorLogRepository = SensorLogRepository(context.applicationContext)
 					) as T
 				}
 			}

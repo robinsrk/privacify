@@ -4,7 +4,6 @@ import android.app.Application
 import android.util.Log
 import dev.robin.privacify.core.utils.AppContextProvider
 import dev.robin.privacify.core.settings.UserPreferencesManager
-import dev.robin.privacify.core.provider.PermissionAutomationProvider
 import dev.robin.privacify.core.security.PrivacyControllersProvider
 import dev.robin.privacify.pro.utils.ShellUtils
 import kotlinx.coroutines.CoroutineScope
@@ -42,10 +41,12 @@ class PrivacifyApplication : Application() {
 		}
 
 		if (prefs.automationEnabled.value) {
-			try {
-				val controller = PermissionAutomationProvider.provide()
-				controller.automatePermissions(true)
-			} catch (_: Exception) {}
+			// Do not start the foreground service here: on Android 12+ the process
+			// is still considered background during Application.onCreate, and the
+			// start would throw ForegroundServiceStartNotAllowedException. Auto Guard
+			// is restarted in MainActivity.onStart, by the boot receiver, and by the
+			// service heartbeat alarm instead.
+			Log.d(TAG, "Auto Guard enabled; waiting for a foreground/boot restart")
 		}
 
 		applicationScope.launch {

@@ -1,6 +1,5 @@
 package dev.robin.privacify.presentation.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,124 +13,202 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.robin.privacify.ui.components.MonthlyHeatmap
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
-import dev.robin.privacify.ui.components.SensorCard
-import dev.robin.privacify.ui.theme.AmberVibrant
-import dev.robin.privacify.ui.theme.BlueVibrant
-import dev.robin.privacify.ui.theme.GreenVibrant
-import dev.robin.privacify.ui.theme.LockdownRed
+import dev.robin.privacify.ui.components.WavyPrivacyRing
+import dev.robin.privacify.ui.components.WeeklyBarChartInt
+import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.PetalActionRow
+import dev.robin.privacify.ui.expressive.PetalBadgeShape
+import dev.robin.privacify.ui.expressive.PetalButton
+import dev.robin.privacify.ui.expressive.PetalChip
+import dev.robin.privacify.ui.expressive.PetalContainmentShape
+import dev.robin.privacify.ui.expressive.PetalGroupPosition
+import dev.robin.privacify.ui.expressive.PetalGroupRow
+import dev.robin.privacify.ui.expressive.PetalHeader
+import dev.robin.privacify.ui.expressive.PetalRowGroup
+import dev.robin.privacify.ui.expressive.PetalSection
+import dev.robin.privacify.ui.expressive.PetalSectionSpacing
+import dev.robin.privacify.ui.expressive.PetalStatusHeroCard
+import dev.robin.privacify.ui.expressive.PetalToggleRow
 import dev.robin.privacify.ui.theme.MdSpacing
-import dev.robin.privacify.ui.theme.OrangeVibrant
-import dev.robin.privacify.ui.theme.RedVibrant
-import dev.robin.privacify.ui.theme.ScoreGreen
-import dev.robin.privacify.ui.theme.ScoreOrange
-import dev.robin.privacify.ui.theme.ScoreRed
+import dev.robin.privacify.ui.theme.cameraColor
+import dev.robin.privacify.ui.theme.locationColor
+import dev.robin.privacify.ui.theme.micColor
+import dev.robin.privacify.ui.theme.riskHighColor
+import dev.robin.privacify.ui.theme.riskLowColor
+import dev.robin.privacify.ui.theme.riskMediumColor
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+	onNavigateToApps: () -> Unit = {},
+	onNavigateToHighRisk: () -> Unit = {},
+	onNavigateToMediumRisk: () -> Unit = {},
+	onNavigateToPermissions: () -> Unit = {},
+	onNavigateToSensorHistory: () -> Unit = {},
+	onNavigateToAppsSearch: (String) -> Unit = {}
+) {
 	val context = LocalContext.current
 	val viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(context))
 	val state by viewModel.state.collectAsState()
+	val weeklyHits by viewModel.weeklyHits.collectAsState()
+	val monthlyScores by viewModel.monthlyScores.collectAsState()
 
-	Surface(
-		modifier = Modifier.fillMaxSize(),
-		color = MaterialTheme.colorScheme.background
-	) {
-		Column(
-			modifier = Modifier
-				.fillMaxSize()
-				.verticalScroll(rememberScrollState())
-				.padding(horizontal = 20.dp, vertical = 16.dp),
-			verticalArrangement = Arrangement.spacedBy(16.dp)
-		) {
-			PrivacyScoreCard(
-				score = state.privacyScore,
-				statusText = when {
-					state.privacyScore >= 90 -> "Secure"
-					state.privacyScore >= 75 -> "Moderate"
-					else -> "At Risk"
-				},
-				subtitle = state.statusSubtitle
-			)
+	val bloomEnabled = LocalBloomEnabled.current
+	var searchQuery by rememberSaveable { mutableStateOf("") }
 
-			PrivacifyAutoGuardCard(
-				enabled = state.automationEnabled,
-				onToggle = { viewModel.onAutoGuardToggled(it) }
-			)
-
-			ProtectionSection(
-				hasAccess = state.isRooted,
-				lockdownActive = state.lockdownEnabled,
-				shellType = state.shellType,
-				micActive = state.micDisabled,
-				cameraActive = state.cameraDisabled,
-				locationActive = state.locationDisabled,
-				onLockdownToggle = { viewModel.onQuickActionToggled(QuickAction.Lockdown) },
-				onMicToggle = { viewModel.onQuickActionToggled(QuickAction.MicKill) },
-				onCameraToggle = { viewModel.onQuickActionToggled(QuickAction.CameraKill) },
-				onLocationToggle = { viewModel.onQuickActionToggled(QuickAction.LocationKill) }
-			)
-
-			QuickStatsCard(
-				totalApps = state.totalApps,
-				totalPermissions = state.totalPermissions,
-				highRiskCount = state.highRiskCount
-			)
-
-			Row(
-				modifier = Modifier.fillMaxWidth(),
-				horizontalArrangement = Arrangement.End,
-				verticalAlignment = Alignment.CenterVertically
-			) {
-				if (state.isScanning) {
-					CircularProgressIndicator(
-						modifier = Modifier.size(20.dp),
-						strokeWidth = 2.dp,
-						color = MaterialTheme.colorScheme.primary
-					)
-					Spacer(modifier = Modifier.width(10.dp))
-				}
-				ScanNowButton(
-					onClick = { viewModel.onScanNowClicked() }
+	BloomPageBackground(enabled = bloomEnabled) {
+		Scaffold(
+			modifier = Modifier.fillMaxSize(),
+			containerColor = Color.Transparent,
+			topBar = {
+				PetalHeader(
+					title = "Privacy",
+					subtitle = state.statusSubtitle,
+					search = {
+						OutlinedTextField(
+							value = searchQuery,
+							onValueChange = { searchQuery = it },
+							modifier = Modifier.fillMaxWidth(),
+							singleLine = true,
+							shape = MaterialTheme.shapes.large,
+							placeholder = { Text(text = "Search apps or permissions") },
+							leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
+							trailingIcon = {
+								IconButton(onClick = { onNavigateToAppsSearch(searchQuery) }) {
+									Icon(imageVector = Icons.Filled.Search, contentDescription = "Search apps")
+								}
+							},
+							keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+							keyboardActions = KeyboardActions(onSearch = { onNavigateToAppsSearch(searchQuery) })
+						)
+					}
 				)
+			}
+		) { innerPadding ->
+			Column(
+				modifier = Modifier
+					.fillMaxSize()
+					.padding(innerPadding)
+					.verticalScroll(rememberScrollState()),
+				verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing)
+			) {
+				PrivacyScoreCard(
+					score = state.privacyScore,
+					highRiskCount = state.highRiskCount,
+					mediumRiskCount = state.mediumRiskCount,
+					micToday = state.micToday,
+					cameraToday = state.cameraToday,
+					locationToday = state.locationToday,
+					onClick = {
+						when {
+							state.highRiskCount > 0 -> onNavigateToHighRisk()
+							state.mediumRiskCount > 0 -> onNavigateToMediumRisk()
+							else -> onNavigateToHighRisk()
+						}
+					},
+					onSensorClick = onNavigateToSensorHistory
+				)
+
+				PrivacifyAutoGuardCard(
+					enabled = state.automationEnabled,
+					onToggle = { viewModel.onAutoGuardToggled(it) }
+				)
+
+				PetalSection(title = "Protection") {
+					ProtectionSection(
+						hasAccess = state.isRooted,
+						lockdownActive = state.lockdownEnabled,
+						shellType = state.shellType,
+						micActive = state.micDisabled,
+						cameraActive = state.cameraDisabled,
+						locationActive = state.locationDisabled,
+						onLockdownToggle = { viewModel.onQuickActionToggled(QuickAction.Lockdown) },
+						onMicToggle = { viewModel.onQuickActionToggled(QuickAction.MicKill) },
+						onCameraToggle = { viewModel.onQuickActionToggled(QuickAction.CameraKill) },
+						onLocationToggle = { viewModel.onQuickActionToggled(QuickAction.LocationKill) }
+					)
+				}
+
+				PetalSection(title = "Overview") {
+					QuickStatsCard(
+						totalApps = state.totalApps,
+						totalPermissions = state.totalPermissions,
+						highRiskCount = state.highRiskCount,
+						onAppsClick = onNavigateToApps,
+						onPermissionsClick = onNavigateToPermissions,
+						onAtRiskClick = onNavigateToHighRisk
+					)
+				}
+
+				PetalSection(title = "Weekly Activity") {
+					WeeklyChartCard(
+						hits = weeklyHits,
+						onClick = onNavigateToSensorHistory
+					)
+				}
+
+				PetalSection(title = "Monthly Overview") {
+					MonthlyHeatmapCard(
+						scores = monthlyScores,
+						onDayClick = { onNavigateToSensorHistory() }
+					)
+				}
+
+				Row(
+					modifier = Modifier
+						.fillMaxWidth()
+						.padding(vertical = MdSpacing.xs),
+					horizontalArrangement = Arrangement.End,
+					verticalAlignment = Alignment.CenterVertically
+				) {
+					if (state.isScanning) {
+						CircularProgressIndicator(
+							modifier = Modifier.size(20.dp),
+							strokeWidth = 2.dp,
+							color = MaterialTheme.colorScheme.primary
+						)
+						Spacer(modifier = Modifier.width(12.dp))
+					}
+					PetalButton(text = "Scan Now", onClick = { viewModel.onScanNowClicked() })
+				}
 			}
 		}
 	}
@@ -140,68 +217,123 @@ fun HomeScreen() {
 @Composable
 private fun PrivacyScoreCard(
 	score: Int,
-	statusText: String,
-	subtitle: String
+	highRiskCount: Int,
+	mediumRiskCount: Int,
+	micToday: Int,
+	cameraToday: Int,
+	locationToday: Int,
+	onClick: () -> Unit,
+	onSensorClick: () -> Unit
 ) {
+	val statusText = when {
+		highRiskCount > 0 -> "At Risk"
+		mediumRiskCount > 0 -> "Moderate"
+		else -> "Secure"
+	}
 	val statusColor = when {
-		score >= 90 -> ScoreGreen
-		score >= 75 -> ScoreOrange
-		else -> ScoreRed
+		highRiskCount > 0 -> MaterialTheme.colorScheme.riskHighColor
+		mediumRiskCount > 0 -> MaterialTheme.colorScheme.riskMediumColor
+		else -> MaterialTheme.colorScheme.riskLowColor
+	}
+	val subtitle = when {
+		highRiskCount > 0 -> "$highRiskCount app(s) have elevated risk permissions"
+		mediumRiskCount > 0 -> "$mediumRiskCount app(s) have moderate risk permissions"
+		else -> "No risky permissions found"
 	}
 
-	Card(
+	Column(
 		modifier = Modifier.fillMaxWidth(),
-		shape = MaterialTheme.shapes.extraLarge,
-		colors = CardDefaults.cardColors(
-			containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-		)
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(12.dp)
 	) {
-		Row(
+		// Score ring (keeps WavyPrivacyRing + OdometerText), clickable.
+		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.padding(MdSpacing.sm + MdSpacing.xxs),
-			verticalAlignment = Alignment.CenterVertically
+				.clip(PetalContainmentShape)
+				.clickable { onClick() },
+			contentAlignment = Alignment.Center
 		) {
-			Box(
-				modifier = Modifier
-					.size(64.dp)
-					.clip(CircleShape)
-					.background(statusColor.copy(alpha = 0.12f)),
-				contentAlignment = Alignment.Center
-			) {
-				Text(
-					text = score.toString(),
-					style = MaterialTheme.typography.headlineLarge,
-					fontWeight = FontWeight.ExtraBold,
-					color = statusColor
-				)
-			}
+			WavyPrivacyRing(score = score)
+		}
 
-			Spacer(modifier = Modifier.width(16.dp))
+		// Expressive containment hero for the current status, clickable.
+		Box(
+			modifier = Modifier
+				.fillMaxWidth()
+				.clip(PetalContainmentShape)
+				.clickable { onClick() }
+		) {
+			PetalStatusHeroCard(
+				title = statusText,
+				subtitle = subtitle,
+				accent = statusColor,
+				actionLabel = null,
+				onAction = null,
+				decorativeShape = PetalBadgeShape.FLOWER
+			)
+		}
 
-			Column(modifier = Modifier.weight(1f)) {
-				Row(verticalAlignment = Alignment.CenterVertically) {
-					Text(
-						text = statusText,
-						style = MaterialTheme.typography.titleMedium,
-						fontWeight = FontWeight.Bold,
-						color = MaterialTheme.colorScheme.onSurface
-					)
-					Spacer(modifier = Modifier.width(8.dp))
-					Box(
-						modifier = Modifier
-							.size(8.dp)
-							.clip(CircleShape)
-							.background(statusColor)
-					)
-				}
-				Spacer(modifier = Modifier.height(4.dp))
-				Text(
-					text = subtitle,
-					style = MaterialTheme.typography.bodySmall,
-					color = MaterialTheme.colorScheme.onSurfaceVariant
-				)
-			}
+		// Sensor stat tiles rendered as expressive chips.
+		Row(
+			modifier = Modifier.fillMaxWidth(),
+			horizontalArrangement = Arrangement.spacedBy(10.dp)
+		) {
+			PetalChip(
+				label = "Mic · $micToday",
+				selected = micToday > 0,
+				onClick = onSensorClick,
+				modifier = Modifier.weight(1f)
+			)
+			PetalChip(
+				label = "Camera · $cameraToday",
+				selected = cameraToday > 0,
+				onClick = onSensorClick,
+				modifier = Modifier.weight(1f)
+			)
+			PetalChip(
+				label = "Location · $locationToday",
+				selected = locationToday > 0,
+				onClick = onSensorClick,
+				modifier = Modifier.weight(1f)
+			)
+		}
+	}
+}
+
+@Composable
+private fun WeeklyChartCard(
+	hits: List<Int>,
+	onClick: () -> Unit
+) {
+	Surface(
+		modifier = Modifier
+			.fillMaxWidth()
+			.clip(RoundedCornerShape(16.dp))
+			.clickable { onClick() },
+		shape = RoundedCornerShape(16.dp),
+		color = MaterialTheme.colorScheme.surfaceContainer,
+		tonalElevation = 0.dp
+	) {
+		Box(modifier = Modifier.padding(14.dp)) {
+			WeeklyBarChartInt(values = hits)
+		}
+	}
+}
+
+@Composable
+private fun MonthlyHeatmapCard(
+	scores: List<Int>,
+	onDayClick: (Int) -> Unit
+) {
+	Surface(
+		modifier = Modifier.fillMaxWidth(),
+		shape = RoundedCornerShape(16.dp),
+		color = MaterialTheme.colorScheme.surfaceContainer,
+		tonalElevation = 0.dp
+	) {
+		Box(modifier = Modifier.padding(14.dp)) {
+			MonthlyHeatmap(scores = scores, onDayClick = onDayClick, modifier = Modifier.fillMaxWidth().height(180.dp))
 		}
 	}
 }
@@ -219,244 +351,103 @@ private fun ProtectionSection(
 	onCameraToggle: () -> Unit,
 	onLocationToggle: () -> Unit
 ) {
-	Card(
-		modifier = Modifier.fillMaxWidth(),
-		shape = MaterialTheme.shapes.extraLarge,
-		colors = CardDefaults.cardColors(
-			containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-		)
-	) {
-		Column(
-			modifier = Modifier.padding(MdSpacing.sm),
-			verticalArrangement = Arrangement.spacedBy(14.dp)
-		) {
-			Row(
-				modifier = Modifier.fillMaxWidth(),
-				verticalAlignment = Alignment.CenterVertically
-			) {
-				Text(
-					text = "PROTECTION",
-					style = MaterialTheme.typography.labelMedium,
-					fontWeight = FontWeight.Bold,
-					color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-					modifier = Modifier.semantics { heading() }
-				)
-			}
-
-			LockdownRow(
-				hasAccess = hasAccess,
+	PetalRowGroup {
+		PetalGroupRow(
+			icon = if (lockdownActive) Icons.Filled.Security else Icons.Outlined.Lock,
+			iconTint = null,
+			title = "Lockdown Mode",
+			subtitle = lockdownSubtitle(
 				isActive = lockdownActive,
-				shellType = shellType,
-				onToggle = onLockdownToggle
-			)
-
-			Row(
-				modifier = Modifier.fillMaxWidth(),
-				horizontalArrangement = Arrangement.Center,
-				verticalAlignment = Alignment.CenterVertically
-			) {
-				SensorCard(
-					icon = Icons.Outlined.MicOff,
-					title = "Mic",
-					active = micActive,
-					activeColor = RedVibrant,
-					onClick = { if (hasAccess) onMicToggle() }
-				)
-				Spacer(modifier = Modifier.width(10.dp))
-				SensorCard(
-					icon = Icons.Outlined.CameraAlt,
-					title = "Camera",
-					active = cameraActive,
-					activeColor = OrangeVibrant,
-					onClick = { if (hasAccess) onCameraToggle() }
-				)
-				Spacer(modifier = Modifier.width(10.dp))
-				SensorCard(
-					icon = Icons.Outlined.LocationOn,
-					title = "Location",
-					active = locationActive,
-					activeColor = AmberVibrant,
-					onClick = { if (hasAccess) onLocationToggle() }
-				)
-			}
-		}
-	}
-}
-
-@Composable
-private fun LockdownRow(
-	hasAccess: Boolean,
-	isActive: Boolean,
-	shellType: String,
-	onToggle: () -> Unit
-) {
-	Surface(
-		modifier = Modifier
-			.fillMaxWidth()
-			.semantics {
-				contentDescription = "Lockdown Mode, ${if (isActive) "Active" else "Inactive"}"
-				stateDescription = if (isActive) "Active" else "Inactive"
-			}
-			.clickable(enabled = hasAccess) { onToggle() },
-		shape = MaterialTheme.shapes.large,
-		color = when {
-			isActive -> LockdownRed
-			hasAccess -> MaterialTheme.colorScheme.surfaceBright
-			else -> MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.6f)
-		}
-	) {
-		Row(
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(14.dp),
-			verticalAlignment = Alignment.CenterVertically
-		) {
-			Icon(
-				imageVector = if (isActive) Icons.Filled.Security else Icons.Outlined.Lock,
-				contentDescription = null,
-				tint = if (isActive) Color.White else MaterialTheme.colorScheme.primary,
-				modifier = Modifier.size(22.dp)
-			)
-			Spacer(modifier = Modifier.width(12.dp))
-			Column(modifier = Modifier.weight(1f)) {
-				Text(
-					text = "Lockdown Mode",
-					style = MaterialTheme.typography.titleSmall,
-					fontWeight = FontWeight.Bold,
-					color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurface
-				)
-				Text(
-					text = when {
-						isActive -> "All sensors blocked · DND enabled"
-						hasAccess -> "Instantly block all sensors"
-						else -> "Requires ${if (shellType == "shizuku") "Shizuku" else "Root"} access"
-					},
-					style = MaterialTheme.typography.bodySmall,
-					color = if (isActive) Color.White.copy(alpha = 0.8f)
-					else MaterialTheme.colorScheme.onSurfaceVariant
-				)
-			}
-			if (isActive) {
+				hasAccess = hasAccess,
+				shellType = shellType
+			),
+			position = PetalGroupPosition.TOP,
+			trailing = {
 				Icon(
-					imageVector = Icons.Outlined.FlashOn,
+					imageVector = Icons.Filled.ChevronRight,
 					contentDescription = null,
-					tint = Color.White.copy(alpha = 0.7f),
-					modifier = Modifier.size(18.dp)
+					tint = MaterialTheme.colorScheme.onSurfaceVariant,
+					modifier = Modifier.size(20.dp)
 				)
-			}
-		}
+			},
+			onClick = { if (hasAccess) onLockdownToggle() },
+			enabled = hasAccess
+		)
+		PetalToggleRow(
+			icon = Icons.Outlined.MicOff,
+			iconTint = MaterialTheme.colorScheme.micColor,
+			title = "Mic",
+			subtitle = if (micActive) "Blocked" else "Monitoring",
+			checked = micActive,
+			onCheckedChange = { if (hasAccess) onMicToggle() },
+			enabled = hasAccess,
+			position = PetalGroupPosition.MIDDLE
+		)
+		PetalToggleRow(
+			icon = Icons.Outlined.CameraAlt,
+			iconTint = MaterialTheme.colorScheme.cameraColor,
+			title = "Camera",
+			subtitle = if (cameraActive) "Blocked" else "Monitoring",
+			checked = cameraActive,
+			onCheckedChange = { if (hasAccess) onCameraToggle() },
+			enabled = hasAccess,
+			position = PetalGroupPosition.MIDDLE
+		)
+		PetalToggleRow(
+			icon = Icons.Outlined.LocationOn,
+			iconTint = MaterialTheme.colorScheme.locationColor,
+			title = "Location",
+			subtitle = if (locationActive) "Blocked" else "Monitoring",
+			checked = locationActive,
+			onCheckedChange = { if (hasAccess) onLocationToggle() },
+			enabled = hasAccess,
+			position = PetalGroupPosition.BOTTOM
+		)
 	}
 }
 
-@Composable
-private fun ScanNowButton(
-	onClick: () -> Unit
-) {
-	Button(
-		onClick = onClick,
-		shape = MaterialTheme.shapes.large,
-		modifier = Modifier
-			.height(48.dp),
-		colors = ButtonDefaults.buttonColors(
-			containerColor = MaterialTheme.colorScheme.primary,
-			contentColor = MaterialTheme.colorScheme.onPrimary
-		),
-		elevation = ButtonDefaults.buttonElevation(
-			defaultElevation = 0.dp,
-			pressedElevation = 2.dp
-		)
-	) {
-		Icon(
-			imageVector = Icons.Filled.Security,
-			contentDescription = null,
-			modifier = Modifier.size(16.dp)
-		)
-		Spacer(modifier = Modifier.width(6.dp))
-		Text(
-			text = "Scan Now",
-			style = MaterialTheme.typography.labelLarge,
-			fontWeight = FontWeight.Bold
-		)
+private fun lockdownSubtitle(isActive: Boolean, hasAccess: Boolean, shellType: String): String {
+	val base = when {
+		isActive -> "All sensors blocked · DND enabled"
+		hasAccess -> "Instantly block all sensors"
+		else -> "Requires ${if (shellType == "shizuku") "Shizuku" else "Root"} access"
 	}
+	return if (hasAccess && !isActive) "$base · ${shellType.uppercase()}" else base
 }
 
 @Composable
 private fun QuickStatsCard(
 	totalApps: Int,
 	totalPermissions: Int,
-	highRiskCount: Int
+	highRiskCount: Int,
+	onAppsClick: () -> Unit,
+	onPermissionsClick: () -> Unit,
+	onAtRiskClick: () -> Unit
 ) {
-	Card(
-		modifier = Modifier.fillMaxWidth(),
-		shape = MaterialTheme.shapes.extraLarge,
-		colors = CardDefaults.cardColors(
-			containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+	PetalRowGroup {
+		PetalActionRow(
+			icon = Icons.Outlined.Shield,
+			iconTint = null,
+			title = "Apps",
+			subtitle = totalApps.toString(),
+			position = PetalGroupPosition.TOP,
+			onClick = onAppsClick
 		)
-	) {
-		Row(
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(MdSpacing.sm),
-			horizontalArrangement = Arrangement.SpaceEvenly
-		) {
-			StatItem(
-				icon = Icons.Outlined.Shield,
-				value = "$totalApps",
-				label = "Apps",
-				color = BlueVibrant
-			)
-			StatItem(
-				icon = Icons.Outlined.Shield,
-				value = "$totalPermissions",
-				label = "Permissions",
-				color = OrangeVibrant
-			)
-			StatItem(
-				icon = Icons.Outlined.Warning,
-				value = "$highRiskCount",
-				label = "At Risk",
-				color = if (highRiskCount > 0) RedVibrant else GreenVibrant
-			)
-		}
-	}
-}
-
-@Composable
-private fun StatItem(
-	icon: androidx.compose.ui.graphics.vector.ImageVector,
-	value: String,
-	label: String,
-	color: androidx.compose.ui.graphics.Color
-) {
-	Column(
-		horizontalAlignment = Alignment.CenterHorizontally
-	) {
-		Box(
-			modifier = Modifier
-				.size(40.dp)
-				.clip(CircleShape)
-				.background(color.copy(alpha = 0.12f)),
-			contentAlignment = Alignment.Center
-		) {
-			Icon(
-				imageVector = icon,
-				contentDescription = null,
-				tint = color,
-				modifier = Modifier.size(20.dp)
-			)
-		}
-		Spacer(modifier = Modifier.height(MdSpacing.xxs))
-		Text(
-			text = value,
-			style = MaterialTheme.typography.titleLarge,
-			fontWeight = FontWeight.ExtraBold,
-			color = color
+		PetalActionRow(
+			icon = Icons.Outlined.Shield,
+			iconTint = null,
+			title = "Permissions",
+			subtitle = totalPermissions.toString(),
+			position = PetalGroupPosition.MIDDLE,
+			onClick = onPermissionsClick
 		)
-		Text(
-			text = label,
-			style = MaterialTheme.typography.labelSmall,
-			fontWeight = FontWeight.Bold,
-			color = MaterialTheme.colorScheme.onSurfaceVariant
+		PetalActionRow(
+			icon = Icons.Outlined.Warning,
+			iconTint = if (highRiskCount > 0) MaterialTheme.colorScheme.riskHighColor else MaterialTheme.colorScheme.riskLowColor,
+			title = "At Risk",
+			subtitle = highRiskCount.toString(),
+			position = PetalGroupPosition.BOTTOM,
+			onClick = onAtRiskClick
 		)
 	}
 }

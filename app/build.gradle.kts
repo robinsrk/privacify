@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 val isProBuild = gradle.startParameter.taskNames.any { task ->
@@ -9,11 +10,11 @@ val isProBuild = gradle.startParameter.taskNames.any { task ->
 
 android {
     namespace = "dev.robin.privacify"
-    compileSdk = 34
+    compileSdk = 36
     
     defaultConfig {
         applicationId = "dev.robin.privacify"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
         versionCode = 27
         versionName = "2.7"
@@ -47,14 +48,14 @@ android {
         compose = true
     }
     
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.10"
-    }
-    
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
 
 	sourceSets {
@@ -100,6 +101,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.graphics.shapes)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
