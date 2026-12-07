@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -31,8 +30,6 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +45,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +52,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.ui.components.SensorCard
+import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.PetalContainmentShape
+import dev.robin.privacify.ui.expressive.PetalHeader
+import dev.robin.privacify.ui.expressive.PetalSection
+import dev.robin.privacify.ui.expressive.PetalSectionSpacing
 import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
 import dev.robin.privacify.ui.theme.MdSpacing
 import dev.robin.privacify.ui.theme.cameraColor
@@ -68,52 +70,52 @@ import dev.robin.privacify.ui.theme.successColor
 fun LockdownScreen(onBack: () -> Unit = {}) {
     val viewModel: LockdownViewModel = viewModel(factory = LockdownViewModel.Factory)
     val state by viewModel.state.collectAsState()
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = MdSpacing.md), verticalArrangement = Arrangement.spacedBy(MdSpacing.md)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "Lockdown Mode", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, modifier = Modifier.semantics { heading() })
-            }
-            Card(
+    BloomPageBackground(enabled = LocalBloomEnabled.current) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing)) {
+            PetalHeader(
+                title = "Lockdown Mode",
+                subtitle = null,
+                actions = {
+                    IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                }
+            )
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                shape = PetalContainmentShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
                     PanicButton(activated = state.lockdownActive, onToggle = { viewModel.toggleLockdown() })
                     StatusBanner(active = state.lockdownActive)
                 }
             }
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                    Text(text = "SENSOR CONTROLS", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.semantics { heading() })
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                        SensorCard(icon = Icons.Outlined.Mic, title = "Mic", active = state.micKilled, activeColor = MaterialTheme.colorScheme.micColor, onClick = { viewModel.toggleMic() }, modifier = Modifier.weight(1f))
-                        SensorCard(icon = Icons.Outlined.CameraAlt, title = "Camera", active = state.cameraKilled, activeColor = MaterialTheme.colorScheme.cameraColor, onClick = { viewModel.toggleCamera() }, modifier = Modifier.weight(1f))
-                        SensorCard(icon = Icons.Outlined.LocationOn, title = "Location", active = state.locationKilled, activeColor = MaterialTheme.colorScheme.locationColor, onClick = { viewModel.toggleLocation() }, modifier = Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                        Button(onClick = { viewModel.toggleMic(); viewModel.toggleCamera(); viewModel.toggleLocation() }, modifier = Modifier.weight(1f), shape = ExpressiveLargeIncreased, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
-                            Text(text = if (state.micKilled && state.cameraKilled && state.locationKilled) "Restore All" else "Kill All", fontWeight = FontWeight.Black)
+            PetalSection(title = "SENSOR CONTROLS") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = PetalContainmentShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
+                            SensorCard(icon = Icons.Outlined.Mic, title = "Mic", active = state.micKilled, activeColor = MaterialTheme.colorScheme.micColor, onClick = { viewModel.toggleMic() }, modifier = Modifier.weight(1f))
+                            SensorCard(icon = Icons.Outlined.CameraAlt, title = "Camera", active = state.cameraKilled, activeColor = MaterialTheme.colorScheme.cameraColor, onClick = { viewModel.toggleCamera() }, modifier = Modifier.weight(1f))
+                            SensorCard(icon = Icons.Outlined.LocationOn, title = "Location", active = state.locationKilled, activeColor = MaterialTheme.colorScheme.locationColor, onClick = { viewModel.toggleLocation() }, modifier = Modifier.weight(1f))
                         }
-                        Button(onClick = { if (state.lockdownActive) viewModel.toggleLockdown() }, modifier = Modifier.weight(1f), shape = ExpressiveLargeIncreased, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)) {
-                            Text(text = "Reset", fontWeight = FontWeight.Bold)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
+                            Button(onClick = { viewModel.toggleMic(); viewModel.toggleCamera(); viewModel.toggleLocation() }, modifier = Modifier.weight(1f), shape = ExpressiveLargeIncreased, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
+                                Text(text = if (state.micKilled && state.cameraKilled && state.locationKilled) "Restore All" else "Kill All", fontWeight = FontWeight.Black)
+                            }
+                            Button(onClick = { if (state.lockdownActive) viewModel.toggleLockdown() }, modifier = Modifier.weight(1f), shape = ExpressiveLargeIncreased, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)) {
+                                Text(text = "Reset", fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
             }
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                shape = PetalContainmentShape,
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
             ) {
                 Row(modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                     Box(modifier = Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {

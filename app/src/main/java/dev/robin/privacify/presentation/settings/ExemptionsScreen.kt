@@ -36,8 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -45,7 +43,6 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,6 +60,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.PetalHeader
 import dev.robin.privacify.ui.theme.ExpressiveExtraLargeIncreased
 import dev.robin.privacify.ui.theme.MdSpacing
 
@@ -110,24 +110,21 @@ fun ExemptionsScreen(onBack: () -> Unit) {
 		getExemptionSet(context, currentSensor)
 	}
 
-	Scaffold(
-		topBar = {
-			TopAppBar(
-				title = { Text("Exempted Apps", fontWeight = FontWeight.Bold) },
-				navigationIcon = {
+	BloomPageBackground(enabled = LocalBloomEnabled.current) {
+		Column(modifier = Modifier.fillMaxSize()) {
+			PetalHeader(
+				title = "Exempted Apps",
+				subtitle = null,
+				actions = {
 					IconButton(onClick = onBack) {
 						Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
 					}
+					IconButton(onClick = { showAppPicker = true }) {
+						Icon(Icons.Filled.Add, contentDescription = "Add app")
+					}
 				}
 			)
-		},
-		floatingActionButton = {
-			SmallFloatingActionButton(onClick = { showAppPicker = true }) {
-				Icon(Icons.Filled.Add, contentDescription = "Add app")
-			}
-		}
-	) { padding ->
-		Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+
 			TabRow(
 				selectedTabIndex = selectedTabIndex,
 				containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -159,7 +156,7 @@ fun ExemptionsScreen(onBack: () -> Unit) {
 			}
 
 			if (exemptions.isEmpty()) {
-				Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+				Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
 					Column(horizontalAlignment = Alignment.CenterHorizontally) {
 						Text(
 							text = "No exemptions",
@@ -178,7 +175,7 @@ fun ExemptionsScreen(onBack: () -> Unit) {
 				}
 			} else {
 				LazyColumn(
-					modifier = Modifier.fillMaxSize(),
+					modifier = Modifier.weight(1f).fillMaxWidth(),
 					contentPadding = PaddingValues(MdSpacing.sm),
 					verticalArrangement = Arrangement.spacedBy(MdSpacing.xs)
 				) {

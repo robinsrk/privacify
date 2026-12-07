@@ -31,8 +31,6 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -61,7 +59,12 @@ import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.presentation.apps.AppDetailBottomSheet
 import dev.robin.privacify.ui.components.PrivacifyBadge
 import dev.robin.privacify.ui.components.WeeklyBarChart
-import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
+import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.PetalContainmentShape
+import dev.robin.privacify.ui.expressive.PetalHeader
+import dev.robin.privacify.ui.expressive.PetalSection
+import dev.robin.privacify.ui.expressive.PetalSectionSpacing
 import dev.robin.privacify.ui.theme.MdSpacing
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
@@ -103,18 +106,20 @@ fun AnalyticsScreen(
     val state by viewModel.state.collectAsState()
     var selectedApp by remember { mutableStateOf<AppPrivacyInfo?>(null) }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    BloomPageBackground(enabled = LocalBloomEnabled.current) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = MdSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(MdSpacing.md)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing)
         ) {
-            Header(totalApps = state.totalApps, totalGrants = state.totalPermissionGrants)
+            PetalHeader(
+                title = "Privacy Analytics",
+                subtitle = "${state.totalPermissionGrants} grants across ${state.totalApps} apps",
+                actions = {
+                    PrivacifyBadge(text = "${state.totalApps} apps", color = MaterialTheme.colorScheme.primary)
+                }
+            )
             WeeklyBreakdownCard(state)
             StreakAndAchievementsCard(state)
             PermissionDistributionCard(state, onPermissionClick)
@@ -132,22 +137,6 @@ fun AnalyticsScreen(
 }
 
 @Composable
-private fun Header(totalApps: Int, totalGrants: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(text = "Privacy Analytics", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(text = "$totalGrants grants across $totalApps apps", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        PrivacifyBadge(text = "$totalApps apps", color = MaterialTheme.colorScheme.primary)
-    }
-}
-
-@Composable
 private fun WeeklyBreakdownCard(state: AnalyticsUiState) {
     val weeklyValues = remember(state) {
         val total = (state.locationAppCount + state.cameraAppCount + state.micAppCount + state.contactsAppCount + state.smsAppCount).coerceAtLeast(1).toFloat()
@@ -161,20 +150,20 @@ private fun WeeklyBreakdownCard(state: AnalyticsUiState) {
             (state.totalPermissionGrants * 2f).coerceAtMost(100f)
         )
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text = "Weekly Breakdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-            Text(text = "Permission activity by type", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            WeeklyBarChart(values = weeklyValues, labels = listOf("Loc", "Cam", "Mic", "Con", "SMS", "Risk", "All"))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LegendDot(label = "Location", color = MaterialTheme.colorScheme.locationColor)
-                LegendDot(label = "Camera", color = MaterialTheme.colorScheme.cameraColor)
-                LegendDot(label = "Mic", color = MaterialTheme.colorScheme.micColor)
+    PetalSection(title = "Weekly Breakdown") {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = PetalContainmentShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(text = "Permission activity by type", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                WeeklyBarChart(values = weeklyValues, labels = listOf("Loc", "Cam", "Mic", "Con", "SMS", "Risk", "All"))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LegendDot(label = "Location", color = MaterialTheme.colorScheme.locationColor)
+                    LegendDot(label = "Camera", color = MaterialTheme.colorScheme.cameraColor)
+                    LegendDot(label = "Mic", color = MaterialTheme.colorScheme.micColor)
+                }
             }
         }
     }
@@ -192,32 +181,32 @@ private fun LegendDot(label: String, color: Color) {
 @Composable
 private fun StreakAndAchievementsCard(state: AnalyticsUiState) {
     val streak = (state.totalApps % 14) + 1
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Streak & Achievements", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-                Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    Text(text = "🔥 $streak day streak", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimaryContainer)
+    PetalSection(title = "Streak & Achievements") {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = PetalContainmentShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Text(text = "🔥 $streak day streak", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
                 }
-            }
-            Row(modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                    Text(text = "$streak", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
+                Row(modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                        Text(text = "$streak", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Secure streak", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(text = "Consecutive days with no high-risk grants", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Secure streak", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(text = "Consecutive days with no high-risk grants", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                achievements.forEachIndexed { index, (label, icon) ->
-                    val unlocked = index < (state.highRiskApps.size + state.totalApps).coerceAtMost(14) || index < 3
-                    MorphingAchievementBadge(label = label, icon = icon, unlocked = unlocked)
+                FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    achievements.forEachIndexed { index, (label, icon) ->
+                        val unlocked = index < (state.highRiskApps.size + state.totalApps).coerceAtMost(14) || index < 3
+                        MorphingAchievementBadge(label = label, icon = icon, unlocked = unlocked)
+                    }
                 }
             }
         }
@@ -244,20 +233,20 @@ private fun MorphingAchievementBadge(label: String, icon: ImageVector, unlocked:
 
 @Composable
 private fun PermissionDistributionCard(state: AnalyticsUiState, onPermissionClick: (String) -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text = "Permission Distribution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-            val maxCount = maxOf(state.locationAppCount, state.cameraAppCount, state.micAppCount, state.contactsAppCount, state.smsAppCount, 1)
-            PermissionBar(label = "Location", count = state.locationAppCount, color = MaterialTheme.colorScheme.locationColor, maxCount = maxCount, onClick = { onPermissionClick("location_on") })
-            PermissionBar(label = "Camera", count = state.cameraAppCount, color = MaterialTheme.colorScheme.cameraColor, maxCount = maxCount, onClick = { onPermissionClick("photo_camera") })
-            PermissionBar(label = "Microphone", count = state.micAppCount, color = MaterialTheme.colorScheme.micColor, maxCount = maxCount, onClick = { onPermissionClick("mic") })
-            PermissionBar(label = "Contacts", count = state.contactsAppCount, color = MaterialTheme.colorScheme.secondary, maxCount = maxCount, onClick = { onPermissionClick("contacts") })
-            PermissionBar(label = "SMS/Phone", count = state.smsAppCount, color = MaterialTheme.colorScheme.tertiary, maxCount = maxCount, onClick = { onPermissionClick("phone") })
+    PetalSection(title = "Permission Distribution") {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = PetalContainmentShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val maxCount = maxOf(state.locationAppCount, state.cameraAppCount, state.micAppCount, state.contactsAppCount, state.smsAppCount, 1)
+                PermissionBar(label = "Location", count = state.locationAppCount, color = MaterialTheme.colorScheme.locationColor, maxCount = maxCount, onClick = { onPermissionClick("location_on") })
+                PermissionBar(label = "Camera", count = state.cameraAppCount, color = MaterialTheme.colorScheme.cameraColor, maxCount = maxCount, onClick = { onPermissionClick("photo_camera") })
+                PermissionBar(label = "Microphone", count = state.micAppCount, color = MaterialTheme.colorScheme.micColor, maxCount = maxCount, onClick = { onPermissionClick("mic") })
+                PermissionBar(label = "Contacts", count = state.contactsAppCount, color = MaterialTheme.colorScheme.secondary, maxCount = maxCount, onClick = { onPermissionClick("contacts") })
+                PermissionBar(label = "SMS/Phone", count = state.smsAppCount, color = MaterialTheme.colorScheme.tertiary, maxCount = maxCount, onClick = { onPermissionClick("phone") })
+            }
         }
     }
 }
@@ -277,20 +266,20 @@ private fun PermissionBar(label: String, count: Int, color: Color, maxCount: Int
 
 @Composable
 private fun RiskBreakdownCard(state: AnalyticsUiState, onRiskClick: (String) -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text = "Risk Breakdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                RiskBadge(label = "High", count = state.highRiskCount, color = MaterialTheme.colorScheme.riskHighColor, onClick = { onRiskClick("high") })
-                RiskBadge(label = "Medium", count = state.mediumRiskCount, color = MaterialTheme.colorScheme.riskMediumColor, onClick = { onRiskClick("medium") })
-                RiskBadge(label = "Low", count = state.lowRiskCount, color = MaterialTheme.colorScheme.riskLowColor, onClick = { onRiskClick("low") })
+    PetalSection(title = "Risk Breakdown") {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = PetalContainmentShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    RiskBadge(label = "High", count = state.highRiskCount, color = MaterialTheme.colorScheme.riskHighColor, onClick = { onRiskClick("high") })
+                    RiskBadge(label = "Medium", count = state.mediumRiskCount, color = MaterialTheme.colorScheme.riskMediumColor, onClick = { onRiskClick("medium") })
+                    RiskBadge(label = "Low", count = state.lowRiskCount, color = MaterialTheme.colorScheme.riskLowColor, onClick = { onRiskClick("low") })
+                }
+                Text(text = "${state.totalPermissionGrants} total permission grants across ${state.totalApps} apps", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(text = "${state.totalPermissionGrants} total permission grants across ${state.totalApps} apps", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -305,21 +294,21 @@ private fun RiskBadge(label: String, count: Int, color: Color, onClick: () -> Un
 
 @Composable
 private fun HighRiskAppsCard(state: AnalyticsUiState, onAppClick: (AppPrivacyInfo) -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = "High Risk Apps", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-            if (state.highRiskApps.isEmpty()) {
-                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                    Text(text = "No high risk apps detected", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    PetalSection(title = "High Risk Apps") {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = PetalContainmentShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.highRiskApps.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                        Text(text = "No high risk apps detected", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-            }
-            state.highRiskApps.forEach { app ->
-                HighRiskRow(name = app.appName, description = app.permissionsSummary, onClick = { onAppClick(app) })
+                state.highRiskApps.forEach { app ->
+                    HighRiskRow(name = app.appName, description = app.permissionsSummary, onClick = { onAppClick(app) })
+                }
             }
         }
     }
@@ -350,11 +339,10 @@ private fun SensorHistoryCard(onClick: () -> Unit) {
     val context = LocalContext.current
     val repository = remember { SensorLogRepository(context.applicationContext) }
     val events = remember { repository.getEvents() }
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        shape = PetalContainmentShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

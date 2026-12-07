@@ -28,12 +28,9 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -55,8 +52,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.ui.components.rememberAppIcon
+import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.PetalChip
+import dev.robin.privacify.ui.expressive.PetalDialog
+import dev.robin.privacify.ui.expressive.PetalHeader
 import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
-import dev.robin.privacify.ui.theme.MdSpacing
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
@@ -70,10 +71,10 @@ import java.util.Locale
 fun SensorLogScreen(onBack: () -> Unit) {
     val isPro = ProFeature.isAutoGuardAvailable()
     if (!isPro) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+        BloomPageBackground(enabled = LocalBloomEnabled.current) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 TopBar(onBack = onBack, showClear = false, onClear = {})
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(imageVector = Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                         Spacer(modifier = Modifier.height(16.dp))
@@ -91,14 +92,14 @@ fun SensorLogScreen(onBack: () -> Unit) {
     val events by viewModel.events.collectAsState()
     var selectedFilter by remember { mutableStateOf("All") }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    BloomPageBackground(enabled = LocalBloomEnabled.current) {
         Column(modifier = Modifier.fillMaxSize()) {
             TopBar(onBack = onBack, showClear = events.isNotEmpty(), onClear = { viewModel.clearEvents() })
             if (events.isNotEmpty()) {
                 FilterChipsRow(selected = selectedFilter, onSelect = { selectedFilter = it })
             }
             if (events.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(imageVector = Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                         Spacer(modifier = Modifier.height(16.dp))
@@ -110,7 +111,7 @@ fun SensorLogScreen(onBack: () -> Unit) {
             } else {
                 val sessions = pairIntoSessions(events).filter { s -> selectedFilter == "All" || sensorLabel(s.type) == selectedFilter }
                 val grouped = groupSessionsByDate(sessions)
-                LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     grouped.forEach { (dateLabel, dateSessions) ->
                         item {
                             Spacer(modifier = Modifier.height(8.dp))
@@ -130,19 +131,9 @@ fun SensorLogScreen(onBack: () -> Unit) {
 @Composable
 private fun FilterChipsRow(selected: String, onSelect: (String) -> Unit) {
     val filters = listOf("All", "Mic", "Camera", "Location")
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         filters.forEach { f ->
-            FilterChip(
-                selected = selected == f,
-                onClick = { onSelect(f) },
-                label = { Text(text = f, fontWeight = if (selected == f) FontWeight.Black else FontWeight.SemiBold) },
-                shape = ExpressiveLargeIncreased,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected == f)
-            )
+            PetalChip(label = f, selected = selected == f, onClick = { onSelect(f) })
         }
     }
 }
@@ -161,13 +152,16 @@ private fun StrideDateChip(label: String) {
 @Composable
 private fun TopBar(onBack: () -> Unit, showClear: Boolean, onClear: () -> Unit) {
     var showConfirm by remember { mutableStateOf(false) }
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface) }
-        Text(text = "Sensor Usage History", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-        if (showClear) {
-            IconButton(onClick = { showConfirm = true }) { Icon(imageVector = Icons.Default.Delete, contentDescription = "Clear history", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    PetalHeader(
+        title = "Sensor Usage History",
+        subtitle = null,
+        actions = {
+            IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface) }
+            if (showClear) {
+                IconButton(onClick = { showConfirm = true }) { Icon(imageVector = Icons.Default.Delete, contentDescription = "Clear history", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
         }
-    }
+    )
     if (showConfirm) {
         ClearConfirmDialog(onConfirm = { onClear(); showConfirm = false }, onDismiss = { showConfirm = false })
     }
@@ -175,13 +169,14 @@ private fun TopBar(onBack: () -> Unit, showClear: Boolean, onClear: () -> Unit) 
 
 @Composable
 private fun ClearConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = "Clear History?", fontWeight = FontWeight.Bold) },
-        text = { Text("This will permanently delete all sensor usage logs.") },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onConfirm) { Text(text = "Clear", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+    PetalDialog(onDismiss = onDismiss) {
+        Text(text = "Clear History?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(text = "This will permanently delete all sensor usage logs.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+            androidx.compose.material3.TextButton(onClick = onConfirm) { Text(text = "Clear", color = MaterialTheme.colorScheme.error) }
+        }
+    }
 }
 
 data class SensorSession(val type: String, val appPackage: String?, val startTime: Long, val stopTime: Long?, val startEvent: SensorEvent, val stopEvent: SensorEvent?)

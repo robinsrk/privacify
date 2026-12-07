@@ -1,9 +1,7 @@
 package dev.robin.privacify.presentation.settings
 
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,9 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -39,7 +34,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.robin.privacify.ui.components.PrivacifyExpressiveCard
+import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.PetalContainmentShape
+import dev.robin.privacify.ui.expressive.PetalHeader
+import dev.robin.privacify.ui.expressive.PetalSection
 import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
 import dev.robin.privacify.ui.theme.successColor
 
@@ -58,84 +57,72 @@ fun HostsEditorScreen(
 		}
 	}
 
-	Surface(
-		modifier = Modifier.fillMaxSize(),
-		color = MaterialTheme.colorScheme.background
-	) {
-		Column(
-			modifier = Modifier
-				.fillMaxSize()
-				.padding(horizontal = 16.dp, vertical = 16.dp)
-		) {
-			Row(
-				modifier = Modifier.fillMaxWidth(),
-				verticalAlignment = Alignment.CenterVertically
-			) {
-				IconButton(onClick = onBack) {
-					Icon(
-						imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-						contentDescription = "Back"
-					)
+	BloomPageBackground(enabled = LocalBloomEnabled.current) {
+		Column(modifier = Modifier.fillMaxSize()) {
+			PetalHeader(
+				title = "Hosts Editor",
+				subtitle = null,
+				actions = {
+					IconButton(onClick = onBack) {
+						Icon(
+							imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+							contentDescription = "Back"
+						)
+					}
 				}
-				Spacer(modifier = Modifier.width(8.dp))
-				Text(
-					text = "Hosts Editor",
-					style = MaterialTheme.typography.titleLarge,
-					fontWeight = FontWeight.Black
-				)
-			}
+			)
 			Spacer(modifier = Modifier.height(16.dp))
 
-			PrivacifyExpressiveCard {
-				Column(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(16.dp)
+			PetalSection(title = "Add Block Rule") {
+				Surface(
+					modifier = Modifier.fillMaxWidth(),
+					shape = PetalContainmentShape,
+					color = MaterialTheme.colorScheme.surfaceContainerHigh
 				) {
-					Text(
-						text = "Add Block Rule",
-						style = MaterialTheme.typography.titleMedium,
-						fontWeight = FontWeight.Black
-					)
-					Spacer(modifier = Modifier.height(8.dp))
-					Row(
-						modifier = Modifier.fillMaxWidth(),
-						horizontalArrangement = Arrangement.spacedBy(8.dp),
-						verticalAlignment = Alignment.CenterVertically
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(16.dp)
 					) {
-						OutlinedTextField(
-							value = state.newDomain,
-							onValueChange = { viewModel.onNewDomainChanged(it) },
-							modifier = Modifier.weight(1f),
-							shape = ExpressiveLargeIncreased,
-							singleLine = true,
-							placeholder = { Text("domain.to.block") },
-							colors = OutlinedTextFieldDefaults.colors(
-								focusedBorderColor = MaterialTheme.colorScheme.primary,
-								unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-								focusedContainerColor = MaterialTheme.colorScheme.surface,
-								unfocusedContainerColor = MaterialTheme.colorScheme.surface
-							)
-						)
-						Button(
-							onClick = { viewModel.addBlockRule() },
-							shape = ExpressiveLargeIncreased,
-							colors = ButtonDefaults.buttonColors(
-								containerColor = MaterialTheme.colorScheme.primary,
-								contentColor = MaterialTheme.colorScheme.onPrimary
-							)
+						Row(
+							modifier = Modifier.fillMaxWidth(),
+							horizontalArrangement = Arrangement.spacedBy(8.dp),
+							verticalAlignment = Alignment.CenterVertically
 						) {
-							Icon(
-								imageVector = Icons.Outlined.Add,
-								contentDescription = null,
-								modifier = Modifier.size(18.dp)
+							OutlinedTextField(
+								value = state.newDomain,
+								onValueChange = { viewModel.onNewDomainChanged(it) },
+								modifier = Modifier.weight(1f),
+								shape = ExpressiveLargeIncreased,
+								singleLine = true,
+								placeholder = { Text("domain.to.block") },
+								colors = OutlinedTextFieldDefaults.colors(
+									focusedBorderColor = MaterialTheme.colorScheme.primary,
+									unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+									focusedContainerColor = MaterialTheme.colorScheme.surface,
+									unfocusedContainerColor = MaterialTheme.colorScheme.surface
+								)
 							)
-							Spacer(modifier = Modifier.width(4.dp))
-							Text(
-								text = "Add",
-								style = MaterialTheme.typography.labelLarge,
-								fontWeight = FontWeight.Black
-							)
+							Button(
+								onClick = { viewModel.addBlockRule() },
+								shape = ExpressiveLargeIncreased,
+								colors = ButtonDefaults.buttonColors(
+									containerColor = MaterialTheme.colorScheme.primary,
+									contentColor = MaterialTheme.colorScheme.onPrimary
+								)
+							) {
+								Icon(
+									imageVector = Icons.Outlined.Add,
+									contentDescription = null,
+									modifier = Modifier.size(18.dp)
+								)
+								Spacer(modifier = Modifier.width(4.dp))
+								Text(
+									text = "Add",
+									style = MaterialTheme.typography.labelLarge,
+									fontWeight = FontWeight.Black
+								)
+							}
 						}
 					}
 				}
