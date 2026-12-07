@@ -38,6 +38,7 @@ import dev.robin.privacify.presentation.sensorlog.SensorLogScreen
 import dev.robin.privacify.presentation.settings.ExemptionsScreen
 import dev.robin.privacify.presentation.settings.HostsEditorScreen
 import dev.robin.privacify.presentation.settings.SettingsScreen
+import dev.robin.privacify.ui.expressive.AppsQueryParameter
 import dev.robin.privacify.ui.expressive.AppsQueryRoutePattern
 import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import dev.robin.privacify.ui.expressive.appsRoute
@@ -147,8 +148,8 @@ fun PrivacifyApp() {
                 composable(BottomNavDestination.AppsDestination.route) {
                     AppsScreen()
                 }
-                composable(AppsQueryRoutePattern) {
-                    AppsScreen()
+                composable(AppsQueryRoutePattern) { backStackEntry ->
+                    AppsScreen(initialQuery = backStackEntry.arguments?.getString(AppsQueryParameter))
                 }
                 composable(BottomNavDestination.AnalyticsDestination.route) {
                     AnalyticsScreen(
