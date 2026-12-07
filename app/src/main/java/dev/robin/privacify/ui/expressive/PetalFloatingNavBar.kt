@@ -1,5 +1,6 @@
 package dev.robin.privacify.ui.expressive
 
+import android.view.SoundEffectConstants
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -49,6 +50,7 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -132,6 +134,7 @@ fun PetalFloatingNavBar(
     val reduceMotion = LocalReduceMotion.current
     val hapticsEnabled = LocalHapticsEnabled.current
     val navLabelsEnabled = LocalNavLabelsEnabled.current
+    val navSoundsEnabled = LocalNavSoundsEnabled.current
     val colorScheme = MaterialTheme.colorScheme
 
     val effectiveShowLabels = showLabels && navLabelsEnabled
@@ -170,6 +173,7 @@ fun PetalFloatingNavBar(
                     DetailBar(
                         title = effectiveDetailTitle.orEmpty(),
                         hapticsEnabled = hapticsEnabled,
+                        navSoundsEnabled = navSoundsEnabled,
                         onBack = onBack,
                     )
                 } else {
@@ -178,6 +182,7 @@ fun PetalFloatingNavBar(
                         selectedIndex = selectedIndex,
                         effectiveShowLabels = effectiveShowLabels,
                         hapticsEnabled = hapticsEnabled,
+                        navSoundsEnabled = navSoundsEnabled,
                         reduceMotion = reduceMotion,
                         onNavigate = onNavigate,
                     )
@@ -194,12 +199,14 @@ private fun TabsBar(
     selectedIndex: Int,
     effectiveShowLabels: Boolean,
     hapticsEnabled: Boolean,
+    navSoundsEnabled: Boolean,
     reduceMotion: Boolean,
     onNavigate: (String) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current
+    val view = LocalView.current
     val pillInsetPx = with(density) { PillInset.toPx() }
 
     val tabRects = remember { mutableStateListOf<Rect>().apply { repeat(tabs.size) { add(Rect.Zero) } } }
@@ -270,6 +277,9 @@ private fun TabsBar(
                     modifier = Modifier
                         .clip(TabShape)
                         .clickable(role = Role.Tab) {
+                            if (navSoundsEnabled) {
+                                view.playSoundEffect(SoundEffectConstants.CLICK)
+                            }
                             if (hapticsEnabled) {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                             }
@@ -323,9 +333,12 @@ private fun TabsBar(
 private fun DetailBar(
     title: String,
     hapticsEnabled: Boolean,
+    navSoundsEnabled: Boolean,
     onBack: () -> Unit,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
+    val view = LocalView.current
+    val reduceMotion = LocalReduceMotion.current
 
     Row(
         modifier = Modifier
@@ -335,6 +348,7 @@ private fun DetailBar(
     ) {
         IconButton(
             onClick = {
+                if (navSoundsEnabled) view.playSoundEffect(SoundEffectConstants.CLICK)
                 if (hapticsEnabled) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                 onBack()
             },
@@ -353,10 +367,10 @@ private fun DetailBar(
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
-            overflow = TextOverflow.Clip,
+            overflow = if (reduceMotion) TextOverflow.Ellipsis else TextOverflow.Clip,
             modifier = Modifier
                 .weight(1f)
-                .basicMarquee(iterations = Int.MAX_VALUE),
+                .then(if (reduceMotion) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE)),
         )
     }
 }

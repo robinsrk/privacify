@@ -3,6 +3,7 @@ package dev.robin.privacify.presentation.apps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -53,7 +54,11 @@ import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.domain.apps.AppRiskLevel
 import dev.robin.privacify.ui.components.WeeklyBarChartInt
+import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import dev.robin.privacify.ui.expressive.PetalChip
+import dev.robin.privacify.ui.expressive.PetalSectionSpacing
 import dev.robin.privacify.ui.expressive.PetalContainmentShape
 import dev.robin.privacify.ui.expressive.PetalHeader
 import dev.robin.privacify.ui.expressive.PetalSection
@@ -85,12 +90,10 @@ fun AppsScreen(initialQuery: String? = null) {
         }.let { list -> if (list.all { it == 0f }) listOf(2f, 4f, 1f, 5f, 3f, 6f, 2f) else list }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    BloomPageBackground(enabled = LocalBloomEnabled.current) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing)
         ) {
             PetalHeader(
                 title = "Permission Scanner",
@@ -205,9 +208,10 @@ internal fun RiskBadge(label: String, color: Color, modifier: Modifier = Modifie
 internal fun AppRow(app: AppPrivacyInfo, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val riskColor = appRiskColor(app.riskLevel)
     val riskLabel = appRiskLabel(app.riskLevel)
+    val reduceMotion = LocalReduceMotion.current
     val corner by animateDpAsState(
         targetValue = when (app.riskLevel) { AppRiskLevel.High -> 16.dp; AppRiskLevel.Medium -> 20.dp; AppRiskLevel.Low -> 28.dp },
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.8f, stiffness = 300f),
         label = "icon_morph"
     )
     Surface(

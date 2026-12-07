@@ -370,7 +370,8 @@ private fun ProtectionSection(
 					modifier = Modifier.size(20.dp)
 				)
 			},
-			onClick = { if (hasAccess) onLockdownToggle() }
+			onClick = { if (hasAccess) onLockdownToggle() },
+			enabled = hasAccess
 		)
 		PetalToggleRow(
 			icon = Icons.Outlined.MicOff,
@@ -379,6 +380,7 @@ private fun ProtectionSection(
 			subtitle = if (micActive) "Blocked" else "Monitoring",
 			checked = micActive,
 			onCheckedChange = { if (hasAccess) onMicToggle() },
+			enabled = hasAccess,
 			position = PetalGroupPosition.MIDDLE
 		)
 		PetalToggleRow(
@@ -388,6 +390,7 @@ private fun ProtectionSection(
 			subtitle = if (cameraActive) "Blocked" else "Monitoring",
 			checked = cameraActive,
 			onCheckedChange = { if (hasAccess) onCameraToggle() },
+			enabled = hasAccess,
 			position = PetalGroupPosition.MIDDLE
 		)
 		PetalToggleRow(
@@ -397,6 +400,7 @@ private fun ProtectionSection(
 			subtitle = if (locationActive) "Blocked" else "Monitoring",
 			checked = locationActive,
 			onCheckedChange = { if (hasAccess) onLocationToggle() },
+			enabled = hasAccess,
 			position = PetalGroupPosition.BOTTOM
 		)
 	}

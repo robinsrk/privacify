@@ -2,6 +2,7 @@ package dev.robin.privacify.presentation.lockdown
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.ui.components.SensorCard
 import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import dev.robin.privacify.ui.expressive.LocalBloomEnabled
 import dev.robin.privacify.ui.expressive.PetalContainmentShape
 import dev.robin.privacify.ui.expressive.PetalHeader
@@ -67,7 +69,7 @@ import dev.robin.privacify.ui.theme.micColor
 import dev.robin.privacify.ui.theme.successColor
 
 @Composable
-fun LockdownScreen(onBack: () -> Unit = {}) {
+fun LockdownScreen() {
     val viewModel: LockdownViewModel = viewModel(factory = LockdownViewModel.Factory)
     val state by viewModel.state.collectAsState()
     BloomPageBackground(enabled = LocalBloomEnabled.current) {
@@ -75,9 +77,6 @@ fun LockdownScreen(onBack: () -> Unit = {}) {
             PetalHeader(
                 title = "Lockdown Mode",
                 subtitle = null,
-                actions = {
-                    IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-                }
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -135,8 +134,9 @@ fun LockdownScreen(onBack: () -> Unit = {}) {
 
 @Composable
 private fun PanicButton(activated: Boolean, onToggle: () -> Unit) {
-    val bgColor by animateColorAsState(targetValue = if (activated) MaterialTheme.colorScheme.lockdownColor else MaterialTheme.colorScheme.primary, animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy), label = "panic_bg")
-    val scale by animateFloatAsState(targetValue = if (activated) 1.05f else 1f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioMediumBouncy), label = "panic_scale")
+    val reduceMotion = LocalReduceMotion.current
+    val bgColor by animateColorAsState(targetValue = if (activated) MaterialTheme.colorScheme.lockdownColor else MaterialTheme.colorScheme.primary, animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy), label = "panic_bg")
+    val scale by animateFloatAsState(targetValue = if (activated) 1.05f else 1f, animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioMediumBouncy), label = "panic_scale")
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier.size(200.dp).scale(scale).clip(CircleShape).background(Brush.radialGradient(colors = listOf(bgColor, bgColor.copy(alpha = 0.6f)))).clickable { onToggle() }.semantics { contentDescription = if (activated) "Deactivate lockdown" else "Activate lockdown mode"; stateDescription = if (activated) "Active" else "Inactive" },

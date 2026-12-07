@@ -42,7 +42,7 @@ class PetalNavigationModelTest {
 
     @Test
     fun navPresentation_lockdown_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Lockdown"), navPresentation("lockdown"))
+        assertEquals(PetalNavPresentation.Detail("Lockdown Mode"), navPresentation("lockdown"))
     }
 
     @Test
@@ -52,12 +52,12 @@ class PetalNavigationModelTest {
 
     @Test
     fun navPresentation_sensorHistory_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Sensor History"), navPresentation("sensor_history"))
+        assertEquals(PetalNavPresentation.Detail("Sensor Usage History"), navPresentation("sensor_history"))
     }
 
     @Test
     fun navPresentation_exemptions_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Exemptions"), navPresentation("exemptions"))
+        assertEquals(PetalNavPresentation.Detail("Exempted Apps"), navPresentation("exemptions"))
     }
 
     @Test

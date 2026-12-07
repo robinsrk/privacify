@@ -43,9 +43,7 @@ import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
 import dev.robin.privacify.ui.theme.successColor
 
 @Composable
-fun HostsEditorScreen(
-	onBack: () -> Unit = {}
-) {
+fun HostsEditorScreen() {
 	val context = LocalContext.current
 	val viewModel: HostsEditorViewModel = viewModel(factory = HostsEditorViewModel.Factory)
 	val state by viewModel.state.collectAsState()
@@ -62,14 +60,6 @@ fun HostsEditorScreen(
 			PetalHeader(
 				title = "Hosts Editor",
 				subtitle = null,
-				actions = {
-					IconButton(onClick = onBack) {
-						Icon(
-							imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-							contentDescription = "Back"
-						)
-					}
-				}
 			)
 			Spacer(modifier = Modifier.height(16.dp))
 

@@ -1,6 +1,7 @@
 package dev.robin.privacify.presentation.analytics
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -60,6 +61,7 @@ import dev.robin.privacify.presentation.apps.AppDetailBottomSheet
 import dev.robin.privacify.ui.components.PrivacifyBadge
 import dev.robin.privacify.ui.components.WeeklyBarChart
 import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import dev.robin.privacify.ui.expressive.LocalBloomEnabled
 import dev.robin.privacify.ui.expressive.PetalContainmentShape
 import dev.robin.privacify.ui.expressive.PetalHeader
@@ -215,7 +217,8 @@ private fun StreakAndAchievementsCard(state: AnalyticsUiState) {
 
 @Composable
 private fun MorphingAchievementBadge(label: String, icon: ImageVector, unlocked: Boolean) {
-    val corner by animateDpAsState(targetValue = if (unlocked) 28.dp else 16.dp, animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f), label = "ach_morph")
+    val reduceMotion = LocalReduceMotion.current
+    val corner by animateDpAsState(targetValue = if (unlocked) 28.dp else 16.dp, animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.8f, stiffness = 300f), label = "ach_morph")
     val bg = if (unlocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceBright
     val fg = if (unlocked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
     val border = if (unlocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)

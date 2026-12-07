@@ -2,6 +2,7 @@ package dev.robin.privacify.presentation.settings
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -153,6 +154,7 @@ private fun AppearanceSection() {
     val reduceMotion by userPreferences.reduceMotion.collectAsState()
     val haptics by userPreferences.hapticsEnabled.collectAsState()
     val navSounds by userPreferences.navSoundsEnabled.collectAsState()
+    val supportsMonet = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     PetalSection(title = "Appearance") {
         GroupLabel(text = "Theme Mode")
@@ -169,7 +171,7 @@ private fun AppearanceSection() {
         Spacer(modifier = Modifier.height(8.dp))
         PetalRowGroup {
             FontDropdown(selectedFont = font, onSelect = { chosen -> scope.launch { repository.setFont(chosen) } }, position = PetalGroupPosition.TOP)
-            PetalToggleRow(icon = Icons.Outlined.Wallpaper, iconTint = MaterialTheme.colorScheme.primary, title = "Monet Colors", subtitle = "Use wallpaper-based colors (Android 12+)", checked = monet, onCheckedChange = { v -> scope.launch { repository.setMonet(v) } }, position = PetalGroupPosition.MIDDLE)
+            PetalToggleRow(icon = Icons.Outlined.Wallpaper, iconTint = MaterialTheme.colorScheme.primary, title = "Monet Colors", subtitle = if (supportsMonet) "Use wallpaper-based colors (Android 12+)" else "Requires Android 12 or newer", checked = monet, onCheckedChange = { v -> scope.launch { repository.setMonet(v) } }, position = PetalGroupPosition.MIDDLE, enabled = supportsMonet)
             PetalToggleRow(icon = Icons.Outlined.Brightness4, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "AMOLED Black", subtitle = "Pure black background in dark mode", checked = amoled, onCheckedChange = { v -> scope.launch { repository.setAmoled(v) } }, position = PetalGroupPosition.MIDDLE)
             PetalToggleRow(icon = Icons.Outlined.BlurOn, iconTint = MaterialTheme.colorScheme.tertiary, title = "Bloom Background", subtitle = "Animated accent shapes behind pages", checked = bloom, onCheckedChange = { v -> userPreferences.setBloomEnabled(v) }, position = PetalGroupPosition.MIDDLE)
             PetalToggleRow(icon = Icons.Outlined.AutoAwesome, iconTint = MaterialTheme.colorScheme.secondary, title = "Expressive Shapes", subtitle = "Morphing shapes and expressive styling", checked = expressiveShapes, onCheckedChange = { v -> userPreferences.setExpressiveShapesEnabled(v) }, position = PetalGroupPosition.MIDDLE)

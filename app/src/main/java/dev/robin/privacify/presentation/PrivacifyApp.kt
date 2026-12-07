@@ -165,22 +165,21 @@ fun PrivacifyApp() {
                     OnboardingRoute(onFinished = { navController.popBackStack("home", inclusive = false) })
                 }
                 composable("lockdown") {
-                    LockdownScreen(onBack = { navController.popBackStack() })
+                    LockdownScreen()
                 }
                 composable("hosts_editor") {
-                    HostsEditorScreen(onBack = { navController.popBackStack() })
+                    HostsEditorScreen()
                 }
                 composable("sensor_history") {
-                    SensorLogScreen(onBack = { navController.popBackStack() })
+                    SensorLogScreen()
                 }
                 composable("exemptions") {
-                    ExemptionsScreen(onBack = { navController.popBackStack() })
+                    ExemptionsScreen()
                 }
                 composable("app_list/{kind}/{value}") { backStackEntry ->
                     AppListScreen(
                         kind = backStackEntry.arguments?.getString("kind") ?: "risk",
                         value = backStackEntry.arguments?.getString("value") ?: "high",
-                        onBack = { navController.popBackStack() },
                     )
                 }
             }

@@ -72,6 +72,7 @@ fun PetalSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val reduceMotion = LocalReduceMotion.current
@@ -107,6 +108,7 @@ fun PetalSwitch(
             .background(trackColor, PetalSwitchTrackShape)
             .toggleable(
                 value = checked,
+                enabled = enabled,
                 role = Role.Switch,
                 onValueChange = { newValue ->
                     if (hapticsEnabled) {

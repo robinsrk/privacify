@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 
 @Composable
 fun OdometerText(
@@ -21,13 +22,18 @@ fun OdometerText(
     style: TextStyle = MaterialTheme.typography.displayLarge
 ) {
     val digits = value.toString().toList()
+    val reduceMotion = LocalReduceMotion.current
     Row(modifier = modifier) {
         digits.forEach { digit ->
             AnimatedContent(
                 targetState = digit,
                 transitionSpec = {
-                    (slideInVertically(animationSpec = tween(300)) { height -> height } + fadeIn(tween(300)))
-                        .togetherWith(slideOutVertically(animationSpec = tween(300)) { height -> -height } + fadeOut(tween(300)))
+                    if (reduceMotion) {
+                        fadeIn(animationSpec = tween(0)).togetherWith(fadeOut(animationSpec = tween(0)))
+                    } else {
+                        (slideInVertically(animationSpec = tween(300)) { height -> height } + fadeIn(tween(300)))
+                            .togetherWith(slideOutVertically(animationSpec = tween(300)) { height -> -height } + fadeOut(tween(300)))
+                    }
                 },
                 label = "odometer_$digit"
             ) { target ->

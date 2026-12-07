@@ -99,7 +99,7 @@ private val sensorTabs = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExemptionsScreen(onBack: () -> Unit) {
+fun ExemptionsScreen() {
 	val context = LocalContext.current
 	var selectedTabIndex by remember { mutableIntStateOf(0) }
 	var showAppPicker by remember { mutableStateOf(false) }
@@ -116,9 +116,6 @@ fun ExemptionsScreen(onBack: () -> Unit) {
 				title = "Exempted Apps",
 				subtitle = null,
 				actions = {
-					IconButton(onClick = onBack) {
-						Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-					}
 					IconButton(onClick = { showAppPicker = true }) {
 						Icon(Icons.Filled.Add, contentDescription = "Add app")
 					}

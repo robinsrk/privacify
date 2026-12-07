@@ -68,12 +68,12 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun SensorLogScreen(onBack: () -> Unit) {
+fun SensorLogScreen() {
     val isPro = ProFeature.isAutoGuardAvailable()
     if (!isPro) {
         BloomPageBackground(enabled = LocalBloomEnabled.current) {
             Column(modifier = Modifier.fillMaxSize()) {
-                TopBar(onBack = onBack, showClear = false, onClear = {})
+                TopBar(showClear = false, onClear = {})
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(imageVector = Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
@@ -94,7 +94,7 @@ fun SensorLogScreen(onBack: () -> Unit) {
 
     BloomPageBackground(enabled = LocalBloomEnabled.current) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TopBar(onBack = onBack, showClear = events.isNotEmpty(), onClear = { viewModel.clearEvents() })
+            TopBar(showClear = events.isNotEmpty(), onClear = { viewModel.clearEvents() })
             if (events.isNotEmpty()) {
                 FilterChipsRow(selected = selectedFilter, onSelect = { selectedFilter = it })
             }
@@ -150,13 +150,12 @@ private fun StrideDateChip(label: String) {
 }
 
 @Composable
-private fun TopBar(onBack: () -> Unit, showClear: Boolean, onClear: () -> Unit) {
+private fun TopBar(showClear: Boolean, onClear: () -> Unit) {
     var showConfirm by remember { mutableStateOf(false) }
     PetalHeader(
         title = "Sensor Usage History",
         subtitle = null,
         actions = {
-            IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface) }
             if (showClear) {
                 IconButton(onClick = { showConfirm = true }) { Icon(imageVector = Icons.Default.Delete, contentDescription = "Clear history", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }

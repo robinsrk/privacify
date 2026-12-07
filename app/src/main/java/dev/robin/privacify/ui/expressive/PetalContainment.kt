@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -27,6 +28,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -91,6 +93,7 @@ fun PetalGroupRow(
     position: PetalGroupPosition,
     trailing: @Composable () -> Unit,
     onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val shape = groupedRowShape(position)
@@ -98,7 +101,14 @@ fun PetalGroupRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(enabled = enabled, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
+            .alpha(if (enabled) 1f else 0.45f),
         shape = shape,
         color = colorScheme.surfaceContainer,
     ) {
@@ -146,6 +156,7 @@ fun PetalToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     position: PetalGroupPosition,
+    enabled: Boolean = true,
 ) {
     PetalGroupRow(
         icon = icon,
@@ -153,8 +164,13 @@ fun PetalToggleRow(
         title = title,
         subtitle = subtitle,
         position = position,
+        enabled = enabled,
         trailing = {
-            PetalSwitch(checked = checked, onCheckedChange = onCheckedChange)
+            PetalSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+            )
         },
     )
 }
@@ -206,6 +222,7 @@ fun PetalStatusHeroCard(
     decorativeShape: PetalBadgeShape,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val expressiveShapes = LocalExpressiveShapesEnabled.current
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -219,7 +236,7 @@ fun PetalStatusHeroCard(
                     .align(Alignment.TopEnd)
                     .padding(16.dp)
                     .size(72.dp)
-                    .clip(badgeShape(decorativeShape))
+                    .clip(if (expressiveShapes) badgeShape(decorativeShape) else CircleShape)
                     .background(accent),
             )
 
@@ -341,8 +358,18 @@ private fun PetalIconBadge(
     }
 }
 
-/** Builds the grouped [RoundedCornerShape] for [position] using [groupCornerRadii]. */
+/**
+ * Builds the grouped [RoundedCornerShape] for [position].
+ *
+ * With expressive shapes enabled ([LocalExpressiveShapesEnabled]) the group uses the positional
+ * [groupCornerRadii] silhouette; with them disabled every row keeps one uniform rounded shape so
+ * the containment still reads as a group but loses the expressive outline.
+ */
+@Composable
 private fun groupedRowShape(position: PetalGroupPosition): RoundedCornerShape {
+    if (!LocalExpressiveShapesEnabled.current) {
+        return RoundedCornerShape(PetalGroupCornerRadius)
+    }
     val (top, bottom) = groupCornerRadii(position, PetalGroupCornerRadius)
     return RoundedCornerShape(
         topStart = top,

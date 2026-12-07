@@ -12,10 +12,16 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import dev.robin.privacify.core.settings.UserPreferencesManager
+import dev.robin.privacify.core.theme.ThemeStateProvider
+import dev.robin.privacify.data.theme.ThemeRepository
 import dev.robin.privacify.ui.expressive.ColorStyle
 import dev.robin.privacify.ui.expressive.LocalBloomEnabled
 import dev.robin.privacify.ui.expressive.LocalExpressiveShapesEnabled
@@ -95,6 +101,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private fun applyAmoled(scheme: ColorScheme): ColorScheme = scheme.copy(
+    background = SurfaceDarkAmoled,
     surface = SurfaceDarkAmoled,
     surfaceDim = SurfaceDarkAmoled,
     surfaceBright = SurfaceDarkAmoled,
@@ -193,35 +200,72 @@ fun resolveColorScheme(
 
 val LocalMotionScheme = staticCompositionLocalOf { MotionScheme.expressive() }
 
+/**
+ * Runtime theme root that reads the persisted appearance state itself.
+ *
+ * Equivalent to what `MainActivity` wires up, for secondary activities that are launched outside
+ * the main nav graph (currently the pro update sheet) and should still honour the user's theme.
+ */
+@Composable
+fun PrivacifyThemeFromPreferences(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val themeRepository = remember(context) { ThemeStateProvider.repository(context) }
+    val userPreferences = remember(context) { UserPreferencesManager.getInstance(context) }
+
+    val mode by themeRepository.mode.collectAsState(initial = ThemeRepository.DEFAULT_MODE)
+    val palette by themeRepository.palette.collectAsState(initial = ThemeRepository.DEFAULT_PALETTE)
+    val amoled by themeRepository.amoled.collectAsState(initial = ThemeRepository.DEFAULT_AMOLED)
+    val font by themeRepository.font.collectAsState(initial = ThemeRepository.DEFAULT_FONT)
+    val colorStyle by themeRepository.colorStyle.collectAsState(initial = ThemeRepository.DEFAULT_COLOR_STYLE)
+    val monet by themeRepository.monet.collectAsState(initial = ThemeRepository.DEFAULT_MONET)
+
+    val bloom by userPreferences.bloomEnabled.collectAsState()
+    val navLabels by userPreferences.navLabelsEnabled.collectAsState()
+    val expressiveShapes by userPreferences.expressiveShapesEnabled.collectAsState()
+    val reduceMotion by userPreferences.reduceMotion.collectAsState()
+    val haptics by userPreferences.hapticsEnabled.collectAsState()
+    val navSounds by userPreferences.navSoundsEnabled.collectAsState()
+
+    PrivacifyTheme(
+        mode = mode,
+        palette = palette,
+        amoled = amoled,
+        font = font,
+        monet = monet,
+        colorStyle = colorStyle,
+        bloom = bloom,
+        navLabels = navLabels,
+        expressiveShapes = expressiveShapes,
+        reduceMotion = reduceMotion,
+        haptics = haptics,
+        navSounds = navSounds,
+        content = content,
+    )
+}
+
+/**
+ * Compatibility overload for one-off activities that do not collect the appearance state
+ * (for example the pro update sheet) and for previews/testing.
+ *
+ * It delegates to the full runtime root so there is exactly one theme implementation: [monet] maps
+ * onto the same `useDynamicColor` API gate, and the static palette/color-style/AMOLED pipeline is
+ * reused instead of a second ad-hoc scheme.
+ */
 @Composable
 fun PrivacifyTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-        }
-    }
-    CompositionLocalProvider(LocalMotionScheme provides MotionScheme.expressive()) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            shapes = PrivacifyShapes,
-            content = content
-        )
-    }
+    PrivacifyTheme(
+        mode = if (darkTheme) "Dark" else "Light",
+        palette = ThemeRepository.DEFAULT_PALETTE,
+        amoled = false,
+        font = ThemeRepository.DEFAULT_FONT,
+        monet = dynamicColor,
+        colorStyle = ThemeRepository.DEFAULT_COLOR_STYLE,
+        content = content,
+    )
 }
 
 @Composable

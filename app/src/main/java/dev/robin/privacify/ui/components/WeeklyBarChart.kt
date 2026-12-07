@@ -1,6 +1,7 @@
 package dev.robin.privacify.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 
 @Composable
 fun WeeklyBarChart(
@@ -30,11 +32,12 @@ fun WeeklyBarChart(
     val primary = MaterialTheme.colorScheme.primary
     val barColors = List(count) { primary }
 
+    val reduceMotion = LocalReduceMotion.current
     val animatedFractions = normalized.mapIndexed { index, value ->
         val fraction = (value / max).coerceIn(0f, 1f)
         val animated by animateFloatAsState(
             targetValue = fraction,
-            animationSpec = tween(durationMillis = 600, delayMillis = index * 50),
+            animationSpec = if (reduceMotion) snap() else tween(durationMillis = 600, delayMillis = index * 50),
             label = "bar_$index"
         )
         animated

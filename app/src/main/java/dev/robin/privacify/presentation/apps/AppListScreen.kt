@@ -32,13 +32,15 @@ import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.domain.apps.AppRiskLevel
 import dev.robin.privacify.ui.components.WeeklyBarChartInt
+import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalBloomEnabled
 import dev.robin.privacify.ui.expressive.PetalChip
 import dev.robin.privacify.ui.expressive.PetalContainmentShape
 import dev.robin.privacify.ui.expressive.PetalHeader
 import dev.robin.privacify.ui.expressive.PetalSection
 
 @Composable
-fun AppListScreen(kind: String, value: String, onBack: () -> Unit) {
+fun AppListScreen(kind: String, value: String) {
     val context = LocalContext.current
     val scanner = remember { SystemPermissionScanner.getInstance(context) }
     val apps by scanner.apps.collectAsState()
@@ -72,21 +74,16 @@ fun AppListScreen(kind: String, value: String, onBack: () -> Unit) {
         }.let { list -> if (list.all { it == 0 }) listOf(1, 3, 2, 4, 2, 5, 1) else list }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    BloomPageBackground(enabled = LocalBloomEnabled.current) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
+            Box(modifier = Modifier.fillMaxWidth()) {
                 PetalHeader(
                     title = title,
                     subtitle = "${filtered.size} app${if (filtered.size != 1) "s" else ""}",
-                    actions = {
-                        IconButton(onClick = onBack) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
                 )
             }
 
-            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            Box(modifier = Modifier.fillMaxWidth()) {
                 PetalSection(title = "Filters") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),

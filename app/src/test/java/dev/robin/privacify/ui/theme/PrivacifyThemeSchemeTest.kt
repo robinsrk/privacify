@@ -120,8 +120,18 @@ class PrivacifyThemeSchemeTest {
             colorStyle = ColorStyle.TONAL_SPOT, useDynamic = false, dynamicScheme = null,
         )
         assertEquals(SurfaceDarkAmoled, scheme.surface)
+        assertEquals(SurfaceDarkAmoled, scheme.background)
         assertEquals(SurfaceDarkAmoled, scheme.surfaceContainer)
         assertEquals(SurfaceDarkAmoled, scheme.surfaceContainerLowest)
+    }
+
+    @Test
+    fun amoled_leavesBackgroundUntouchedInLightTheme() {
+        val scheme = resolveColorScheme(
+            palette = "Tide", darkTheme = false, amoled = true,
+            colorStyle = ColorStyle.TONAL_SPOT, useDynamic = false, dynamicScheme = null,
+        )
+        assertNotEquals(SurfaceDarkAmoled, scheme.background)
     }
 
     @Test

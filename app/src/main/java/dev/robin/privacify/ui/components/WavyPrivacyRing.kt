@@ -17,8 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.animation.core.snap
 import androidx.compose.ui.unit.dp
 import dev.robin.privacify.ui.components.OdometerText
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import dev.robin.privacify.ui.theme.riskHighColor
 import dev.robin.privacify.ui.theme.riskLowColor
 import dev.robin.privacify.ui.theme.riskMediumColor
@@ -30,9 +32,10 @@ fun WavyPrivacyRing(
     modifier: Modifier = Modifier
 ) {
     val clamped = score.coerceIn(0, 100)
+    val reduceMotion = LocalReduceMotion.current
     val progress by animateFloatAsState(
         targetValue = clamped / 100f,
-        animationSpec = spring(stiffness = 400f),
+        animationSpec = if (reduceMotion) snap() else spring(stiffness = 400f),
         label = "privacy_progress"
     )
     val ringColor = when {
