@@ -277,7 +277,6 @@ private fun ProtectionSection(enabled: Boolean, onToggle: (Boolean) -> Unit, aut
     var micEnabled by remember { mutableStateOf(prefs.getBoolean("auto_guard_mic_enabled", true)) }
     var cameraEnabled by remember { mutableStateOf(prefs.getBoolean("auto_guard_camera_enabled", true)) }
     var locationEnabled by remember { mutableStateOf(prefs.getBoolean("auto_guard_location_enabled", false)) }
-    var faceUnlockEnabled by remember { mutableStateOf(prefs.getBoolean("auto_guard_face_unlock_enabled", true)) }
     var toastEnabled by remember { mutableStateOf(prefs.getBoolean("auto_guard_toast_enabled", true)) }
     PetalSection(title = "Protection") {
         PrivacifyBadge(text = "FEATURED", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp))
@@ -286,8 +285,7 @@ private fun ProtectionSection(enabled: Boolean, onToggle: (Boolean) -> Unit, aut
             PetalRowGroup {
                 PetalToggleRow(icon = Icons.Outlined.Mic, iconTint = MaterialTheme.colorScheme.error, title = "Microphone", subtitle = "Block mic when apps are listening", checked = micEnabled, onCheckedChange = { micEnabled = it; prefs.edit().putBoolean("auto_guard_mic_enabled", it).apply() }, position = PetalGroupPosition.TOP)
                 PetalToggleRow(icon = Icons.Outlined.Videocam, iconTint = MaterialTheme.colorScheme.primary, title = "Camera", subtitle = "Block camera when apps are recording", checked = cameraEnabled, onCheckedChange = { cameraEnabled = it; prefs.edit().putBoolean("auto_guard_camera_enabled", it).apply() }, position = PetalGroupPosition.MIDDLE)
-                PetalToggleRow(icon = Icons.Outlined.LocationOn, iconTint = MaterialTheme.colorScheme.tertiary, title = "Location", subtitle = "Block location when apps are tracking", checked = locationEnabled, onCheckedChange = { locationEnabled = it; prefs.edit().putBoolean("auto_guard_location_enabled", it).apply() }, position = PetalGroupPosition.MIDDLE)
-                PetalToggleRow(icon = Icons.Outlined.Lock, iconTint = MaterialTheme.colorScheme.secondary, title = "Face Unlock", subtitle = "Unblock camera briefly when screen turns on for face unlock", checked = faceUnlockEnabled, onCheckedChange = { faceUnlockEnabled = it; prefs.edit().putBoolean("auto_guard_face_unlock_enabled", it).apply() }, position = PetalGroupPosition.BOTTOM)
+                PetalToggleRow(icon = Icons.Outlined.LocationOn, iconTint = MaterialTheme.colorScheme.tertiary, title = "Location", subtitle = "Block location when apps are tracking", checked = locationEnabled, onCheckedChange = { locationEnabled = it; prefs.edit().putBoolean("auto_guard_location_enabled", it).apply() }, position = PetalGroupPosition.BOTTOM)
             }
             PetalRowGroup {
                 PetalToggleRow(icon = Icons.Outlined.Notifications, iconTint = MaterialTheme.colorScheme.primary, title = "Toast Notifications", subtitle = "Show toast when sensors are blocked or unblocked", checked = toastEnabled, onCheckedChange = { toastEnabled = it; prefs.edit().putBoolean("auto_guard_toast_enabled", it).apply() }, position = PetalGroupPosition.SINGLE)

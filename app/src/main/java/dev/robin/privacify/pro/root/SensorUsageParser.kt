@@ -7,7 +7,8 @@ package dev.robin.privacify.pro.root
  * `dumpsys location` as location usage. That matched unrelated sections such as
  * "Emergency Bypass Allow Packages" and produced permanent STARTED/STOPPED
  * churn. Likewise, a camera availability callback fires whenever the camera is
- * blocked by our own kill switch (face unlock services connect/disconnect), so
+ * blocked by our own kill switch (ROM face-unlock services connect and
+ * disconnect), so
  * only active camera clients reported by the camera service count as usage.
  */
 
@@ -96,7 +97,7 @@ internal fun extractRecentCameraRequesters(dumpsysOutput: String, nowMillis: Lon
 /**
  * Returns user packages listed in `Active Camera Clients`. The camera service
  * events log is deliberately ignored: it contains historical connect events
- * from face-unlock services that are not active clients.
+ * from ROM face-unlock services that are not active clients.
  */
 internal fun extractActiveCameraPackages(dumpsysOutput: String): List<String> {
     val markerIndex = dumpsysOutput.indexOf("Active Camera Clients:")

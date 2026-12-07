@@ -53,11 +53,17 @@ sealed class BottomNavDestination(
     )
 
     companion object {
-        val items = listOf(
-            HomeDestination,
-            AppsDestination,
-            AnalyticsDestination,
-            SettingsDestination
-        )
+        // Lazily built on purpose: `items` used to be initialized eagerly inside
+        // the companion object, which runs while the sealed superclass is being
+        // initialized. Reading `HomeDestination.INSTANCE` at that point returns
+        // null (the subclass initializer is still in progress) and the nav bar
+        // crashed with an NPE on cold start.
+        val items: List<BottomNavDestination>
+            get() = listOf(
+                HomeDestination,
+                AppsDestination,
+                AnalyticsDestination,
+                SettingsDestination
+            )
     }
 }

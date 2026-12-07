@@ -79,7 +79,12 @@ object ShellUtils {
     @Volatile
     private var rootShellReader: Thread? = null
 
-    private val rootShellLines = LinkedBlockingQueue<String>()
+    /**
+     * One queue per shell. A queue shared across shells let a dying shell's
+     * sentinel leak into the next shell's command stream, which made every new
+     * persistent shell look dead immediately.
+     */
+    private var rootShellLines = LinkedBlockingQueue<String>()
     private val commandSequence = AtomicLong(0L)
 
     @Volatile
@@ -111,15 +116,6 @@ object ShellUtils {
         persistentDisabledUntil = 0L
     }
 
-    private fun isPersistentRootAlive(): Boolean {
-        val process = rootShell ?: return false
-        return try {
-            process.isAlive
-        } catch (_: Exception) {
-            false
-        }
-    }
-
     /** Must be called while holding [rootShellLock]. */
     private fun ensureRootShellLocked(): Process? {
         val existing = rootShell
@@ -128,18 +124,26 @@ object ShellUtils {
         destroyRootShellLocked()
         return try {
             val process = ProcessBuilder("su").redirectErrorStream(true).start()
+            val lines = LinkedBlockingQueue<String>()
             val reader = Thread {
                 try {
                     BufferedReader(InputStreamReader(process.inputStream)).use { bufferedReader ->
                         while (true) {
                             val line = bufferedReader.readLine() ?: break
-                            rootShellLines.offer(line)
+                            lines.offer(line)
                         }
                     }
                 } catch (_: Exception) {
                     // Shell died; the sentinel below wakes any waiting command.
                 } finally {
-                    rootShellLines.offer(READER_CLOSED)
+                    val exit = try {
+                        process.waitFor(200, TimeUnit.MILLISECONDS)
+                        if (process.isAlive) "alive" else process.exitValue().toString()
+                    } catch (_: Exception) {
+                        "unknown"
+                    }
+                    Log.w(TAG, "Root shell reader EOF, exit=$exit")
+                    lines.offer(READER_CLOSED)
                 }
             }
             reader.isDaemon = true
@@ -147,6 +151,7 @@ object ShellUtils {
             reader.start()
             rootShell = process
             rootShellReader = reader
+            rootShellLines = lines
             Log.d(TAG, "Persistent root shell started")
             process
         } catch (e: Exception) {
@@ -179,13 +184,18 @@ object ShellUtils {
                 registerPersistentFailure()
                 return null
             }
+            val lines = rootShellLines
 
             val id = commandSequence.incrementAndGet()
             val begin = "__PRIV_BEGIN_${id}__"
             val end = "__PRIV_END_${id}__"
             val exitPrefix = "__PRIV_EXIT_${id}__:"
 
-            val script = "echo $begin\n{ $command ; } 2>&1; echo \"$exitPrefix\$?\"\necho $end\n"
+            // A subshell, not `{ ... ; }`: the latter is a syntax error when the
+            // command ends with a newline (the batch runner always does), and
+            // the root shell exits on the error instead of continuing.
+            val script = "echo $begin\n( $command\n) 2>&1\n" +
+                "echo \"$exitPrefix\$?\"\necho $end\n"
             try {
                 val outputStream = process.outputStream
                 outputStream.write(script.toByteArray(Charsets.UTF_8))
@@ -211,7 +221,7 @@ object ShellUtils {
                     return null
                 }
                 val line = try {
-                    rootShellLines.poll(remaining, TimeUnit.MILLISECONDS)
+                    lines.poll(remaining, TimeUnit.MILLISECONDS)
                 } catch (_: InterruptedException) {
                     Thread.currentThread().interrupt()
                     destroyRootShellLocked()
@@ -228,7 +238,12 @@ object ShellUtils {
                     collecting = true
                     continue
                 }
-                if (!collecting) continue
+                if (!collecting) {
+                    // Anything before our marker is shell/su diagnostics. Do not
+                    // drop it silently: it is the only clue when a root shell dies.
+                    Log.d(TAG, "root shell said before marker: ${line.take(200)}")
+                    continue
+                }
                 if (line == end) break
                 if (line.startsWith(exitPrefix)) {
                     exitCode = line.removePrefix(exitPrefix).trim().toIntOrNull()
@@ -238,8 +253,10 @@ object ShellUtils {
             }
 
             persistentFailures = 0
-            // A missing exit code means the command itself terminated the shell.
-            return ShellResult(output.toString(), exitCode == null || exitCode == 0)
+            // A missing exit code means the command never reported completion
+            // (for example the shell was replaced mid-command). Do not treat
+            // that as success: a silently failed write must not look applied.
+            return ShellResult(output.toString(), exitCode == 0)
         }
     }
 
@@ -422,19 +439,23 @@ object ShellUtils {
     }
 
     fun isRootAvailable(): Boolean {
-        if (isPersistentRootAlive()) {
-            lastRootCheckAt = SystemClock.elapsedRealtime()
-            lastRootCheckResult = true
-            return true
-        }
-
         val now = SystemClock.elapsedRealtime()
         if (lastRootCheckAt != 0L && now - lastRootCheckAt < ROOT_CACHE_TTL_MS) {
             return lastRootCheckResult
         }
 
+        // Do not trust "the process started" as proof of root: some ROMs ship
+        // an `su` stub that exits successfully without granting anything. Only
+        // `id` reporting uid=0 counts, otherwise the app would believe writes
+        // succeeded and report sensors as blocked when nothing was applied.
         val result = runRootCommandResult("id", ROOT_TIMEOUT_MS)
-        val available = result?.success == true
+        val available = result != null && result.success && result.output.contains("uid=0")
+        if (!available) {
+            Log.w(
+                TAG,
+                "isRootAvailable=false success=${result?.success} out=${result?.output?.take(120)}"
+            )
+        }
         lastRootCheckResult = available
         lastRootCheckAt = SystemClock.elapsedRealtime()
         return available

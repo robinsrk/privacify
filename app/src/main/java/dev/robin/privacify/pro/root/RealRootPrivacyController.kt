@@ -45,9 +45,6 @@ class RealRootPrivacyController : RootPrivacyController {
     override val locationBlockedNow: StateFlow<Boolean> = mutableLocationBlockedNow
 
     @Volatile
-    private var getStateSupportedCache: Boolean? = null
-
-    @Volatile
     private var micStateKnown = false
 
     @Volatile
@@ -55,6 +52,8 @@ class RealRootPrivacyController : RootPrivacyController {
 
     @Volatile
     private var locationStateKnown = false
+
+    private val appContext: Context = AppContextProvider.context
 
     init {
         scope.launch {
@@ -124,21 +123,22 @@ class RealRootPrivacyController : RootPrivacyController {
         }
     }
 
-    private fun readSensorPrivacyState(sensorArg: String): Boolean? {
-        val out = ShellUtils.runCommandWithFallbackOutput("cmd sensor_privacy get-state 0 $sensorArg")
-        return parseSensorStateOutput(out)
+    private fun readSensorPrivacyState(sensorId: Int): Boolean? {
+        val out = ShellUtils.runCommandWithFallbackOutput("dumpsys sensor_privacy 2>/dev/null")
+        return parseSensorPrivacyDumpsysState(out, sensorId)
     }
 
-    private fun isSensorPrivacyGetStateSupported(): Boolean {
-        getStateSupportedCache?.let { return it }
-        val out = ShellUtils.runCommandWithFallbackOutput("cmd sensor_privacy get-state 0 microphone 2>&1")
-        if (out.isBlank()) {
-            // Shell failure, not evidence that get-state is unsupported.
-            return false
-        }
-        val supported = parseSensorStateOutput(out) != null
-        getStateSupportedCache = supported
-        return supported
+    /**
+     * Android refuses sensor-privacy changes while the keyguard is secure and
+     * not dismissed: the shell command still exits 0 and changes nothing. Skip
+     * the write instead of pretending it worked; reconcile() re-applies it on
+     * the next unlock.
+     */
+    private fun canChangeSensorPrivacy(): Boolean = try {
+        val keyguard = appContext.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+        keyguard?.isDeviceLocked != true
+    } catch (_: Exception) {
+        true
     }
 
     private fun readLocationMode(): String? {
@@ -150,32 +150,40 @@ class RealRootPrivacyController : RootPrivacyController {
     private fun readLocationBlockedState(): Boolean? {
         parseLocationModeBlocked(readLocationMode() ?: "")?.let { return it }
         val cmd = ShellUtils.runCommandWithFallbackOutput("cmd location get-location-enabled").trim()
-        if (cmd.isEmpty()) return null
-        return !cmd.contains("true", ignoreCase = true)
+        return when {
+            cmd.contains("false", ignoreCase = true) -> true
+            cmd.contains("true", ignoreCase = true) -> false
+            // Unreadable output is not evidence of a block.
+            else -> null
+        }
     }
 
     override suspend fun refreshActualState() {
         withContext(Dispatchers.IO) {
             val results = ShellUtils.runCommandsWithFallbackOutput(
-                "cmd sensor_privacy get-state 0 microphone",
-                "cmd sensor_privacy get-state 0 camera",
+                "dumpsys sensor_privacy 2>/dev/null",
+                "cmd sensor_privacy get-state 0 microphone 2>&1",
+                "cmd sensor_privacy get-state 0 camera 2>&1",
                 "settings get secure location_mode"
             )
-            val micOut = results.getOrElse(0) { "" }
-            val cameraOut = results.getOrElse(1) { "" }
-            val locationMode = results.getOrElse(2) { "" }.trim()
+            val dump = results.getOrElse(0) { "" }
+            val micOut = results.getOrElse(1) { "" }
+            val cameraOut = results.getOrElse(2) { "" }
+            val locationMode = results.getOrElse(3) { "" }.trim()
 
-            val micState = parseSensorStateOutput(micOut)
+            // dumpsys is the portable source; `cmd get-state` is a fallback for
+            // ROMs that implement it and report a different dumpsys format.
+            val micState = parseSensorPrivacyDumpsysState(dump, SENSOR_MIC)
+                ?: parseSensorStateOutput(micOut)
             if (micState != null) {
-                getStateSupportedCache = true
                 mutableMicBlockedNow.value = micState
                 micStateKnown = true
-            } else if (micOut.isNotBlank()) {
-                getStateSupportedCache = false
             }
 
-            parseSensorStateOutput(cameraOut)?.let {
-                mutableCameraBlockedNow.value = it
+            val cameraState = parseSensorPrivacyDumpsysState(dump, SENSOR_CAMERA)
+                ?: parseSensorStateOutput(cameraOut)
+            if (cameraState != null) {
+                mutableCameraBlockedNow.value = cameraState
                 cameraStateKnown = true
             }
 
@@ -217,71 +225,68 @@ class RealRootPrivacyController : RootPrivacyController {
     }
 
     private suspend fun applyMicHardware(blocked: Boolean) {
-        val state = if (blocked) "1" else "0"
-        if (!isSensorPrivacyGetStateSupported()) {
-            val ok1 = ShellUtils.runCommandWithFallback("service call sensor_privacy 10 i32 0 i32 0 i32 1 i32 $state")
-            val ok2 = ShellUtils.runCommandWithFallback(
-                if (blocked) "cmd sensor_privacy enable 0 microphone"
-                else "cmd sensor_privacy disable 0 microphone"
-            )
-            if (ok1 || ok2) mutableMicBlockedNow.value = blocked
-            android.util.Log.d("RealRootPrivacyController", "mic fast-path (get-state unsupported) set to $blocked ok=${ok1 || ok2}")
+        if (!canChangeSensorPrivacy()) {
+            android.util.Log.d(TAG, "mic blocked=$blocked deferred: device is locked")
             return
         }
-
-        val serviceCmd = "service call sensor_privacy 10 i32 0 i32 0 i32 1 i32 $state"
-        val altCmd = "settings put global mic_lock $state"
-        val applied = runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("microphone") }, blocked, "mic")
-        if (applied) mutableMicBlockedNow.value = blocked
-        else readSensorPrivacyState("microphone")?.let { mutableMicBlockedNow.value = it }
+        applySensorPrivacy(
+            cmd = if (blocked) "cmd sensor_privacy enable 0 microphone"
+            else "cmd sensor_privacy disable 0 microphone",
+            serviceCall = "service call sensor_privacy 10 i32 0 i32 0 i32 1 i32 ${if (blocked) 1 else 0}",
+            sensorId = SENSOR_MIC,
+            blocked = blocked,
+            label = "mic"
+        )?.let { mutableMicBlockedNow.value = it }
     }
 
     private suspend fun applyCameraHardware(blocked: Boolean) {
-        val state = if (blocked) "1" else "0"
-        if (!isSensorPrivacyGetStateSupported()) {
-            val ok1 = ShellUtils.runCommandWithFallback("service call sensor_privacy 10 i32 0 i32 0 i32 2 i32 $state")
-            val ok2 = ShellUtils.runCommandWithFallback(
-                if (blocked) "cmd sensor_privacy enable 0 camera"
-                else "cmd sensor_privacy disable 0 camera"
-            )
-            if (ok1 || ok2) mutableCameraBlockedNow.value = blocked
-            android.util.Log.d("RealRootPrivacyController", "camera fast-path (get-state unsupported) set to $blocked ok=${ok1 || ok2}")
+        if (!canChangeSensorPrivacy()) {
+            android.util.Log.d(TAG, "camera blocked=$blocked deferred: device is locked")
             return
         }
-
-        val serviceCmd = "service call sensor_privacy 10 i32 0 i32 0 i32 2 i32 $state"
-        val altCmd = "settings put global cam_lock $state"
-        val applied = runWithVerify(serviceCmd, altCmd, { readSensorPrivacyState("camera") }, blocked, "camera")
-        if (applied) mutableCameraBlockedNow.value = blocked
-        else readSensorPrivacyState("camera")?.let { mutableCameraBlockedNow.value = it }
+        applySensorPrivacy(
+            cmd = if (blocked) "cmd sensor_privacy enable 0 camera"
+            else "cmd sensor_privacy disable 0 camera",
+            serviceCall = "service call sensor_privacy 10 i32 0 i32 0 i32 2 i32 ${if (blocked) 1 else 0}",
+            sensorId = SENSOR_CAMERA,
+            blocked = blocked,
+            label = "camera"
+        )?.let { mutableCameraBlockedNow.value = it }
     }
 
-    private suspend fun runWithVerify(
-        primaryCmd: String,
-        altCmd: String,
-        verify: () -> Boolean?,
-        requestedBlocked: Boolean,
-        tag: String
-    ): Boolean {
-        for (attempt in 1..3) {
-            ShellUtils.runCommandWithFallback(primaryCmd)
-            var verified = verify()
-            if (verified != requestedBlocked) {
-                ShellUtils.runCommandWithFallback(altCmd)
-                verified = verify()
+    /**
+     * Applies a sensor-privacy change and verifies it by reading the state back.
+     *
+     * A privileged command can exit 0 and change nothing (most notably while
+     * the device is locked), so the state itself is the only proof. The
+     * official `cmd sensor_privacy` is tried first, then the binder call used
+     * by older ROMs.
+     *
+     * @return the verified state, or null when it could not be confirmed.
+     */
+    private suspend fun applySensorPrivacy(
+        cmd: String,
+        serviceCall: String,
+        sensorId: Int,
+        blocked: Boolean,
+        label: String
+    ): Boolean? {
+        for (attempt in 1..2) {
+            val primaryOut = ShellUtils.runCommandWithFallbackOutput("$cmd; dumpsys sensor_privacy 2>/dev/null")
+            var verified = parseSensorPrivacyDumpsysState(primaryOut, sensorId)
+            if (verified == blocked) {
+                android.util.Log.d(TAG, "$label attempt $attempt verified=$verified")
+                return verified
             }
-            android.util.Log.d(
-                "RealRootPrivacyController",
-                "$tag attempt $attempt: requested=$requestedBlocked verified=$verified"
-            )
-            if (verified == requestedBlocked) return true
-            if (attempt < 3) delay(150)
+
+            val fallbackOut = ShellUtils.runCommandWithFallbackOutput("$serviceCall; dumpsys sensor_privacy 2>/dev/null")
+            verified = parseSensorPrivacyDumpsysState(fallbackOut, sensorId)
+            android.util.Log.d(TAG, "$label attempt $attempt requested=$blocked verified=$verified")
+            if (verified == blocked) return verified
+            if (attempt < 2) delay(150)
         }
-        android.util.Log.w(
-            "RealRootPrivacyController",
-            "$tag failed to reach requested state=$requestedBlocked after 3 attempts"
-        )
-        return false
+        android.util.Log.w(TAG, "$label did not reach blocked=$blocked (command accepted but ignored)")
+        return null
     }
 
     /**
@@ -390,6 +395,9 @@ class RealRootPrivacyController : RootPrivacyController {
     }
 
     companion object {
+        private const val TAG = "RealRootPrivacyController"
+        private const val SENSOR_MIC = 1
+        private const val SENSOR_CAMERA = 2
         private const val KEY_MIC_INTENT = "auto_guard_mic_kill_intent"
         private const val KEY_CAMERA_INTENT = "auto_guard_camera_kill_intent"
         private const val KEY_LOCATION_INTENT = "auto_guard_location_kill_intent"
