@@ -174,20 +174,40 @@ private fun AppearanceSection() {
             ControlLabel("Theme")
             ThemeModePicker(selected = mode, onSelect = { chosen -> scope.launch { repository.setMode(chosen) } })
 
-            ControlLabel("Palette")
-            PaletteGrid(
-                selected = palette,
-                isPro = isPro,
-                onSelect = { chosen ->
-                    val locked = (chosen == "Ember" || chosen == "Forest") && !isPro
-                    if (locked) {
-                        proLockedFeature = chosen
-                        showProDialog = true
-                    } else {
-                        scope.launch { repository.setPalette(chosen) }
-                    }
-                },
-            )
+            // Wallpaper colors and the palette are two ways of picking the same
+            // accent, so they live together: the palette only matters while the
+            // wallpaper scheme is not in charge.
+            val monetActive = monet && supportsMonet
+            ControlLabel("Colors")
+            PetalRowGroup {
+                PetalToggleRow(
+                    icon = Icons.Outlined.Wallpaper,
+                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    title = "Wallpaper colors",
+                    subtitle = if (supportsMonet) "Match the system palette (Android 12+)" else "Requires Android 12 or newer",
+                    checked = monet,
+                    onCheckedChange = { v -> scope.launch { repository.setMonet(v) } },
+                    position = PetalGroupPosition.SINGLE,
+                    enabled = supportsMonet,
+                )
+            }
+
+            if (!monetActive) {
+                ControlLabel("Palette")
+                PaletteGrid(
+                    selected = palette,
+                    isPro = isPro,
+                    onSelect = { chosen ->
+                        val locked = (chosen == "Ember" || chosen == "Forest") && !isPro
+                        if (locked) {
+                            proLockedFeature = chosen
+                            showProDialog = true
+                        } else {
+                            scope.launch { repository.setPalette(chosen) }
+                        }
+                    },
+                )
+            }
 
             ControlLabel("Color style")
             ColorStylePicker(selected = colorStyle, onSelect = { chosen -> scope.launch { repository.setColorStyle(chosen) } })
@@ -200,16 +220,6 @@ private fun AppearanceSection() {
                 selectedFont = font,
                 onSelect = { chosen -> scope.launch { repository.setFont(chosen) } },
                 position = PetalGroupPosition.TOP,
-            )
-            PetalToggleRow(
-                icon = Icons.Outlined.Wallpaper,
-                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                title = "Wallpaper colors",
-                subtitle = if (supportsMonet) "Match the system palette (Android 12+)" else "Requires Android 12 or newer",
-                checked = monet,
-                onCheckedChange = { v -> scope.launch { repository.setMonet(v) } },
-                position = PetalGroupPosition.MIDDLE,
-                enabled = supportsMonet,
             )
             PetalToggleRow(
                 icon = Icons.Outlined.Brightness4,
