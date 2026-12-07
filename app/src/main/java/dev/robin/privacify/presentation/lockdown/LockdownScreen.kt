@@ -1,14 +1,6 @@
 package dev.robin.privacify.presentation.lockdown
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,21 +10,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.GppGood
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,128 +27,179 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.robin.privacify.ui.components.SensorCard
-import dev.robin.privacify.ui.expressive.BloomPageBackground
-import dev.robin.privacify.ui.expressive.LocalReduceMotion
-import dev.robin.privacify.ui.expressive.LocalBloomEnabled
-import dev.robin.privacify.ui.expressive.PetalContainmentShape
+import dev.robin.privacify.ui.expressive.PetalPage
+import dev.robin.privacify.ui.expressive.PetalButton
+import dev.robin.privacify.ui.expressive.PetalCard
+import dev.robin.privacify.ui.expressive.PetalGroupPosition
 import dev.robin.privacify.ui.expressive.PetalHeader
+import dev.robin.privacify.ui.expressive.PetalIconTile
+import dev.robin.privacify.ui.expressive.PetalOutlinedButton
+import dev.robin.privacify.ui.expressive.PetalRowGroup
 import dev.robin.privacify.ui.expressive.PetalSection
 import dev.robin.privacify.ui.expressive.PetalSectionSpacing
-import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
-import dev.robin.privacify.ui.theme.MdSpacing
+import dev.robin.privacify.ui.expressive.PetalToggleRow
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
-import dev.robin.privacify.ui.theme.lockdownColor
 import dev.robin.privacify.ui.theme.micColor
-import dev.robin.privacify.ui.theme.successColor
+import dev.robin.privacify.ui.theme.riskHighColor
 
 @Composable
 fun LockdownScreen() {
     val viewModel: LockdownViewModel = viewModel(factory = LockdownViewModel.Factory)
     val state by viewModel.state.collectAsState()
-    BloomPageBackground(enabled = LocalBloomEnabled.current) {
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing)) {
-            PetalHeader(
-                title = "Lockdown Mode",
-                subtitle = null,
-            )
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = PetalContainmentShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                    PanicButton(activated = state.lockdownActive, onToggle = { viewModel.toggleLockdown() })
-                    StatusBanner(active = state.lockdownActive)
-                }
-            }
-            PetalSection(title = "SENSOR CONTROLS") {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = PetalContainmentShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md), verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                            SensorCard(icon = Icons.Outlined.Mic, title = "Mic", active = state.micKilled, activeColor = MaterialTheme.colorScheme.micColor, onClick = { viewModel.toggleMic() }, modifier = Modifier.weight(1f))
-                            SensorCard(icon = Icons.Outlined.CameraAlt, title = "Camera", active = state.cameraKilled, activeColor = MaterialTheme.colorScheme.cameraColor, onClick = { viewModel.toggleCamera() }, modifier = Modifier.weight(1f))
-                            SensorCard(icon = Icons.Outlined.LocationOn, title = "Location", active = state.locationKilled, activeColor = MaterialTheme.colorScheme.locationColor, onClick = { viewModel.toggleLocation() }, modifier = Modifier.weight(1f))
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                            Button(onClick = { viewModel.toggleMic(); viewModel.toggleCamera(); viewModel.toggleLocation() }, modifier = Modifier.weight(1f), shape = ExpressiveLargeIncreased, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
-                                Text(text = if (state.micKilled && state.cameraKilled && state.locationKilled) "Restore All" else "Kill All", fontWeight = FontWeight.Black)
-                            }
-                            Button(onClick = { if (state.lockdownActive) viewModel.toggleLockdown() }, modifier = Modifier.weight(1f), shape = ExpressiveLargeIncreased, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)) {
-                                Text(text = "Reset", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = PetalContainmentShape,
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
-            ) {
-                Row(modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                    Box(modifier = Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.Help, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "Important", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.error)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "Lockdown mode will disable active communications. Emergency calls may be affected. Use with caution.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(MdSpacing.sm))
-        }
-    }
-}
 
-@Composable
-private fun PanicButton(activated: Boolean, onToggle: () -> Unit) {
-    val reduceMotion = LocalReduceMotion.current
-    val bgColor by animateColorAsState(targetValue = if (activated) MaterialTheme.colorScheme.lockdownColor else MaterialTheme.colorScheme.primary, animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy), label = "panic_bg")
-    val scale by animateFloatAsState(targetValue = if (activated) 1.05f else 1f, animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioMediumBouncy), label = "panic_scale")
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier.size(200.dp).scale(scale).clip(CircleShape).background(Brush.radialGradient(colors = listOf(bgColor, bgColor.copy(alpha = 0.6f)))).clickable { onToggle() }.semantics { contentDescription = if (activated) "Deactivate lockdown" else "Activate lockdown mode"; stateDescription = if (activated) "Active" else "Inactive" },
-            contentAlignment = Alignment.Center
+    PetalPage {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(imageVector = if (activated) Icons.Outlined.GppGood else Icons.Outlined.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = if (activated) "ACTIVE" else "LOCKDOWN", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
+            PetalHeader(
+                title = "Lockdown",
+                subtitle = "One switch that silences every sensor",
+            )
+
+            LockdownHero(
+                active = state.lockdownActive,
+                onToggle = { viewModel.toggleLockdown() },
+            )
+
+            PetalSection(title = "Sensors") {
+                PetalRowGroup {
+                    PetalToggleRow(
+                        icon = Icons.Outlined.Mic,
+                        iconTint = MaterialTheme.colorScheme.micColor,
+                        title = "Microphone",
+                        subtitle = if (state.micKilled) "Blocked for every app" else "Allowed",
+                        checked = state.micKilled,
+                        onCheckedChange = { viewModel.toggleMic() },
+                        position = PetalGroupPosition.TOP,
+                    )
+                    PetalToggleRow(
+                        icon = Icons.Outlined.CameraAlt,
+                        iconTint = MaterialTheme.colorScheme.cameraColor,
+                        title = "Camera",
+                        subtitle = if (state.cameraKilled) "Blocked for every app" else "Allowed",
+                        checked = state.cameraKilled,
+                        onCheckedChange = { viewModel.toggleCamera() },
+                        position = PetalGroupPosition.MIDDLE,
+                    )
+                    PetalToggleRow(
+                        icon = Icons.Outlined.LocationOn,
+                        iconTint = MaterialTheme.colorScheme.locationColor,
+                        title = "Location",
+                        subtitle = if (state.locationKilled) "Blocked for every app" else "Allowed",
+                        checked = state.locationKilled,
+                        onCheckedChange = { viewModel.toggleLocation() },
+                        position = PetalGroupPosition.BOTTOM,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    PetalButton(
+                        text = if (state.micKilled && state.cameraKilled && state.locationKilled) "Restore all" else "Block all",
+                        onClick = {
+                            viewModel.toggleMic()
+                            viewModel.toggleCamera()
+                            viewModel.toggleLocation()
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    PetalOutlinedButton(
+                        text = "Reset",
+                        onClick = { if (state.lockdownActive) viewModel.toggleLockdown() },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            PetalCard(color = MaterialTheme.colorScheme.riskHighColor.copy(alpha = 0.10f)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    PetalIconTile(
+                        icon = Icons.Outlined.WarningAmber,
+                        tint = MaterialTheme.colorScheme.riskHighColor,
+                        size = 36.dp,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Heads up",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.riskHighColor,
+                        )
+                        Text(
+                            text = "Lockdown disables active communications. Emergency calls may be affected. Use with caution.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(text = if (activated) "Tap to deactivate lockdown" else "Tap to activate lockdown mode", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
-private fun StatusBanner(active: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clip(ExpressiveLargeIncreased).background(if (active) MaterialTheme.colorScheme.successColor.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceBright).padding(MdSpacing.sm).semantics { contentDescription = if (active) "Lockdown active: all sensors disabled" else "Standard mode: privacy controls at normal levels" },
-        horizontalArrangement = Arrangement.spacedBy(MdSpacing.sm), verticalAlignment = Alignment.CenterVertically
+private fun LockdownHero(active: Boolean, onToggle: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Icon(imageVector = Icons.Outlined.Security, contentDescription = null, tint = if (active) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = if (active) "All sensors disabled" else "Standard mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = if (active) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.onSurface)
-            Text(text = if (active) "Lockdown is active — device is secured" else "Privacy controls are at normal levels", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(modifier = Modifier.padding(20.dp)) {
+            PetalIconTile(
+                icon = if (active) Icons.Outlined.GppGood else Icons.Outlined.Lock,
+                tint = if (active) scheme.riskHighColor else scheme.primary,
+                size = 52.dp,
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = if (active) "Lockdown active" else "Standard protection",
+                style = MaterialTheme.typography.titleLarge,
+                color = scheme.onSurface,
+            )
+            Text(
+                text = if (active) {
+                    "Every sensor is blocked and the device stays quiet until you turn it off."
+                } else {
+                    "Block the microphone, camera and location in a single step."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            PetalButton(
+                text = if (active) "Deactivate lockdown" else "Activate lockdown",
+                onClick = onToggle,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        contentDescription = if (active) "Deactivate lockdown" else "Activate lockdown mode"
+                        stateDescription = if (active) "Active" else "Inactive"
+                    },
+            )
         }
     }
 }

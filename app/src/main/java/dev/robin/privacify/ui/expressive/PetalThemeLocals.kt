@@ -4,7 +4,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 
 /**
- * Composition locals for the six expressive appearance toggles.
+ * Composition locals for the runtime appearance toggles.
  *
  * Defaults match [dev.robin.privacify.core.settings.UserPreferencesManager] so
  * composables read outside a themed tree still see the shipped behaviour.
@@ -12,17 +12,9 @@ import androidx.compose.runtime.compositionLocalOf
  * live values from the user's saved preferences.
  */
 
-/** Whether the animated bloom background is enabled. Default `true`. */
-val LocalBloomEnabled: ProvidableCompositionLocal<Boolean> =
-    compositionLocalOf { DefaultBloomEnabled }
-
-/** Whether the floating nav bar shows text labels under icons. Default `true`. */
+/** Whether the nav bar shows text labels under icons. Default `true`. */
 val LocalNavLabelsEnabled: ProvidableCompositionLocal<Boolean> =
     compositionLocalOf { DefaultNavLabelsEnabled }
-
-/** Whether expressive (morphing) shapes are enabled. Default `true`. */
-val LocalExpressiveShapesEnabled: ProvidableCompositionLocal<Boolean> =
-    compositionLocalOf { DefaultExpressiveShapesEnabled }
 
 /** Whether motion should collapse to instant snaps. Default `false`. */
 val LocalReduceMotion: ProvidableCompositionLocal<Boolean> =
@@ -36,9 +28,7 @@ val LocalHapticsEnabled: ProvidableCompositionLocal<Boolean> =
 val LocalNavSoundsEnabled: ProvidableCompositionLocal<Boolean> =
     compositionLocalOf { DefaultNavSoundsEnabled }
 
-const val DefaultBloomEnabled: Boolean = true
 const val DefaultNavLabelsEnabled: Boolean = true
-const val DefaultExpressiveShapesEnabled: Boolean = true
 const val DefaultReduceMotion: Boolean = false
 const val DefaultHapticsEnabled: Boolean = true
 const val DefaultNavSoundsEnabled: Boolean = false

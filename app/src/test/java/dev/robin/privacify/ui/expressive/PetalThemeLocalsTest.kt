@@ -30,18 +30,8 @@ class PetalThemeLocalsTest {
     }
 
     @Test
-    fun bloomDefaultsToTrue() {
-        assertEquals(true, readInComposition { LocalBloomEnabled.current })
-    }
-
-    @Test
     fun navLabelsDefaultsToTrue() {
         assertEquals(true, readInComposition { LocalNavLabelsEnabled.current })
-    }
-
-    @Test
-    fun expressiveShapesDefaultsToTrue() {
-        assertEquals(true, readInComposition { LocalExpressiveShapesEnabled.current })
     }
 
     @Test

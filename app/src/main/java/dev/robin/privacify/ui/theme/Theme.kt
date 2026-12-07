@@ -1,5 +1,6 @@
 package dev.robin.privacify.ui.theme
 
+import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -11,11 +12,14 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -23,34 +27,41 @@ import dev.robin.privacify.core.settings.UserPreferencesManager
 import dev.robin.privacify.core.theme.ThemeStateProvider
 import dev.robin.privacify.data.theme.ThemeRepository
 import dev.robin.privacify.ui.expressive.ColorStyle
-import dev.robin.privacify.ui.expressive.LocalBloomEnabled
-import dev.robin.privacify.ui.expressive.LocalExpressiveShapesEnabled
 import dev.robin.privacify.ui.expressive.LocalHapticsEnabled
 import dev.robin.privacify.ui.expressive.LocalNavLabelsEnabled
 import dev.robin.privacify.ui.expressive.LocalNavSoundsEnabled
 import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import dev.robin.privacify.ui.expressive.applyColorStyle
 import dev.robin.privacify.ui.expressive.useDynamicColor
+import kotlinx.coroutines.delay
 
+/**
+ * Neutral dark scheme. Every surface role comes from the graphite ramp so cards,
+ * sheets and the page background stay distinguishable without borrowing the
+ * accent hue.
+ */
 private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryDark,
-    onPrimary = OnPrimaryDark,
-    primaryContainer = PrimaryContainerDark,
-    onPrimaryContainer = OnPrimaryContainerDark,
-    secondary = SecondaryDark,
-    onSecondary = OnSecondaryDark,
-    secondaryContainer = SecondaryContainerDark,
-    onSecondaryContainer = OnSecondaryContainerDark,
-    tertiary = TertiaryDark,
-    onTertiary = OnTertiaryDark,
-    tertiaryContainer = TertiaryContainerDark,
-    onTertiaryContainer = OnTertiaryContainerDark,
+    primary = TidePrimaryDark,
+    onPrimary = TideOnPrimaryDark,
+    primaryContainer = TideContainerDark,
+    onPrimaryContainer = TideOnContainerDark,
+    secondary = Color(0xFFB9C6C3),
+    onSecondary = Color(0xFF15191A),
+    secondaryContainer = Color(0xFF283534),
+    onSecondaryContainer = Color(0xFFD7E4E1),
+    tertiary = Color(0xFFB9C0DA),
+    onTertiary = Color(0xFF1B2033),
+    tertiaryContainer = Color(0xFF303850),
+    onTertiaryContainer = Color(0xFFDCE1F9),
     error = ErrorDark,
     onError = OnErrorDark,
     errorContainer = ErrorContainerDark,
     onErrorContainer = OnErrorContainerDark,
+    background = SurfaceDark,
+    onBackground = OnSurfaceDark,
     surface = SurfaceDark,
     onSurface = OnSurfaceDark,
+    surfaceVariant = SurfaceContainerDark,
     onSurfaceVariant = OnSurfaceVariantDark,
     surfaceContainerLowest = SurfaceContainerLowestDark,
     surfaceContainerLow = SurfaceContainerLowDark,
@@ -63,28 +74,32 @@ private val DarkColorScheme = darkColorScheme(
     outlineVariant = OutlineVariantDark,
     inverseSurface = InverseSurfaceDark,
     inverseOnSurface = InverseOnSurfaceDark,
-    inversePrimary = InversePrimaryDark,
+    inversePrimary = Color(0xFF00695F),
 )
 
+/** Neutral light scheme mirroring [DarkColorScheme]. */
 private val LightColorScheme = lightColorScheme(
-    primary = PrimaryLight,
-    onPrimary = OnPrimaryLight,
-    primaryContainer = PrimaryContainerLight,
-    onPrimaryContainer = OnPrimaryContainerLight,
-    secondary = SecondaryLight,
-    onSecondary = OnSecondaryLight,
-    secondaryContainer = SecondaryContainerLight,
-    onSecondaryContainer = OnSecondaryContainerLight,
-    tertiary = TertiaryLight,
-    onTertiary = OnTertiaryLight,
-    tertiaryContainer = TertiaryContainerLight,
-    onTertiaryContainer = OnTertiaryContainerLight,
+    primary = TideSeed,
+    onPrimary = TideOnPrimaryLight,
+    primaryContainer = TideContainerLight,
+    onPrimaryContainer = TideOnContainerLight,
+    secondary = Color(0xFF4C5C59),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFD9E6E2),
+    onSecondaryContainer = Color(0xFF0E1F1C),
+    tertiary = Color(0xFF555C79),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFDDE2FA),
+    onTertiaryContainer = Color(0xFF141A2C),
     error = ErrorLight,
     onError = OnErrorLight,
     errorContainer = ErrorContainerLight,
     onErrorContainer = OnErrorContainerLight,
+    background = SurfaceLight,
+    onBackground = OnSurfaceLight,
     surface = SurfaceLight,
     onSurface = OnSurfaceLight,
+    surfaceVariant = SurfaceContainerLight,
     onSurfaceVariant = OnSurfaceVariantLight,
     surfaceContainerLowest = SurfaceContainerLowestLight,
     surfaceContainerLow = SurfaceContainerLowLight,
@@ -97,47 +112,140 @@ private val LightColorScheme = lightColorScheme(
     outlineVariant = OutlineVariantLight,
     inverseSurface = InverseSurfaceLight,
     inverseOnSurface = InverseOnSurfaceLight,
-    inversePrimary = InversePrimaryLight,
+    inversePrimary = TidePrimaryDark,
 )
 
+/**
+ * AMOLED keeps the page truly black while leaving the container steps slightly
+ * lifted, so grouped cards still read as surfaces instead of disappearing.
+ */
 private fun applyAmoled(scheme: ColorScheme): ColorScheme = scheme.copy(
     background = SurfaceDarkAmoled,
     surface = SurfaceDarkAmoled,
     surfaceDim = SurfaceDarkAmoled,
-    surfaceBright = SurfaceDarkAmoled,
     surfaceContainerLowest = SurfaceDarkAmoled,
-    surfaceContainerLow = SurfaceDarkAmoled,
-    surfaceContainer = SurfaceDarkAmoled,
-    surfaceContainerHigh = SurfaceDarkAmoled,
-    surfaceContainerHighest = SurfaceDarkAmoled,
+    surfaceContainerLow = Color(0xFF0B0B0E),
+    surfaceContainer = Color(0xFF121216),
+    surfaceContainerHigh = Color(0xFF19191E),
+    surfaceContainerHighest = Color(0xFF202026),
 )
 
 private fun applyAmoledIf(scheme: ColorScheme, darkTheme: Boolean, amoled: Boolean): ColorScheme =
     if (darkTheme && amoled) applyAmoled(scheme) else scheme
 
+/**
+ * Mixes a small amount of the accent into the neutral surfaces.
+ *
+ * The result stays graphite/off-white but picks up the faintest hint of the
+ * palette hue, which keeps the UI cohesive without turning every card into a
+ * tinted slab.
+ */
+private fun ColorScheme.withNeutralSurfaces(darkTheme: Boolean): ColorScheme {
+    val accent = primary
+    val surfaceAmount = if (darkTheme) 0.014f else 0.008f
+    val containerAmount = if (darkTheme) 0.026f else 0.016f
+
+    fun tint(base: Color, amount: Float) = lerp(base, accent, amount)
+
+    val dark = darkTheme
+    return copy(
+        background = tint(if (dark) SurfaceDark else SurfaceLight, surfaceAmount),
+        surface = tint(if (dark) SurfaceDark else SurfaceLight, surfaceAmount),
+        surfaceDim = tint(if (dark) SurfaceDimDark else SurfaceDimLight, surfaceAmount),
+        surfaceBright = tint(if (dark) SurfaceBrightDark else SurfaceBrightLight, surfaceAmount),
+        surfaceContainerLowest = tint(if (dark) SurfaceContainerLowestDark else SurfaceContainerLowestLight, surfaceAmount),
+        surfaceContainerLow = tint(if (dark) SurfaceContainerLowDark else SurfaceContainerLowLight, containerAmount),
+        surfaceContainer = tint(if (dark) SurfaceContainerDark else SurfaceContainerLight, containerAmount),
+        surfaceContainerHigh = tint(if (dark) SurfaceContainerHighDark else SurfaceContainerHighLight, containerAmount),
+        surfaceContainerHighest = tint(if (dark) SurfaceContainerHighestDark else SurfaceContainerHighestLight, containerAmount),
+        surfaceVariant = tint(if (dark) SurfaceContainerDark else SurfaceContainerLight, containerAmount),
+        onSurface = if (dark) OnSurfaceDark else OnSurfaceLight,
+        onBackground = if (dark) OnSurfaceDark else OnSurfaceLight,
+        onSurfaceVariant = if (dark) OnSurfaceVariantDark else OnSurfaceVariantLight,
+        outline = if (dark) OutlineDark else OutlineLight,
+        outlineVariant = if (dark) OutlineVariantDark else OutlineVariantLight,
+    )
+}
+
+/** Builds a palette scheme from a seed and its hand-tuned container pair. */
+private fun accentScheme(
+    darkTheme: Boolean,
+    primary: Color,
+    onPrimary: Color,
+    primaryContainer: Color,
+    onPrimaryContainer: Color,
+): ColorScheme {
+    val base = if (darkTheme) DarkColorScheme else LightColorScheme
+    val secondary = lerp(primary, if (darkTheme) OnSurfaceDark else OnSurfaceLight, 0.42f)
+    val secondaryContainer = lerp(base.surfaceContainerHigh, primary, if (darkTheme) 0.16f else 0.12f)
+    val tertiary = lerp(primary, if (darkTheme) Color(0xFFB9C0DA) else Color(0xFF555C79), 0.55f)
+
+    return base.copy(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = onPrimaryContainer,
+        secondary = secondary,
+        onSecondary = if (darkTheme) Color(0xFF15191A) else Color(0xFFFFFFFF),
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = if (darkTheme) OnSurfaceDark else OnSurfaceLight,
+        tertiary = tertiary,
+        onTertiary = if (darkTheme) Color(0xFF1B2033) else Color(0xFFFFFFFF),
+        tertiaryContainer = lerp(base.surfaceContainerHigh, tertiary, if (darkTheme) 0.18f else 0.14f),
+        onTertiaryContainer = if (darkTheme) OnSurfaceDark else OnSurfaceLight,
+        inversePrimary = primary,
+    )
+}
+
 private fun tideBase(darkTheme: Boolean): ColorScheme =
-    if (darkTheme) DarkColorScheme else LightColorScheme
+    accentScheme(
+        darkTheme = darkTheme,
+        primary = if (darkTheme) TidePrimaryDark else TideSeed,
+        onPrimary = if (darkTheme) TideOnPrimaryDark else TideOnPrimaryLight,
+        primaryContainer = if (darkTheme) TideContainerDark else TideContainerLight,
+        onPrimaryContainer = if (darkTheme) TideOnContainerDark else TideOnContainerLight,
+    )
 
 private fun emberBase(darkTheme: Boolean): ColorScheme =
-    tideBase(darkTheme).copy(primary = EmberSeed, primaryContainer = EmberSeed.copy(alpha = 0.24f))
+    accentScheme(
+        darkTheme = darkTheme,
+        primary = if (darkTheme) Color(0xFFFFB4A2) else EmberSeed,
+        onPrimary = if (darkTheme) Color(0xFF5A1808) else Color(0xFFFFFFFF),
+        primaryContainer = if (darkTheme) Color(0xFF6E2A17) else Color(0xFFFFDBD1),
+        onPrimaryContainer = if (darkTheme) Color(0xFFFFDBD1) else Color(0xFF3B0A00),
+    )
 
 private fun forestBase(darkTheme: Boolean): ColorScheme =
-    tideBase(darkTheme).copy(primary = ForestSeed, primaryContainer = ForestSeed.copy(alpha = 0.24f))
+    accentScheme(
+        darkTheme = darkTheme,
+        primary = if (darkTheme) Color(0xFF9AD7B2) else ForestSeed,
+        onPrimary = if (darkTheme) Color(0xFF00391F) else Color(0xFFFFFFFF),
+        primaryContainer = if (darkTheme) Color(0xFF11503A) else Color(0xFFC3F1D6),
+        onPrimaryContainer = if (darkTheme) Color(0xFFC3F1D6) else Color(0xFF00210F),
+    )
 
 private fun zenBase(darkTheme: Boolean): ColorScheme =
-    tideBase(darkTheme).copy(primary = ZenSeed, primaryContainer = ZenSeed.copy(alpha = 0.24f))
+    accentScheme(
+        darkTheme = darkTheme,
+        primary = if (darkTheme) Color(0xFFBCC7E4) else ZenSeed,
+        onPrimary = if (darkTheme) Color(0xFF242E44) else Color(0xFFFFFFFF),
+        primaryContainer = if (darkTheme) Color(0xFF3B465F) else Color(0xFFDCE2F5),
+        onPrimaryContainer = if (darkTheme) Color(0xFFDCE2F5) else Color(0xFF131B2C),
+    )
+
+private fun ColorScheme.neutralized(darkTheme: Boolean): ColorScheme = withNeutralSurfaces(darkTheme)
 
 fun tideScheme(darkTheme: Boolean, amoled: Boolean): ColorScheme =
-    applyAmoledIf(tideBase(darkTheme), darkTheme, amoled)
+    applyAmoledIf(tideBase(darkTheme).neutralized(darkTheme), darkTheme, amoled)
 
 fun emberScheme(darkTheme: Boolean, amoled: Boolean): ColorScheme =
-    applyAmoledIf(emberBase(darkTheme), darkTheme, amoled)
+    applyAmoledIf(emberBase(darkTheme).neutralized(darkTheme), darkTheme, amoled)
 
 fun forestScheme(darkTheme: Boolean, amoled: Boolean): ColorScheme =
-    applyAmoledIf(forestBase(darkTheme), darkTheme, amoled)
+    applyAmoledIf(forestBase(darkTheme).neutralized(darkTheme), darkTheme, amoled)
 
 fun zenScheme(darkTheme: Boolean, amoled: Boolean): ColorScheme =
-    applyAmoledIf(zenBase(darkTheme), darkTheme, amoled)
+    applyAmoledIf(zenBase(darkTheme).neutralized(darkTheme), darkTheme, amoled)
 
 /** Static palette scheme without [applyAmoled]; base for [resolveColorScheme]. */
 private fun rawPaletteScheme(palette: String, darkTheme: Boolean): ColorScheme = when (palette) {
@@ -182,8 +290,9 @@ fun colorStyleOrDefault(value: String): ColorStyle {
  * A dynamic (Monet) scheme is used only when [useDynamic] is true *and* a
  * [dynamicScheme] was produced (callers only build one when
  * [useDynamicColor] allows it); otherwise the static palette scheme for
- * [palette] is chosen. [applyColorStyle] is applied next, then AMOLED surface
- * handling in dark theme, preserving role separation.
+ * [palette] is chosen. Surface roles are then flattened onto the neutral ramp,
+ * [applyColorStyle] runs on the containers, and AMOLED handling is applied last
+ * so it wins over every surface role.
  */
 fun resolveColorScheme(
     palette: String,
@@ -194,11 +303,12 @@ fun resolveColorScheme(
     dynamicScheme: ColorScheme? = null,
 ): ColorScheme {
     val base = if (useDynamic && dynamicScheme != null) dynamicScheme else rawPaletteScheme(palette, darkTheme)
-    val styled = base.applyColorStyle(colorStyle, darkTheme)
+    val neutral = base.neutralized(darkTheme)
+    val styled = neutral.applyColorStyle(colorStyle, darkTheme)
     return applyAmoledIf(styled, darkTheme, amoled)
 }
 
-val LocalMotionScheme = staticCompositionLocalOf { MotionScheme.expressive() }
+val LocalMotionScheme = staticCompositionLocalOf { MotionScheme.standard() }
 
 /**
  * Runtime theme root that reads the persisted appearance state itself.
@@ -219,11 +329,9 @@ fun PrivacifyThemeFromPreferences(content: @Composable () -> Unit) {
     val colorStyle by themeRepository.colorStyle.collectAsState(initial = ThemeRepository.DEFAULT_COLOR_STYLE)
     val monet by themeRepository.monet.collectAsState(initial = ThemeRepository.DEFAULT_MONET)
 
-    val bloom by userPreferences.bloomEnabled.collectAsState()
-    val navLabels by userPreferences.navLabelsEnabled.collectAsState()
-    val expressiveShapes by userPreferences.expressiveShapesEnabled.collectAsState()
     val reduceMotion by userPreferences.reduceMotion.collectAsState()
     val haptics by userPreferences.hapticsEnabled.collectAsState()
+    val navLabels by userPreferences.navLabelsEnabled.collectAsState()
     val navSounds by userPreferences.navSoundsEnabled.collectAsState()
 
     PrivacifyTheme(
@@ -233,9 +341,7 @@ fun PrivacifyThemeFromPreferences(content: @Composable () -> Unit) {
         font = font,
         monet = monet,
         colorStyle = colorStyle,
-        bloom = bloom,
         navLabels = navLabels,
-        expressiveShapes = expressiveShapes,
         reduceMotion = reduceMotion,
         haptics = haptics,
         navSounds = navSounds,
@@ -246,11 +352,6 @@ fun PrivacifyThemeFromPreferences(content: @Composable () -> Unit) {
 /**
  * Compatibility overload for one-off activities that do not collect the appearance state
  * (for example the pro update sheet) and for previews/testing.
- *
- * It delegates to the full runtime root so this overload shares one implementation with the rest of
- * the app: [monet] maps
- * onto the same `useDynamicColor` API gate, and the static palette/color-style/AMOLED pipeline is
- * reused instead of a second ad-hoc scheme.
  */
 @Composable
 fun PrivacifyTheme(
@@ -277,11 +378,7 @@ fun PrivacifyTheme(
     font: String,
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (mode) {
-        "Light" -> false
-        "Dark" -> true
-        else -> isSystemInDarkTheme()
-    }
+    val darkTheme = resolveDarkTheme(mode, isSystemInDarkTheme())
     val colorScheme: ColorScheme = when (palette) {
         "Ember" -> emberScheme(darkTheme, amoled)
         "Forest" -> forestScheme(darkTheme, amoled)
@@ -289,14 +386,8 @@ fun PrivacifyTheme(
         else -> tideScheme(darkTheme, amoled)
     }
     val typography = typographyFor(font)
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-        }
-    }
-    CompositionLocalProvider(LocalMotionScheme provides MotionScheme.expressive()) {
+    ApplySystemBarAppearance(darkTheme)
+    CompositionLocalProvider(LocalMotionScheme provides MotionScheme.standard()) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,
@@ -307,16 +398,14 @@ fun PrivacifyTheme(
 }
 
 /**
- * Expressive runtime theme root.
+ * Runtime theme root.
  *
  * Resolves [mode], [palette], [amoled], [font], [monet] and [colorStyle]
  * against the system dark setting, picks a dynamic (Monet) scheme only when
- * [useDynamicColor] allows it, applies [applyColorStyle] + AMOLED, uses
- * [typographyFor], and provides the six appearance toggles
- * ([LocalBloomEnabled], [LocalNavLabelsEnabled], [LocalExpressiveShapesEnabled],
- * [LocalReduceMotion], [LocalHapticsEnabled], [LocalNavSoundsEnabled]) plus
- * [LocalMotionScheme]. The splash/edge-to-edge handling of the caller is
- * untouched.
+ * [useDynamicColor] allows it, then flattens surface roles onto the neutral
+ * ramp, applies [applyColorStyle] and AMOLED. Also provides the appearance
+ * toggles ([LocalNavLabelsEnabled], [LocalReduceMotion], [LocalHapticsEnabled],
+ * [LocalNavSoundsEnabled]) plus [LocalMotionScheme].
  */
 @Composable
 fun PrivacifyTheme(
@@ -326,7 +415,7 @@ fun PrivacifyTheme(
     font: String,
     monet: Boolean,
     colorStyle: String,
-    bloom: Boolean = true,
+    bloom: Boolean = false,
     navLabels: Boolean = true,
     expressiveShapes: Boolean = true,
     reduceMotion: Boolean = false,
@@ -351,19 +440,12 @@ fun PrivacifyTheme(
         dynamicScheme = dynamicScheme,
     )
     val typography = typographyFor(font)
-    val motionScheme = MotionScheme.expressive()
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-        }
-    }
+    val motionScheme = MotionScheme.standard()
+    ApplySystemBarAppearance(darkTheme)
+
     CompositionLocalProvider(
         LocalMotionScheme provides motionScheme,
-        LocalBloomEnabled provides bloom,
         LocalNavLabelsEnabled provides navLabels,
-        LocalExpressiveShapesEnabled provides expressiveShapes,
         LocalReduceMotion provides reduceMotion,
         LocalHapticsEnabled provides haptics,
         LocalNavSoundsEnabled provides navSounds,
@@ -375,5 +457,37 @@ fun PrivacifyTheme(
             motionScheme = motionScheme,
             content = content
         )
+    }
+}
+
+/** Keeps status-bar icons readable against the resolved background. */
+@Composable
+private fun ApplySystemBarAppearance(darkTheme: Boolean) {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    val controller = (view.context as? android.app.Activity)
+        ?.window
+        ?.let { window -> WindowCompat.getInsetsController(window, view) }
+
+    SideEffect {
+        controller?.isAppearanceLightStatusBars = !darkTheme
+        controller?.isAppearanceLightNavigationBars = !darkTheme
+    }
+
+    // The window launches with the icon tint that matches the system night mode
+    // (see `system_bar_icons_dark`). HyperOS only recolours the bars when that
+    // value actually changes, so a theme forced against the system setting needs
+    // one short toggle once the window is up.
+    val systemIsDark = (view.context.resources.configuration.uiMode and
+        Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    LaunchedEffect(darkTheme, controller, systemIsDark) {
+        controller ?: return@LaunchedEffect
+        if (darkTheme == systemIsDark) return@LaunchedEffect
+        delay(600)
+        controller.isAppearanceLightStatusBars = darkTheme
+        controller.isAppearanceLightNavigationBars = darkTheme
+        delay(40)
+        controller.isAppearanceLightStatusBars = !darkTheme
+        controller.isAppearanceLightNavigationBars = !darkTheme
     }
 }

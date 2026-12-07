@@ -65,5 +65,6 @@ sealed class BottomNavDestination(
                 AnalyticsDestination,
                 SettingsDestination
             )
+        }
     }
 }

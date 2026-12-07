@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- True when the window launches on a light backdrop, so the system draws
+	     dark status/navigation-bar icons. Mirrors the system night mode; a theme
+	     forced against it is corrected at runtime by the Compose theme. -->
+	<bool name="system_bar_icons_dark">true</bool>
+</resources>

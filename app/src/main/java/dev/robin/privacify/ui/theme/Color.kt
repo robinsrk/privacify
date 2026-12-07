@@ -2,87 +2,98 @@ package dev.robin.privacify.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val PrimaryLight = Color(0xFF6750A4)
-val OnPrimaryLight = Color(0xFFFFFFFF)
-val PrimaryContainerLight = Color(0xFFEADDFF)
-val OnPrimaryContainerLight = Color(0xFF21005D)
+/*
+ * Colour system.
+ *
+ * Surfaces are deliberately near-neutral: cards sit on graphite or off-white and
+ * the accent (Monet or one of the palette seeds) is reserved for controls, icon
+ * tiles and status. Only a very small amount of the accent is mixed into surface
+ * tones so the UI stays calm and readable at a glance.
+ */
 
-val SecondaryLight = Color(0xFF625B71)
-val OnSecondaryLight = Color(0xFFFFFFFF)
-val SecondaryContainerLight = Color(0xFFE8DEF8)
-val OnSecondaryContainerLight = Color(0xFF1D192B)
+// --- neutral surface ramp (dark) -------------------------------------------
 
-val TertiaryLight = Color(0xFF7D5260)
-val OnTertiaryLight = Color(0xFFFFFFFF)
-val TertiaryContainerLight = Color(0xFFFFD8E4)
-val OnTertiaryContainerLight = Color(0xFF31111D)
+val SurfaceDark = Color(0xFF0F0F13)
+val SurfaceContainerLowestDark = Color(0xFF0A0A0D)
+val SurfaceContainerLowDark = Color(0xFF15151A)
+val SurfaceContainerDark = Color(0xFF1A1A20)
+val SurfaceContainerHighDark = Color(0xFF22222A)
+val SurfaceContainerHighestDark = Color(0xFF2A2A33)
+val SurfaceDimDark = Color(0xFF0F0F13)
+val SurfaceBrightDark = Color(0xFF33333D)
 
-val ErrorLight = Color(0xFFB3261E)
-val OnErrorLight = Color(0xFFFFFFFF)
-val ErrorContainerLight = Color(0xFFF9DEDC)
-val OnErrorContainerLight = Color(0xFF410E0B)
+val OnSurfaceDark = Color(0xFFECECF2)
+val OnSurfaceVariantDark = Color(0xFFA3A3B0)
+val OutlineDark = Color(0xFF6C6C7A)
+val OutlineVariantDark = Color(0xFF2E2E38)
+val InverseSurfaceDark = Color(0xFFECECF2)
+val InverseOnSurfaceDark = Color(0xFF1A1A20)
 
-val SurfaceLight = Color(0xFFFEF7FF)
-val OnSurfaceLight = Color(0xFF1D1B20)
-val OnSurfaceVariantLight = Color(0xFF49454F)
+// --- neutral surface ramp (light) ------------------------------------------
 
+val SurfaceLight = Color(0xFFFAFAFC)
 val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
-val SurfaceContainerLowLight = Color(0xFFF7F2FA)
-val SurfaceContainerLight = Color(0xFFF3EDF7)
-val SurfaceContainerHighLight = Color(0xFFECE6F0)
-val SurfaceContainerHighestLight = Color(0xFFE6E0E9)
-val SurfaceDimLight = Color(0xFFDED8E1)
-val SurfaceBrightLight = Color(0xFFFEF7FF)
+val SurfaceContainerLowLight = Color(0xFFF6F6F9)
+val SurfaceContainerLight = Color(0xFFF1F1F5)
+val SurfaceContainerHighLight = Color(0xFFE9E9EF)
+val SurfaceContainerHighestLight = Color(0xFFE1E1E9)
+val SurfaceDimLight = Color(0xFFDDDDE4)
+val SurfaceBrightLight = Color(0xFFFFFFFF)
 
-val OutlineLight = Color(0xFF79747E)
-val OutlineVariantLight = Color(0xFFCAC4D0)
+val OnSurfaceLight = Color(0xFF17171C)
+val OnSurfaceVariantLight = Color(0xFF5C5C6A)
+val OutlineLight = Color(0xFF8A8A98)
+val OutlineVariantLight = Color(0xFFDCDCE4)
+val InverseSurfaceLight = Color(0xFF26262F)
+val InverseOnSurfaceLight = Color(0xFFF4F4F8)
 
-val InverseSurfaceLight = Color(0xFF322F35)
-val InverseOnSurfaceLight = Color(0xFFF5EFF7)
-val InversePrimaryLight = Color(0xFFD0BCFF)
+// --- palette accents --------------------------------------------------------
 
-val PrimaryDark = Color(0xFFD0BCFF)
-val OnPrimaryDark = Color(0xFF381E72)
-val PrimaryContainerDark = Color(0xFF4F378B)
-val OnPrimaryContainerDark = Color(0xFFEADDFF)
+/** Default (Tide) accent: deep teal. */
+val TideSeed = Color(0xFF0E8C7E)
+val TideOnPrimaryLight = Color(0xFFFFFFFF)
+val TideContainerLight = Color(0xFFC6F2EA)
+val TideOnContainerLight = Color(0xFF00332D)
+val TidePrimaryDark = Color(0xFF4FD8C6)
+val TideOnPrimaryDark = Color(0xFF00332D)
+val TideContainerDark = Color(0xFF0A4A43)
+val TideOnContainerDark = Color(0xFFC6F2EA)
 
-val SecondaryDark = Color(0xFFCCC2DC)
-val OnSecondaryDark = Color(0xFF332D41)
-val SecondaryContainerDark = Color(0xFF4A4458)
-val OnSecondaryContainerDark = Color(0xFFE8DEF8)
+/** Ember: warm terracotta. */
+val EmberSeed = Color(0xFFD2603F)
 
-val TertiaryDark = Color(0xFFEFB8C8)
-val OnTertiaryDark = Color(0xFF492532)
-val TertiaryContainerDark = Color(0xFF633B48)
-val OnTertiaryContainerDark = Color(0xFFFFD8E4)
+/** Forest: deep green. */
+val ForestSeed = Color(0xFF2F7D4F)
 
-val ErrorDark = Color(0xFFF2B8B5)
-val OnErrorDark = Color(0xFF601410)
-val ErrorContainerDark = Color(0xFF8C1D18)
-val OnErrorContainerDark = Color(0xFFF9DEDC)
+/** Zen: dusty blue-grey. */
+val ZenSeed = Color(0xFF55617A)
 
-val SurfaceDark = Color(0xFF1C1B1F)
-val OnSurfaceDark = Color(0xFFE6E0E9)
-val OnSurfaceVariantDark = Color(0xFFCAC4D0)
+// --- status / sensor accents -----------------------------------------------
 
-val SurfaceContainerLowestDark = Color(0xFF141218)
-val SurfaceContainerLowDark = Color(0xFF211F26)
-val SurfaceContainerDark = Color(0xFF262A31)
-val SurfaceContainerHighDark = Color(0xFF2B3038)
-val SurfaceContainerHighestDark = Color(0xFF363A41)
-val SurfaceDimDark = Color(0xFF1C1B1F)
-val SurfaceBrightDark = Color(0xFF42474E)
+val SuccessLight = Color(0xFF1B7F4B)
+val SuccessDark = Color(0xFF5FD08F)
+val WarningLight = Color(0xFFA96900)
+val WarningDark = Color(0xFFFFC15E)
+val DangerLight = Color(0xFFC42B3F)
+val DangerDark = Color(0xFFFF9AA6)
+val InfoLight = Color(0xFF2F6FEB)
+val InfoDark = Color(0xFF8AB4FF)
 
-val OutlineDark = Color(0xFF938F99)
-val OutlineVariantDark = Color(0xFF49454F)
+/** Category colours for sensor tiles; fixed so each sensor keeps its identity. */
+val MicColor = Color(0xFF8B7CFF)
+val CameraColor = Color(0xFFF0A03C)
+val LocationColor = Color(0xFF3BA7F0)
 
-val InverseSurfaceDark = Color(0xFFE6E0E9)
-val InverseOnSurfaceDark = Color(0xFF322F35)
-val InversePrimaryDark = Color(0xFF6750A4)
+// --- error role -------------------------------------------------------------
 
-val TideSeed = Color(0xFF00A88E)
-val EmberSeed = Color(0xFFE76F51)
-val ForestSeed = Color(0xFF2A9D8F)
-val ZenSeed = Color(0xFF7A7C99)
+val ErrorLight = DangerLight
+val OnErrorLight = Color(0xFFFFFFFF)
+val ErrorContainerLight = Color(0xFFFFDAD9)
+val OnErrorContainerLight = Color(0xFF410004)
+
+val ErrorDark = DangerDark
+val OnErrorDark = Color(0xFF4A0912)
+val ErrorContainerDark = Color(0xFF5E101C)
+val OnErrorContainerDark = Color(0xFFFFDAD9)
 
 val SurfaceDarkAmoled = Color(0xFF000000)

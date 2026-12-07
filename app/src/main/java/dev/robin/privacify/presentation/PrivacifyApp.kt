@@ -40,6 +40,7 @@ import dev.robin.privacify.presentation.settings.HostsEditorScreen
 import dev.robin.privacify.presentation.settings.SettingsScreen
 import dev.robin.privacify.ui.expressive.AppsQueryParameter
 import dev.robin.privacify.ui.expressive.AppsQueryRoutePattern
+import dev.robin.privacify.ui.expressive.LocalNavLabelsEnabled
 import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import dev.robin.privacify.ui.expressive.appsRoute
 import dev.robin.privacify.ui.expressive.PetalFloatingNavBar
@@ -56,6 +57,7 @@ fun PrivacifyApp() {
     val navController = rememberNavController()
     val context = LocalContext.current
     val reduceMotion = LocalReduceMotion.current
+    val navLabels = LocalNavLabelsEnabled.current
 
     LaunchedEffect(Unit) {
         val repo = DatastoreOnboardingRepository(context.applicationContext)
@@ -101,7 +103,7 @@ fun PrivacifyApp() {
                         PetalFloatingNavBar(
                             currentRoute = currentRoute,
                             detailTitle = detailTitle,
-                            showLabels = true,
+                            showLabels = navLabels,
                             onNavigate = { route -> navigateTab(route) },
                             onBack = { navController.popBackStack() },
                         )
@@ -141,6 +143,8 @@ fun PrivacifyApp() {
                             onNavigateToHighRisk = { navController.navigate("app_list/risk/high") },
                             onNavigateToMediumRisk = { navController.navigate("app_list/risk/medium") },
                             onNavigateToPermissions = { navigateTab(BottomNavDestination.AnalyticsDestination.route) },
+                            onNavigateToSensorHistory = { navController.navigate("sensor_history") },
+                            onNavigateToLockdown = { navController.navigate("lockdown") },
                             onNavigateToAppsSearch = { query -> navController.navigate(appsRoute(query)) },
                         )
                     }
