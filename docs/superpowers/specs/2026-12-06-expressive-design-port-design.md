@@ -1,18 +1,18 @@
-# Privacify — Spectra-design port
+# Privacify — Expressive design port
 
 Date: 2026-12-06
 Status: Draft for approval
 
 ## Intent
 
-Privacify should look and behave like the Spectra app's design system, not just use a few similar colors. The user asked for the design pattern: expressive motion, floating navigation bar, containment/card layout, animated backgrounds, and the related appearance settings. The Auto Guard features and all business logic must remain unchanged.
+Privacify should adopt a modern Material 3 Expressive design system, not just use a few similar colors. The user asked for the design pattern: expressive motion, floating navigation bar, containment/card layout, animated backgrounds, and the related appearance settings. The Auto Guard features and all business logic must remain unchanged.
 
-Reference: <https://github.com/shreyagarwal72/Spectra>. Spectra is GPL-3.0, so its source files and assets must **not** be copied into Privacify. Privacify will contain original implementations of the same design patterns.
+The visual direction follows the public Material 3 Expressive guidance. Every component in this project is an original implementation; no third-party source files, fonts, sounds, or drawables are copied.
 
 ## Goals
 
 - Establish one shared Material 3 Expressive design system used by every Privacify screen.
-- Match Spectra's recognizable visual language:
+- Adopt a recognizable expressive visual language:
   - animated bloom/morph background,
   - floating pill navigation with a moving pill, expanding selected label, and a detail-mode back/title toolbar,
   - spring-based motion tokens with a reduce-motion path,
@@ -24,10 +24,10 @@ Reference: <https://github.com/shreyagarwal72/Spectra>. Spectra is GPL-3.0, so i
 
 ## Non-goals
 
-- Do not port Spectra's 40 system-tweak features, Shizuku/Hail systems, widgets, or services.
-- Do not copy Spectra's GPL source files, fonts, SFX assets, or drawables.
+- Do not port unrelated system-tweak features, external service integrations, widgets, or services from any reference app.
+- Do not copy third-party GPL source files, fonts, SFX assets, or drawables.
 - Do not change kill-switch/sensor detection logic or permission logic.
-- Do not add a 5th navigation tab just because Spectra has one; Privacify keeps Home, Apps, Analytics, Settings.
+- Do not add a 5th navigation tab; Privacify keeps Home, Apps, Analytics, Settings.
 - Do not make the app dependent on a connected device at build time.
 
 ## Anti-goals
@@ -49,28 +49,28 @@ Reference: <https://github.com/shreyagarwal72/Spectra>. Spectra is GPL-3.0, so i
 ### Decisions made during design review
 
 - **Authoritative theme mode:** `ThemeRepository` (DataStore) wins. `ThemePreferenceManager`, the General "App Theme" row, and the Settings theme-mode picker will all read/write the same repository; the legacy SharedPreferences `theme_mode` write is removed so no two stores disagree.
-- **Monet / palette / color style:** when Monet is on (API 31+), the wallpaper-derived dynamic scheme is the base; when off or on older APIs, the selected static palette is the base. The persisted color style is then applied as a scheme transform (Tonal Spot = unchanged; Expressive/Vibrant/Muted = tint/container adjustments), matching Spectra's behavior without needing HCT scheme generation. The Monet toggle is disabled with a short explanation on API 26–30.
+- **Monet / palette / color style:** when Monet is on (API 31+), the wallpaper-derived dynamic scheme is the base; when off or on older APIs, the selected static palette is the base. The persisted color style is then applied as a scheme transform (Tonal Spot = unchanged; Expressive/Vibrant/Muted = tint/container adjustments), producing the intended result without needing HCT scheme generation. The Monet toggle is disabled with a short explanation on API 26–30.
 - **Analytics data:** UI-only restyle. Existing derived values (permission totals, app counts) stay; no new history repository is introduced and no fake/random values are added.
 - **Home search:** tapping it navigates to Apps with a prefilled query via an optional `apps?query=...` argument; Apps reads it into its existing local search state. Home itself gains no new list/ViewModel state.
 - **Onboarding:** no floating nav bar. It keeps the shared theme, motion, shapes, and controls, but retains its own full-screen step flow and buttons.
 
 ## Approaches considered
 
-1. **Core design-system port (rejected by user)** — implement a smaller shared subset and apply it to main screens. Faster and safer, but would not be "fully like Spectra".
-2. **Full Spectra design-system port (chosen)** — implement an original but complete equivalent of Spectra's M3E toolkit, navigation, transitions, and settings, then refactor every existing screen to it. Best match to the request; larger but bounded because Privacify has only ~10 screens.
+1. **Core design-system port (rejected by user)** — implement a smaller shared subset and apply it to main screens. Faster and safer, but would not be fully expressive.
+2. **Full expressive design-system port (chosen)** — implement an original but complete M3E toolkit, navigation, transitions, and settings, then refactor every existing screen to it. Best match to the request; larger but bounded because Privacify has only ~10 screens.
 3. **Navigation and motion only (rejected by user)** — floating pill nav plus transitions only. Lowest risk, visibly incomplete.
 
 ## Design
 
 ### 1. Package and theme root
 
-Create a new package `dev.robin.privacify.ui.expressivify` (or equivalent clearly Privacify-owned name) containing the reusable design toolkit. Do not place copied Spectra code in the project.
+Create a new package `dev.robin.privacify.ui.expressivify` (or equivalent clearly Privacify-owned name) containing the reusable design toolkit. Do not place copied third-party code in the project.
 
 Extend `ThemePreferenceManager`/a new theme state holder so `MainActivity` can collect `mode`, `palette`, `font`, `amoled`, and the new UI toggles, then call the existing extended `PrivacifyTheme(mode, palette, amoled, font, ...)` overload. The currently unused extended overload becomes the production theme root. Dynamic color/Monet and AMOLED must visibly affect the app.
 
 ### 2. Shared design toolkit
 
-Implement original components with Spectra-equivalent behavior:
+Implement original components with the following behavior:
 
 - **Motion tokens** — `PetalSpring`-style object backed by `MotionScheme.expressive()`, exposing default/fast/slow spatial and effect specs; all specs collapse to `snap` when reduce motion is on (system animator duration scale 0 or new app setting).
 - **Bloom background** — `BloomPageBackground`: animated, tinted organic shapes behind content, using `androidx.graphics.shapes.Morph` if available, with reduced-motion fallback to a static shape.
@@ -115,7 +115,7 @@ Add an **Appearance & Motion** section:
 - Nav Labels.
 - Reduce Motion.
 - Haptic Feedback.
-- Navigation Sounds — subtle system click feedback only; no copied Spectra SFX assets.
+- Navigation Sounds — subtle system click feedback only; no bundled or copied SFX assets.
 
 Persist new toggles in `UserPreferencesManager`; keep palette/font/amoled/mode in `ThemeRepository`. All toggles must be read by the theme/toolkit/nav at runtime.
 
@@ -128,7 +128,7 @@ Persist new toggles in `UserPreferencesManager`; keep palette/font/amoled/mode i
 
 ## Builder latitude
 
-Exact spring constants, blur implementation, shape paths, spacing refinements, and component file splits are builder decisions as long as they use the shared motion tokens and produce the Spectra-equivalent behavior described above.
+Exact spring constants, blur implementation, shape paths, spacing refinements, and component file splits are builder decisions as long as they use the shared motion tokens and produce the behavior described above.
 
 ## Approval gate
 

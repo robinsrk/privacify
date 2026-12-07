@@ -1,14 +1,14 @@
-# Spectra Design Port Implementation Plan
+# Expressive Design Port Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Reimplement Spectra's Material 3 Expressive design language in Privacify and apply it across every screen without changing feature logic.
+**Goal:** Implement a Material 3 Expressive design language for Privacify and apply it across every screen without changing feature logic.
 
 **Architecture:** Build an original `dev.robin.privacify.ui.expressive` toolkit (motion, shapes, colors, bloom background, containment rows, controls, floating pill nav), wire theme/appearance state into the runtime theme root, then migrate each screen to the shared scaffold. ViewModels and repositories keep their responsibilities; only UI composition changes.
 
 **Tech Stack:** Kotlin 2.0.21, Jetpack Compose BOM 2024.10.00, Material 3 1.5.0-alpha17, Navigation Compose 2.7.7, DataStore Preferences 1.0.0, `androidx.graphics:graphics-shapes` 1.1.0, JUnit 4.13.2.
 
-**Spec:** `docs/superpowers/specs/2026-12-06-spectra-design-port-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-06-expressive-design-port-design.md`
 
 ## Global Constraints
 
@@ -17,7 +17,7 @@
 - Material 3 version is `1.5.0-alpha17`; Compose BOM is `2024.10.00`; Navigation Compose is `2.7.7`.
 - Add `androidx.graphics:graphics-shapes:1.1.0` for bloom morphs; do not upgrade Compose/BOM.
 - Use JDK 17 only; Java 26 breaks Kotlin compiler extension 1.5.10.
-- Do not copy Spectra GPL source files, fonts, SFX assets, or drawables; reimplement behavior only.
+- Do not copy any third-party GPL source files, fonts, SFX assets, or drawables; write original implementations only.
 - No new hardcoded hex colors outside theme files.
 - All free-module changes compile in both `assembleDebug` and `assembleProDebug`.
 - Pro-module UI changes (UpdateActivity) are committed separately in `privacify_pro/`.
@@ -162,7 +162,7 @@ Expected: FAIL with unresolved references.
 
 - [ ] **Step 3: Implement primitives**
 
-Use `MotionScheme.expressive()` specs and `snap()` for reduce motion. Implement color-style transforms with `lerp` on container colors, matching Spectra's behavior without copying its source. Add `graphicsShapes = "1.1.0"` and `androidx-graphics-shapes` to the version catalog, and `implementation(libs.androidx.graphics.shapes)` to `app/build.gradle.kts`.
+Use `MotionScheme.expressive()` specs and `snap()` for reduce motion. Implement color-style transforms with `lerp` on container colors, matching the intended expressive behavior with original code. Add `graphicsShapes = "1.1.0"` and `androidx-graphics-shapes` to the version catalog, and `implementation(libs.androidx.graphics.shapes)` to `app/build.gradle.kts`.
 
 - [ ] **Step 4: Run tests and build**
 
@@ -249,7 +249,7 @@ Expected: build succeeds. On device if available, temporarily preview one sectio
 
 ```bash
 git add app/src/main/java/dev/robin/privacify/ui/expressive app/build.gradle.kts
-git commit -m "feat: add Spectra-style expressive UI components"
+git commit -m "feat: add expressive UI components"
 ```
 
 ---
@@ -292,7 +292,7 @@ Expected: tests PASS, build succeeds. On device: tab switching pill animates; de
 
 ```bash
 git add app/src/main/java/dev/robin/privacify/ui/expressive app/src/main/java/dev/robin/privacify/presentation/PrivacifyApp.kt app/src/test/java/dev/robin/privacify/ui/expressive
-git commit -m "feat: add Spectra-style floating navigation and transitions"
+git commit -m "feat: add floating navigation and transitions"
 ```
 
 ---

@@ -91,7 +91,7 @@ private val TabContentSpacing: Dp = 6.dp
 private const val ContainerSharedKey = "petal_floating_nav_container"
 
 /**
- * Spectra-style floating pill navigation bar.
+ * Floating pill navigation bar.
  *
  * Two modes, animated with shared bounds ([ExperimentalSharedTransitionApi]):
  *
