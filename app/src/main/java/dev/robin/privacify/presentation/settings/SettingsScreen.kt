@@ -234,10 +234,10 @@ private fun PaletteCell(name: String, color: Color, selected: Boolean, locked: B
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColorStylePicker(selected: String, onSelect: (String) -> Unit) {
-    val styles = listOf("Tonal Spot", "Vibrant", "Expressive", "Neutral", "Monochrome")
+    val styles = listOf("Tonal Spot", "Expressive", "Vibrant", "Muted")
     FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         styles.forEach { style ->
-            PetalChip(label = style, selected = selected == style, onClick = { onSelect(style) })
+            PetalChip(label = style, selected = selected.equals(style, ignoreCase = true), onClick = { onSelect(style) })
         }
     }
 }
