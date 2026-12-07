@@ -3,6 +3,11 @@ package dev.robin.privacify.presentation.settings
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -80,17 +86,20 @@ import dev.robin.privacify.core.theme.ThemeStateProvider
 import dev.robin.privacify.data.theme.ThemeRepository
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
 import dev.robin.privacify.ui.components.PrivacifyProDialog
-import dev.robin.privacify.ui.expressive.PetalPage
 import dev.robin.privacify.ui.expressive.PetalActionRow
 import dev.robin.privacify.ui.expressive.PetalCard
 import dev.robin.privacify.ui.expressive.PetalChip
 import dev.robin.privacify.ui.expressive.PetalGroupPosition
 import dev.robin.privacify.ui.expressive.PetalGroupRow
 import dev.robin.privacify.ui.expressive.PetalHeader
+import dev.robin.privacify.ui.expressive.PetalMotionKind
+import dev.robin.privacify.ui.expressive.PetalPage
 import dev.robin.privacify.ui.expressive.PetalRowGroup
 import dev.robin.privacify.ui.expressive.PetalSection
 import dev.robin.privacify.ui.expressive.PetalSectionSpacing
 import dev.robin.privacify.ui.expressive.PetalToggleRow
+import dev.robin.privacify.ui.expressive.petalEffects
+import dev.robin.privacify.ui.expressive.petalSpatial
 import dev.robin.privacify.ui.theme.EmberSeed
 import dev.robin.privacify.ui.theme.ForestSeed
 import dev.robin.privacify.ui.theme.TideSeed
@@ -176,37 +185,53 @@ private fun AppearanceSection() {
 
             // Wallpaper colors and the palette are two ways of picking the same
             // accent, so they live together: the palette only matters while the
-            // wallpaper scheme is not in charge.
+            // wallpaper scheme is not in charge, and it expands into view when
+            // the scheme is switched off instead of popping in.
             val monetActive = monet && supportsMonet
-            ControlLabel("Colors")
-            PetalRowGroup {
-                PetalToggleRow(
-                    icon = Icons.Outlined.Wallpaper,
-                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    title = "Wallpaper colors",
-                    subtitle = if (supportsMonet) "Match the system palette (Android 12+)" else "Requires Android 12 or newer",
-                    checked = monet,
-                    onCheckedChange = { v -> scope.launch { repository.setMonet(v) } },
-                    position = PetalGroupPosition.SINGLE,
-                    enabled = supportsMonet,
-                )
-            }
+            val paletteSpatial = petalSpatial<IntSize>(PetalMotionKind.DEFAULT, reduceMotion)
+            val paletteEffects = petalEffects<Float>(PetalMotionKind.DEFAULT, reduceMotion)
+            Column {
+                ControlLabel("Colors")
+                Spacer(modifier = Modifier.height(12.dp))
+                PetalRowGroup {
+                    PetalToggleRow(
+                        icon = Icons.Outlined.Wallpaper,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        title = "Wallpaper colors",
+                        subtitle = if (supportsMonet) "Match the system palette (Android 12+)" else "Requires Android 12 or newer",
+                        checked = monet,
+                        onCheckedChange = { v -> scope.launch { repository.setMonet(v) } },
+                        position = PetalGroupPosition.SINGLE,
+                        enabled = supportsMonet,
+                    )
+                }
 
-            if (!monetActive) {
-                ControlLabel("Palette")
-                PaletteGrid(
-                    selected = palette,
-                    isPro = isPro,
-                    onSelect = { chosen ->
-                        val locked = (chosen == "Ember" || chosen == "Forest") && !isPro
-                        if (locked) {
-                            proLockedFeature = chosen
-                            showProDialog = true
-                        } else {
-                            scope.launch { repository.setPalette(chosen) }
-                        }
-                    },
-                )
+                AnimatedVisibility(
+                    visible = !monetActive,
+                    enter = expandVertically(animationSpec = paletteSpatial, expandFrom = Alignment.Top) +
+                        fadeIn(animationSpec = paletteEffects),
+                    exit = shrinkVertically(animationSpec = paletteSpatial, shrinkTowards = Alignment.Top) +
+                        fadeOut(animationSpec = paletteEffects),
+                ) {
+                    Column {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        ControlLabel("Palette")
+                        Spacer(modifier = Modifier.height(12.dp))
+                        PaletteGrid(
+                            selected = palette,
+                            isPro = isPro,
+                            onSelect = { chosen ->
+                                val locked = (chosen == "Ember" || chosen == "Forest") && !isPro
+                                if (locked) {
+                                    proLockedFeature = chosen
+                                    showProDialog = true
+                                } else {
+                                    scope.launch { repository.setPalette(chosen) }
+                                }
+                            },
+                        )
+                    }
+                }
             }
 
             ControlLabel("Color style")
