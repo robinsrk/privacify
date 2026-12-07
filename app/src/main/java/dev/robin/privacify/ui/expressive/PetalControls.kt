@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -37,35 +37,20 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-/** Track width of [PetalSwitch]. */
-private val PetalSwitchWidth = 52.dp
-
-/** Track height of [PetalSwitch]. */
-private val PetalSwitchHeight = 32.dp
-
-/** Thumb diameter of [PetalSwitch]. */
-private val PetalSwitchThumbSize = 24.dp
-
-/** Inset of the thumb inside the track. */
+private val PetalSwitchWidth = 50.dp
+private val PetalSwitchHeight = 30.dp
+private val PetalSwitchThumbSize = 22.dp
 private val PetalSwitchThumbPadding = 4.dp
 
-/** Shape used for expressive buttons. */
 private val PetalButtonShape = RoundedCornerShape(percent = 50)
-
-/** Shape used for [PetalChip]. */
 private val PetalChipShape = RoundedCornerShape(percent = 50)
-
-/** Shape used for the track of [PetalSwitch]. */
 private val PetalSwitchTrackShape = CircleShape
 
 /**
- * Expressive on/off switch with a spring-animated thumb.
+ * On/off switch with a sliding thumb.
  *
- * The thumb slides between off and on using [petalSpatial] ([PetalMotionKind.FAST]) and collapses
- * to an instant snap when [LocalReduceMotion] is set; track and thumb colors cross-fade with
- * [petalEffects]. Haptic feedback on toggle honours [LocalHapticsEnabled]. Uses
- * [MaterialTheme.colorScheme] roles (`primary`/`onPrimary` checked, `surfaceContainerHighest`/
- * `outline` unchecked).
+ * Track and thumb cross-fade with [petalEffects]; motion collapses to a snap when
+ * [LocalReduceMotion] is set. Haptics honour [LocalHapticsEnabled].
  */
 @Composable
 fun PetalSwitch(
@@ -130,10 +115,7 @@ fun PetalSwitch(
     }
 }
 
-/**
- * Filled expressive button wrapping Material 3 [Button] with expressive (pressed-morphing) shapes.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Filled pill button. */
 @Composable
 fun PetalButton(
     text: String,
@@ -147,17 +129,14 @@ fun PetalButton(
             if (hapticsEnabled) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
             onClick()
         },
-        modifier = modifier,
-        shapes = ButtonDefaults.shapes(shape = PetalButtonShape),
+        modifier = modifier.defaultMinSize(minHeight = 46.dp),
+        shape = PetalButtonShape,
     ) {
-        Text(text = text)
+        Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
 }
 
-/**
- * Tonal expressive button wrapping Material 3 [FilledTonalButton] with expressive shapes.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Tonal pill button. */
 @Composable
 fun PetalTonalButton(
     text: String,
@@ -171,17 +150,14 @@ fun PetalTonalButton(
             if (hapticsEnabled) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
             onClick()
         },
-        modifier = modifier,
-        shapes = ButtonDefaults.shapes(shape = PetalButtonShape),
+        modifier = modifier.defaultMinSize(minHeight = 46.dp),
+        shape = PetalButtonShape,
     ) {
-        Text(text = text)
+        Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
 }
 
-/**
- * Outlined expressive button wrapping Material 3 [OutlinedButton] with expressive shapes.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Outlined pill button. */
 @Composable
 fun PetalOutlinedButton(
     text: String,
@@ -195,19 +171,16 @@ fun PetalOutlinedButton(
             if (hapticsEnabled) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
             onClick()
         },
-        modifier = modifier,
-        shapes = ButtonDefaults.shapes(shape = PetalButtonShape),
+        modifier = modifier.defaultMinSize(minHeight = 46.dp),
+        shape = PetalButtonShape,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
     ) {
-        Text(text = text)
+        Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
 }
 
 /**
- * Expressive filter chip wrapping Material 3 [FilterChip].
- *
- * Selected state is animated (container/label colors cross-fade with [petalEffects], collapsing to
- * a snap under [LocalReduceMotion]); chips use an expressive pill shape. Haptic feedback on click
- * honours [LocalHapticsEnabled].
+ * Filter chip with a quiet unselected state and a tinted selected state.
  */
 @Composable
 fun PetalChip(
@@ -224,12 +197,12 @@ fun PetalChip(
     val effectsSpec = petalEffects<Color>(PetalMotionKind.FAST, reduceMotion)
 
     val containerColor by animateColorAsState(
-        targetValue = if (selected) colorScheme.secondaryContainer else colorScheme.surfaceContainerHighest,
+        targetValue = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh,
         animationSpec = effectsSpec,
         label = "petalChipContainer",
     )
     val labelColor by animateColorAsState(
-        targetValue = if (selected) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant,
+        targetValue = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
         animationSpec = effectsSpec,
         label = "petalChipLabel",
     )
@@ -240,21 +213,26 @@ fun PetalChip(
             if (hapticsEnabled) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
             onClick()
         },
-        label = { Text(text = label, color = labelColor) },
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = labelColor,
+            )
+        },
         modifier = modifier,
         shape = PetalChipShape,
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = colorScheme.surfaceContainerHighest,
+            containerColor = colorScheme.surfaceContainerHigh,
             labelColor = colorScheme.onSurfaceVariant,
             selectedContainerColor = containerColor,
             selectedLabelColor = labelColor,
         ),
+        border = null,
     )
 }
 
-/**
- * Expressive slider wrapping Material 3 [Slider] with an expressive rounded track + thumb.
- */
+/** Standard slider with a compact thumb. */
 @Composable
 fun PetalSlider(
     value: Float,

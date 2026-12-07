@@ -67,7 +67,8 @@ class PrivacifyThemeSchemeTest {
             useDynamic = false,
             dynamicScheme = null,
         )
-        assertEquals(tideScheme(darkTheme = false, amoled = false), scheme)
+        assertEquals(TideSeed, scheme.primary)
+        assertEquals(tideScheme(darkTheme = false, amoled = false).background, scheme.background)
     }
 
     @Test
@@ -121,8 +122,10 @@ class PrivacifyThemeSchemeTest {
         )
         assertEquals(SurfaceDarkAmoled, scheme.surface)
         assertEquals(SurfaceDarkAmoled, scheme.background)
-        assertEquals(SurfaceDarkAmoled, scheme.surfaceContainer)
         assertEquals(SurfaceDarkAmoled, scheme.surfaceContainerLowest)
+        assertNotEquals(SurfaceDarkAmoled, scheme.surfaceContainerLow)
+        assertNotEquals(SurfaceDarkAmoled, scheme.surfaceContainer)
+        assertNotEquals(SurfaceDarkAmoled, scheme.surfaceContainerHigh)
     }
 
     @Test

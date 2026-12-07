@@ -53,11 +53,18 @@ sealed class BottomNavDestination(
     )
 
     companion object {
-        val items = listOf(
-            HomeDestination,
-            AppsDestination,
-            AnalyticsDestination,
-            SettingsDestination
-        )
+        /**
+         * Built lazily: a plain `val` risks reading the nested objects while the
+         * sealed superclass is still initialising, which yields a null element
+         * and an NPE on cold start.
+         */
+        val items: List<BottomNavDestination> by lazy {
+            listOf(
+                HomeDestination,
+                AppsDestination,
+                AnalyticsDestination,
+                SettingsDestination
+            )
+        }
     }
 }

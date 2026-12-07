@@ -3,5 +3,13 @@
 
 	<style name="Theme.Privacify" parent="android:Theme.Material.Light.NoActionBar">
 		<item name="splashScreenIconSize">288dp</item>
+		<!-- The Compose theme draws behind the system bars, so the window must not
+		     paint a legacy status/navigation bar colour over it. -->
+		<item name="android:statusBarColor">@android:color/transparent</item>
+		<item name="android:navigationBarColor">@android:color/transparent</item>
+		<item name="android:windowLightStatusBar">@bool/system_bar_icons_dark</item>
+		<item name="android:windowLightNavigationBar">@bool/system_bar_icons_dark</item>
+		<item name="android:enforceStatusBarContrast">false</item>
+		<item name="android:enforceNavigationBarContrast">false</item>
 	</style>
 </resources>

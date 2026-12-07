@@ -4,45 +4,39 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,19 +46,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.robin.privacify.ui.expressive.BloomPageBackground
-import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.PetalPage
+import dev.robin.privacify.ui.expressive.PetalCard
+import dev.robin.privacify.ui.expressive.PetalButton
+import dev.robin.privacify.ui.expressive.PetalChip
+import dev.robin.privacify.ui.expressive.PetalDialog
 import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.theme.ExpressiveExtraLargeIncreased
-import dev.robin.privacify.ui.theme.MdSpacing
+import dev.robin.privacify.ui.expressive.PetalIconTile
+import dev.robin.privacify.ui.expressive.PetalRowGroup
+import dev.robin.privacify.ui.expressive.PetalSearchField
+import dev.robin.privacify.ui.expressive.PetalSection
+import dev.robin.privacify.ui.expressive.PetalSectionSpacing
+import dev.robin.privacify.ui.theme.successColor
 
 private const val PREFS_NAME = "privacify_prefs"
 
@@ -97,7 +98,7 @@ private val sensorTabs = listOf(
 	SensorTab("LOCATION", "Location", Icons.Outlined.LocationOn),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExemptionsScreen() {
 	val context = LocalContext.current
@@ -110,80 +111,61 @@ fun ExemptionsScreen() {
 		getExemptionSet(context, currentSensor)
 	}
 
-	BloomPageBackground(enabled = LocalBloomEnabled.current) {
+	PetalPage {
 		Column(modifier = Modifier.fillMaxSize()) {
 			PetalHeader(
-				title = "Exempted Apps",
-				subtitle = null,
+				title = "Exemptions",
+				subtitle = "Apps that bypass Auto Guard",
 				actions = {
 					IconButton(onClick = { showAppPicker = true }) {
 						Icon(Icons.Filled.Add, contentDescription = "Add app")
 					}
-				}
+				},
 			)
 
-			TabRow(
-				selectedTabIndex = selectedTabIndex,
-				containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-				contentColor = MaterialTheme.colorScheme.primary,
-				indicator = { tabPositions ->
-					TabRowDefaults.SecondaryIndicator(
-						modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-						height = 3.dp,
-						color = MaterialTheme.colorScheme.primary
-					)
-				}
+			FlowRow(
+				modifier = Modifier.padding(top = 16.dp),
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+				verticalArrangement = Arrangement.spacedBy(8.dp),
 			) {
 				sensorTabs.forEachIndexed { index, tab ->
-					Tab(
+					PetalChip(
+						label = tab.label,
 						selected = selectedTabIndex == index,
 						onClick = { selectedTabIndex = index },
-						selectedContentColor = MaterialTheme.colorScheme.primary,
-						unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-						text = {
-							Text(
-								text = tab.label,
-								fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium,
-								style = MaterialTheme.typography.labelLarge
-							)
-						},
-						icon = { Icon(tab.icon, contentDescription = null, modifier = Modifier.size(20.dp)) }
 					)
 				}
 			}
 
-			if (exemptions.isEmpty()) {
-				Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-					Column(horizontalAlignment = Alignment.CenterHorizontally) {
-						Text(
-							text = "No exemptions",
-							style = MaterialTheme.typography.titleMedium,
-							fontWeight = FontWeight.Bold,
-							color = MaterialTheme.colorScheme.onSurface
-						)
-						Spacer(modifier = Modifier.height(MdSpacing.xxs))
-						Text(
-							text = "Tap + to add apps exempt from\n${sensorTabs[selectedTabIndex].label.lowercase()} blocking",
-							style = MaterialTheme.typography.bodyMedium,
-							color = MaterialTheme.colorScheme.onSurfaceVariant,
-							textAlign = TextAlign.Center
+			LazyColumn(
+				modifier = Modifier
+					.weight(1f)
+					.fillMaxWidth(),
+				contentPadding = PaddingValues(top = 20.dp, bottom = 24.dp),
+				verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
+			) {
+				if (exemptions.isEmpty()) {
+					item {
+						EmptyExemptions(
+							sensorLabel = sensorTabs[selectedTabIndex].label,
+							onAdd = { showAppPicker = true },
 						)
 					}
-				}
-			} else {
-				LazyColumn(
-					modifier = Modifier.weight(1f).fillMaxWidth(),
-					contentPadding = PaddingValues(MdSpacing.sm),
-					verticalArrangement = Arrangement.spacedBy(MdSpacing.xs)
-				) {
-					items(exemptions.toList(), key = { it }) { pkg ->
-						ExemptionItem(
-							packageName = pkg,
-							onRemove = {
-								removeExemption(context, currentSensor, pkg)
-								refreshTrigger++
+				} else {
+					item {
+						PetalSection(title = sensorTabs[selectedTabIndex].label) {
+							PetalRowGroup {
+								exemptions.toList().forEach { pkg ->
+									ExemptionRow(
+										packageName = pkg,
+										onRemove = {
+											removeExemption(context, currentSensor, pkg)
+											refreshTrigger++
+										},
+									)
+								}
 							}
-						)
+						}
 					}
 				}
 			}
@@ -198,13 +180,46 @@ fun ExemptionsScreen() {
 				refreshTrigger++
 				showAppPicker = false
 			},
-			onDismiss = { showAppPicker = false }
+			onDismiss = { showAppPicker = false },
 		)
 	}
 }
 
 @Composable
-private fun ExemptionItem(packageName: String, onRemove: () -> Unit) {
+private fun EmptyExemptions(sensorLabel: String, onAdd: () -> Unit) {
+	val colorScheme = MaterialTheme.colorScheme
+	PetalCard {
+		Column(
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(horizontal = 24.dp, vertical = 28.dp),
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.spacedBy(10.dp),
+		) {
+			PetalIconTile(
+				icon = Icons.Outlined.Shield,
+				tint = colorScheme.successColor,
+				size = 52.dp,
+			)
+			Text(
+				text = "No exemptions yet",
+				style = MaterialTheme.typography.titleMedium,
+				color = colorScheme.onSurface,
+			)
+			Text(
+				text = "Apps you exempt will keep using the ${sensorLabel.lowercase()} while Auto Guard is protecting the rest.",
+				style = MaterialTheme.typography.bodySmall,
+				color = colorScheme.onSurfaceVariant,
+				textAlign = TextAlign.Center,
+			)
+			Spacer(modifier = Modifier.size(2.dp))
+			PetalButton(text = "Add app", onClick = onAdd)
+		}
+	}
+}
+
+@Composable
+private fun ExemptionRow(packageName: String, onRemove: () -> Unit) {
 	val context = LocalContext.current
 	val appDisplayName = remember(packageName) {
 		try {
@@ -232,59 +247,60 @@ private fun ExemptionItem(packageName: String, onRemove: () -> Unit) {
 		}
 	}
 
-	Surface(
-		shape = MaterialTheme.shapes.extraLarge,
-		color = MaterialTheme.colorScheme.surfaceContainerHigh
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.background(MaterialTheme.colorScheme.surfaceContainer, RectangleShape)
+			.heightIn(min = 68.dp)
+			.padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+		verticalAlignment = Alignment.CenterVertically,
 	) {
-		Row(
-			modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm),
-			verticalAlignment = Alignment.CenterVertically
-		) {
-			if (iconPainter != null) {
-				Icon(
-					painter = iconPainter,
-					contentDescription = null,
-					modifier = Modifier.size(40.dp).clip(CircleShape),
-					tint = MaterialTheme.colorScheme.onSurface
-				)
-			} else {
-				Box(
-					modifier = Modifier
-						.size(40.dp)
-						.clip(CircleShape)
-						.background(MaterialTheme.colorScheme.primaryContainer),
-					contentAlignment = Alignment.Center
-				) {
-					Text(
-						text = appDisplayName.take(1).uppercase(),
-						style = MaterialTheme.typography.titleMedium
-					)
-				}
-			}
-			Spacer(modifier = Modifier.width(MdSpacing.sm))
-			Column(modifier = Modifier.weight(1f)) {
+		if (iconPainter != null) {
+			Image(
+				painter = iconPainter,
+				contentDescription = null,
+				modifier = Modifier
+					.size(42.dp)
+					.clip(RoundedCornerShape(13.dp)),
+			)
+		} else {
+			Box(
+				modifier = Modifier
+					.size(42.dp)
+					.clip(RoundedCornerShape(13.dp))
+					.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+				contentAlignment = Alignment.Center,
+			) {
 				Text(
-					text = appDisplayName,
-					style = MaterialTheme.typography.bodyLarge,
-					fontWeight = FontWeight.Bold,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis
-				)
-				Text(
-					text = packageName,
-					style = MaterialTheme.typography.bodySmall,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis
+					text = appDisplayName.take(1).uppercase(),
+					style = MaterialTheme.typography.titleMedium,
+					color = MaterialTheme.colorScheme.onSurface,
 				)
 			}
-			IconButton(onClick = onRemove) {
-				Icon(
-					Icons.Filled.Close,
-					contentDescription = "Remove exemption",
-					tint = MaterialTheme.colorScheme.error
-				)
-			}
+		}
+		Spacer(modifier = Modifier.width(14.dp))
+		Column(modifier = Modifier.weight(1f)) {
+			Text(
+				text = appDisplayName,
+				style = MaterialTheme.typography.titleMedium,
+				color = MaterialTheme.colorScheme.onSurface,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+			)
+			Text(
+				text = packageName,
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+			)
+		}
+		IconButton(onClick = onRemove) {
+			Icon(
+				imageVector = Icons.Filled.Close,
+				contentDescription = "Remove exemption",
+				tint = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
 		}
 	}
 }
@@ -292,14 +308,15 @@ private fun ExemptionItem(packageName: String, onRemove: () -> Unit) {
 private data class PickerAppInfo(
 	val packageName: String,
 	val displayName: String,
-	val iconPainter: androidx.compose.ui.graphics.painter.Painter?
+	val iconPainter: androidx.compose.ui.graphics.painter.Painter?,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppPickerDialog(
 	currentExemptions: Set<String>,
 	onSelect: (String) -> Unit,
-	onDismiss: () -> Unit
+	onDismiss: () -> Unit,
 ) {
 	val context = LocalContext.current
 	var searchQuery by remember { mutableStateOf("") }
@@ -340,106 +357,104 @@ private fun AppPickerDialog(
 		if (searchQuery.isBlank()) allApps
 		else allApps.filter {
 			it.displayName.contains(searchQuery, ignoreCase = true) ||
-			it.packageName.contains(searchQuery, ignoreCase = true)
+				it.packageName.contains(searchQuery, ignoreCase = true)
 		}
 	}
 
-	AlertDialog(
-		onDismissRequest = onDismiss,
-		shape = ExpressiveExtraLargeIncreased,
-		title = {
-			Text("Add App", fontWeight = FontWeight.Bold)
-		},
-		text = {
-			Column {
-				OutlinedTextField(
-					value = searchQuery,
-					onValueChange = { searchQuery = it },
-					placeholder = { Text("Search apps...") },
-					modifier = Modifier.fillMaxWidth(),
-					singleLine = true,
-					shape = MaterialTheme.shapes.large
-				)
-				Spacer(modifier = Modifier.height(MdSpacing.xs))
-				if (filteredApps.isEmpty()) {
-					Text(
-						text = "No apps found",
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
-						modifier = Modifier.padding(vertical = MdSpacing.sm)
+	PetalDialog(onDismiss = onDismiss) {
+		Text(
+			text = "Add app",
+			style = MaterialTheme.typography.titleLarge,
+			color = MaterialTheme.colorScheme.onSurface,
+		)
+
+		PetalSearchField(
+			value = searchQuery,
+			onValueChange = { searchQuery = it },
+			placeholder = "Search apps",
+			onSubmit = {},
+		)
+
+		if (filteredApps.isEmpty()) {
+			Text(
+				text = "No apps found",
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.padding(vertical = 8.dp),
+			)
+		} else {
+			Column(
+				modifier = Modifier
+					.fillMaxWidth()
+					.heightIn(max = 360.dp)
+					.verticalScroll(rememberScrollState()),
+			) {
+				filteredApps.forEach { app ->
+					PickerRow(
+						displayName = app.displayName,
+						packageName = app.packageName,
+						iconPainter = app.iconPainter,
+						onClick = { onSelect(app.packageName) },
 					)
-				} else {
-					Box(modifier = Modifier.fillMaxWidth().height(360.dp)) {
-						Column(
-							modifier = Modifier
-								.fillMaxSize()
-								.verticalScroll(rememberScrollState()),
-							verticalArrangement = Arrangement.spacedBy(MdSpacing.xxs)
-						) {
-							filteredApps.forEach { app ->
-								PickerItem(
-									displayName = app.displayName,
-									packageName = app.packageName,
-									iconPainter = app.iconPainter,
-									onClick = { onSelect(app.packageName) }
-								)
-							}
-						}
-					}
 				}
 			}
-		},
-		confirmButton = {},
-		dismissButton = {
-			TextButton(onClick = onDismiss) {
-				Text("Cancel", fontWeight = FontWeight.Bold)
-			}
 		}
-	)
+	}
 }
 
 @Composable
-private fun PickerItem(
+private fun PickerRow(
 	displayName: String,
 	packageName: String,
 	iconPainter: androidx.compose.ui.graphics.painter.Painter?,
-	onClick: () -> Unit
+	onClick: () -> Unit,
 ) {
-	Surface(
+	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.clickable(onClick = onClick),
-		shape = MaterialTheme.shapes.large,
-		color = MaterialTheme.colorScheme.surfaceContainerHigh
+			.clickable(onClick = onClick)
+			.padding(vertical = 8.dp),
+		verticalAlignment = Alignment.CenterVertically,
 	) {
-		Row(
-			modifier = Modifier.padding(horizontal = MdSpacing.sm, vertical = MdSpacing.xs),
-			verticalAlignment = Alignment.CenterVertically
-		) {
-			if (iconPainter != null) {
-				Icon(
-					painter = iconPainter,
-					contentDescription = null,
-					modifier = Modifier.size(32.dp).clip(CircleShape),
-					tint = MaterialTheme.colorScheme.onSurface
-				)
-				Spacer(modifier = Modifier.width(MdSpacing.sm))
-			}
-			Column {
+		if (iconPainter != null) {
+			Image(
+				painter = iconPainter,
+				contentDescription = null,
+				modifier = Modifier
+					.size(32.dp)
+					.clip(RoundedCornerShape(9.dp)),
+			)
+		} else {
+			Box(
+				modifier = Modifier
+					.size(32.dp)
+					.clip(RoundedCornerShape(9.dp))
+					.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+				contentAlignment = Alignment.Center,
+			) {
 				Text(
-					text = displayName,
-					style = MaterialTheme.typography.bodyLarge,
-					fontWeight = FontWeight.Medium,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis
-				)
-				Text(
-					text = packageName,
-					style = MaterialTheme.typography.bodySmall,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis
+					text = displayName.take(1).uppercase(),
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurface,
 				)
 			}
+		}
+		Spacer(modifier = Modifier.width(12.dp))
+		Column {
+			Text(
+				text = displayName,
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurface,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+			)
+			Text(
+				text = packageName,
+				style = MaterialTheme.typography.labelSmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+			)
 		}
 	}
 }

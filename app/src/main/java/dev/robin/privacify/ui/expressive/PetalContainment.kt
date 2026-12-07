@@ -9,11 +9,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.BasicAlertDialog
@@ -32,57 +33,83 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.robin.privacify.ui.theme.tileContainer
 
 /** Outer corner radius for grouped rows and containment surfaces. */
-val PetalGroupCornerRadius: Dp = 16.dp
+val PetalGroupCornerRadius: Dp = 24.dp
 
-/** Shape of the rounded icon badge. */
-private val PetalBadgeRoundedShape = RoundedCornerShape(12.dp)
+/** Size of the rounded icon tile that leads a row. */
+val PetalIconTileSize: Dp = 42.dp
 
-/** Size of the rounded icon badge. */
-private val PetalBadgeSize: Dp = 40.dp
+private val IconTileShape = RoundedCornerShape(13.dp)
 
-/** Size of the glyph inside the rounded icon badge. */
-private val PetalBadgeIconSize: Dp = 22.dp
-
-/** Shape used for sheets, dialogs, and hero cards. */
+/** Shape used for sheets, dialogs and hero cards. */
 val PetalContainmentShape: RoundedCornerShape = RoundedCornerShape(24.dp)
 
-/** Expressive top-only shape for [PetalBottomSheet]. */
+/** Top-only shape for [PetalBottomSheet]. */
 private val PetalSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
-/** Expressive shape for [PetalDialog]. */
+/** Shape for [PetalDialog]. */
 private val PetalDialogShape = RoundedCornerShape(28.dp)
+
+/** Colour of the 1 dp separator between rows inside a group. */
+@Composable
+private fun groupDividerColor(): Color =
+    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+
+/**
+ * A plain card surface used to group arbitrary content.
+ *
+ * Matches the row groups: 24 dp radius, neutral container colour and no outline.
+ */
+@Composable
+fun PetalCard(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(PetalGroupCornerRadius),
+        color = color,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
+    }
+}
 
 /**
  * Vertically stacked, visually connected group of rows.
  *
- * Rows are separated by [PetalGroupGap]; there are no dividers. Callers assign each child a
- * [PetalGroupPosition] so [groupCornerRadii] can round only the group's outer edges.
+ * The group paints one card and uses a 1 dp gutter between rows as a hairline
+ * separator, so lists read as a single object instead of a stack of cards.
  */
 @Composable
 fun PetalRowGroup(
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(PetalGroupGap),
+        shape = RoundedCornerShape(PetalGroupCornerRadius),
+        color = groupDividerColor(),
     ) {
-        content()
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            content()
+        }
     }
 }
 
 /**
  * A single row inside a [PetalRowGroup].
  *
- * Optional rounded [Icons] badge ([icon], tinted with [iconTint] when non-null, otherwise a
- * container/on-container role pair), a [title], optional [subtitle], a [trailing] slot, and optional
- * [onClick]. Positional shape comes from [groupCornerRadii] using [position] and
- * [PetalGroupCornerRadius]; touching sides share [PetalGroupGap], outer edges keep the outer
- * radius; no dividers.
+ * Optional rounded icon tile ([icon], tinted with [iconTint] when non-null),
+ * [title], optional [subtitle], a [trailing] slot and an optional [onClick].
+ * Rows are 68 dp tall by default and never draw their own rounded corners: the
+ * enclosing group owns the silhouette and the separators.
  */
 @Composable
 fun PetalGroupRow(
@@ -94,12 +121,12 @@ fun PetalGroupRow(
     trailing: @Composable () -> Unit,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val shape = groupedRowShape(position)
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .then(
                 if (onClick != null) {
@@ -109,30 +136,31 @@ fun PetalGroupRow(
                 }
             )
             .alpha(if (enabled) 1f else 0.45f),
-        shape = shape,
+        shape = RectangleShape,
         color = colorScheme.surfaceContainer,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .heightIn(min = 68.dp)
+                .padding(horizontal = 16.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                PetalIconBadge(icon = icon, iconTint = iconTint)
+                PetalIconTile(icon = icon, tint = iconTint ?: colorScheme.primary)
                 Spacer(modifier = Modifier.width(14.dp))
             }
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     color = colorScheme.onSurface,
                 )
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
                     )
                 }
@@ -176,7 +204,7 @@ fun PetalToggleRow(
 }
 
 /**
- * A clickable [PetalGroupRow] with no explicit trailing content besides an expressive chevron.
+ * A clickable [PetalGroupRow] with a trailing chevron and no other trailing content.
  */
 @Composable
 fun PetalActionRow(
@@ -197,7 +225,7 @@ fun PetalActionRow(
             Icon(
                 imageVector = Icons.Filled.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(20.dp),
             )
         },
@@ -206,12 +234,13 @@ fun PetalActionRow(
 }
 
 /**
- * Prominent status hero card.
+ * Prominent status card.
  *
- * A [Surface] containing [title], optional [subtitle], and an optional [actionLabel]/[onAction]
- * tonal action. A decorative accent badge using [badgeShape] for [decorativeShape] in [accent] is
- * drawn *behind* the content.
+ * Draws [title] and [subtitle] on the scheme's primary container with an optional
+ * tonal action. [accent] is used for the small status dot; [decorativeShape] is
+ * accepted for source compatibility and no longer rendered.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun PetalStatusHeroCard(
     title: String,
@@ -222,57 +251,49 @@ fun PetalStatusHeroCard(
     decorativeShape: PetalBadgeShape,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val expressiveShapes = LocalExpressiveShapesEnabled.current
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = PetalContainmentShape,
-        color = colorScheme.surfaceContainerHigh,
+        color = colorScheme.primaryContainer,
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // Decorative accent badge silhouette behind the content.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-                    .size(72.dp)
-                    .clip(if (expressiveShapes) badgeShape(decorativeShape) else CircleShape)
-                    .background(accent),
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(accent),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurface,
+                    color = colorScheme.onPrimaryContainer,
                 )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (actionLabel != null && onAction != null) {
-                    Spacer(modifier = Modifier.size(8.dp))
-                    PetalTonalButton(
-                        text = actionLabel,
-                        onClick = onAction,
-                    )
-                }
+            }
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                )
+            }
+            if (actionLabel != null && onAction != null) {
+                Spacer(modifier = Modifier.size(6.dp))
+                PetalTonalButton(text = actionLabel, onClick = onAction)
             }
         }
     }
 }
 
 /**
- * Expressive modal bottom sheet wrapping Material 3 [ModalBottomSheet] with an expressive shape.
+ * Modal bottom sheet with the standard rounded top and neutral container.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -286,7 +307,7 @@ fun PetalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = PetalSheetShape,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         Column(
@@ -301,8 +322,7 @@ fun PetalBottomSheet(
 }
 
 /**
- * Expressive dialog wrapping Material 3 [BasicAlertDialog]-style container with an expressive
- * shape.
+ * Dialog container with a rounded, neutral surface.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -317,7 +337,6 @@ fun PetalDialog(
         Surface(
             shape = PetalDialogShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -332,49 +351,30 @@ fun PetalDialog(
     }
 }
 
-/** Rounded [Icons] badge using container/on-container roles; [iconTint] overrides tint. */
+/**
+ * Rounded icon tile used at the start of a row.
+ *
+ * The background is a low-emphasis tint of [tint] so each row keeps its category
+ * colour without painting the whole card.
+ */
 @Composable
-private fun PetalIconBadge(
+fun PetalIconTile(
     icon: ImageVector,
-    iconTint: Color?,
+    tint: Color,
+    size: Dp = PetalIconTileSize,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val background = colorScheme.primaryContainer
-    val tint = iconTint ?: colorScheme.onPrimaryContainer
-
     Box(
         modifier = Modifier
-            .size(PetalBadgeSize)
-            .clip(PetalBadgeRoundedShape)
-            .background(background, PetalBadgeRoundedShape),
+            .size(size)
+            .clip(IconTileShape)
+            .background(tint.tileContainer(), IconTileShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(PetalBadgeIconSize),
+            modifier = Modifier.size(size * 0.48f),
         )
     }
-}
-
-/**
- * Builds the grouped [RoundedCornerShape] for [position].
- *
- * With expressive shapes enabled ([LocalExpressiveShapesEnabled]) the group uses the positional
- * [groupCornerRadii] silhouette; with them disabled every row keeps one uniform rounded shape so
- * the containment still reads as a group but loses the expressive outline.
- */
-@Composable
-private fun groupedRowShape(position: PetalGroupPosition): RoundedCornerShape {
-    if (!LocalExpressiveShapesEnabled.current) {
-        return RoundedCornerShape(PetalGroupCornerRadius)
-    }
-    val (top, bottom) = groupCornerRadii(position, PetalGroupCornerRadius)
-    return RoundedCornerShape(
-        topStart = top,
-        topEnd = top,
-        bottomStart = bottom,
-        bottomEnd = bottom,
-    )
 }

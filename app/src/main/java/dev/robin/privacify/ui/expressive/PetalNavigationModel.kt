@@ -35,17 +35,17 @@ private val TabRoutes = setOf("home", AppsRoute, "analytics", "settings")
 
 /** Static detail routes mapped to their human-readable bar titles. */
 private val DetailTitles = mapOf(
-    "lockdown" to "Lockdown Mode",
-    "hosts_editor" to "Hosts Editor",
-    "sensor_history" to "Sensor Usage History",
-    "exemptions" to "Exempted Apps",
+    "lockdown" to "Lockdown",
+    "hosts_editor" to "Hosts editor",
+    "sensor_history" to "Sensor history",
+    "exemptions" to "Exemptions",
 )
 
 /** Prefix of parameterized app-list routes such as `app_list/risk/high`. */
 private const val AppListRoutePrefix = "app_list"
 
 /** Human-readable title for [AppListRoutePrefix] routes. */
-const val AppListTitle: String = "App List"
+const val AppListTitle: String = "Apps"
 
 /** Route rendered full-screen with no floating bar. */
 const val OnboardingRouteName: String = "onboarding"

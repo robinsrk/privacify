@@ -42,32 +42,32 @@ class PetalNavigationModelTest {
 
     @Test
     fun navPresentation_lockdown_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Lockdown Mode"), navPresentation("lockdown"))
+        assertEquals(PetalNavPresentation.Detail("Lockdown"), navPresentation("lockdown"))
     }
 
     @Test
     fun navPresentation_hostsEditor_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Hosts Editor"), navPresentation("hosts_editor"))
+        assertEquals(PetalNavPresentation.Detail("Hosts editor"), navPresentation("hosts_editor"))
     }
 
     @Test
     fun navPresentation_sensorHistory_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Sensor Usage History"), navPresentation("sensor_history"))
+        assertEquals(PetalNavPresentation.Detail("Sensor history"), navPresentation("sensor_history"))
     }
 
     @Test
     fun navPresentation_exemptions_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Exempted Apps"), navPresentation("exemptions"))
+        assertEquals(PetalNavPresentation.Detail("Exemptions"), navPresentation("exemptions"))
     }
 
     @Test
     fun navPresentation_appList_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("App List"), navPresentation("app_list/risk/high"))
+        assertEquals(PetalNavPresentation.Detail("Apps"), navPresentation("app_list/risk/high"))
     }
 
     @Test
     fun navPresentation_appListPerm_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("App List"), navPresentation("app_list/perm/CAMERA"))
+        assertEquals(PetalNavPresentation.Detail("Apps"), navPresentation("app_list/perm/CAMERA"))
     }
 
     // ---- navPresentation: hidden -----------------------------------------

@@ -1,33 +1,29 @@
 package dev.robin.privacify.presentation.sensorlog
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MicOff
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,20 +40,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.ui.components.rememberAppIcon
-import dev.robin.privacify.ui.expressive.BloomPageBackground
-import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.PetalPage
+import dev.robin.privacify.ui.expressive.PetalCard
 import dev.robin.privacify.ui.expressive.PetalChip
 import dev.robin.privacify.ui.expressive.PetalDialog
 import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
+import dev.robin.privacify.ui.expressive.PetalIconTile
+import dev.robin.privacify.ui.expressive.PetalRowGroup
+import dev.robin.privacify.ui.expressive.PetalSection
+import dev.robin.privacify.ui.expressive.PetalSectionSpacing
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
@@ -67,99 +67,159 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SensorLogScreen() {
     val isPro = ProFeature.isAutoGuardAvailable()
+
     if (!isPro) {
-        BloomPageBackground(enabled = LocalBloomEnabled.current) {
+        PetalPage {
             Column(modifier = Modifier.fillMaxSize()) {
-                TopBar(showClear = false, onClear = {})
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(imageVector = Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = "Sensor Usage History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "Upgrade to Pro to view sensor usage history.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+                PetalHeader(title = "Sensor history", subtitle = null)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    PetalCard {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            PetalIconTile(
+                                icon = Icons.Outlined.Lock,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                size = 56.dp,
+                            )
+                            Spacer(modifier = Modifier.size(16.dp))
+                            Text(
+                                text = "Sensor history is a Pro feature",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.size(4.dp))
+                            Text(
+                                text = "Upgrade to see when microphone, camera and location were used.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             }
         }
         return
     }
+
     val context = LocalContext.current
     val viewModel: SensorLogViewModel = viewModel(factory = SensorLogViewModel.factory(context))
     val events by viewModel.events.collectAsState()
     var selectedFilter by remember { mutableStateOf("All") }
 
-    BloomPageBackground(enabled = LocalBloomEnabled.current) {
+    PetalPage {
         Column(modifier = Modifier.fillMaxSize()) {
             TopBar(showClear = events.isNotEmpty(), onClear = { viewModel.clearEvents() })
-            if (events.isNotEmpty()) {
-                FilterChipsRow(selected = selectedFilter, onSelect = { selectedFilter = it })
-            }
+
             if (events.isEmpty()) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(imageVector = Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = "No sensor usage recorded yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "Sensor usage logs will appear here\nafter Auto-Guard detects activity.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    PetalCard {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            PetalIconTile(
+                                icon = Icons.Outlined.History,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                size = 56.dp,
+                            )
+                            Spacer(modifier = Modifier.size(16.dp))
+                            Text(
+                                text = "No sensor usage recorded yet",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.size(4.dp))
+                            Text(
+                                text = "Entries appear here after Auto Guard detects activity.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             } else {
-                val sessions = pairIntoSessions(events).filter { s -> selectedFilter == "All" || sensorLabel(s.type) == selectedFilter }
-                val grouped = groupSessionsByDate(sessions)
-                LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(
+                    modifier = Modifier.padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("All", "Mic", "Camera", "Location").forEach { f ->
+                        PetalChip(label = f, selected = selectedFilter == f, onClick = { selectedFilter = f })
+                    }
+                }
+
+                val sessions = remember(events, selectedFilter) {
+                    pairIntoSessions(events).filter { s -> selectedFilter == "All" || sensorLabel(s.type) == selectedFilter }
+                }
+                val grouped = remember(sessions) { groupSessionsByDate(sessions) }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     grouped.forEach { (dateLabel, dateSessions) ->
-                        item {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            StrideDateChip(label = dateLabel)
-                        }
-                        items(dateSessions, key = { "${it.type}_${it.startTime}" }) { session ->
-                            TimelineSessionCard(session = session)
+                        item(key = "date_$dateLabel") {
+                            PetalSection(title = dateLabel) {
+                                PetalRowGroup {
+                                    dateSessions.forEach { session ->
+                                        SessionRow(session = session)
+                                    }
+                                }
+                            }
                         }
                     }
-                    item { Spacer(modifier = Modifier.height(24.dp)) }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun FilterChipsRow(selected: String, onSelect: (String) -> Unit) {
-    val filters = listOf("All", "Mic", "Camera", "Location")
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        filters.forEach { f ->
-            PetalChip(label = f, selected = selected == f, onClick = { onSelect(f) })
-        }
-    }
-}
-
-@Composable
-private fun StrideDateChip(label: String) {
-    AssistChip(
-        onClick = {},
-        label = { Text(text = label, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium) },
-        shape = ExpressiveLargeIncreased,
-        colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, labelColor = MaterialTheme.colorScheme.onSecondaryContainer),
-        border = null
-    )
 }
 
 @Composable
 private fun TopBar(showClear: Boolean, onClear: () -> Unit) {
     var showConfirm by remember { mutableStateOf(false) }
     PetalHeader(
-        title = "Sensor Usage History",
+        title = "Sensor history",
         subtitle = null,
         actions = {
             if (showClear) {
-                IconButton(onClick = { showConfirm = true }) { Icon(imageVector = Icons.Default.Delete, contentDescription = "Clear history", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onClick = { showConfirm = true }) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Clear history",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        }
+        },
     )
     if (showConfirm) {
         ClearConfirmDialog(onConfirm = { onClear(); showConfirm = false }, onDismiss = { showConfirm = false })
@@ -169,85 +229,93 @@ private fun TopBar(showClear: Boolean, onClear: () -> Unit) {
 @Composable
 private fun ClearConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     PetalDialog(onDismiss = onDismiss) {
-        Text(text = "Clear History?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(text = "This will permanently delete all sensor usage logs.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = "Clear history?",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = "This permanently deletes all sensor usage logs.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
-            androidx.compose.material3.TextButton(onClick = onConfirm) { Text(text = "Clear", color = MaterialTheme.colorScheme.error) }
+            androidx.compose.material3.TextButton(onClick = onConfirm) {
+                Text(text = "Clear", color = MaterialTheme.colorScheme.error)
+            }
         }
     }
 }
 
 data class SensorSession(val type: String, val appPackage: String?, val startTime: Long, val stopTime: Long?, val startEvent: SensorEvent, val stopEvent: SensorEvent?)
 
+/**
+ * One sensor session inside a date group. The launcher icon carries the app, the
+ * tinted tile carries the sensor, and the times read left to right.
+ */
 @Composable
-private fun TimelineSessionCard(session: SensorSession) {
+private fun SessionRow(session: SensorSession) {
     val sensorIcon = sensorIcon(session.type)
     val sensorColor = sensorColor(session.type)
     val sensorLabel = sensorLabel(session.type)
-    val stopTime = session.stopTime
-    val durationText = formatDuration(session.startTime, stopTime)
-    val hasStopped = stopTime != null
-    val pkg = session.appPackage
-    val appIcon = rememberAppIcon(pkg)
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    val appIcon = rememberAppIcon(session.appPackage)
+    val stopped = session.stopTime != null
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(sensorColor.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                    Icon(imageVector = sensorIcon, contentDescription = null, tint = sensorColor, modifier = Modifier.size(22.dp))
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (appIcon.painter != null) {
-                            Icon(painter = appIcon.painter, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(16.dp).clip(RoundedCornerShape(3.dp)))
-                            Spacer(modifier = Modifier.width(5.dp))
-                        }
-                        Text(text = appIcon.name ?: sensorLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    }
-                    Text(text = "$sensorLabel access", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (!pkg.isNullOrBlank() && appIcon.name != pkg) {
-                    Text(text = pkg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), maxLines = 1)
-                }
-            }
-            Divider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-            Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 16.dp)) {
-                Box(modifier = Modifier.width(24.dp), contentAlignment = Alignment.TopCenter) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.successColor))
-                        Box(modifier = Modifier.width(2.dp).height(if (hasStopped) 48.dp else 24.dp).background(sensorColor.copy(alpha = 0.3f)))
-                        if (hasStopped) Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error)) else Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(sensorColor.copy(alpha = 0.3f)))
-                    }
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "Started", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.successColor)
-                        Text(text = timeFormat.format(Date(session.startTime)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (hasStopped) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                            Text(text = durationText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = "Stopped", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
-                            Text(text = timeFormat.format(Date(stopTime!!)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    } else {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "Active", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.successColor, letterSpacing = 1.sp)
-                    }
-                }
-            }
+        if (appIcon.painter != null) {
+            Image(
+                painter = appIcon.painter,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp)),
+            )
+        } else {
+            PetalIconTile(icon = sensorIcon, tint = sensorColor, size = 40.dp)
         }
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = appIcon.name ?: sensorLabel,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(color = sensorColor)) { append(sensorLabel) }
+                    append(" · ")
+                    append(timeFormat.format(Date(session.startTime)))
+                    if (stopped) {
+                        append(" – ")
+                        append(timeFormat.format(Date(session.stopTime!!)))
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Text(
+            text = if (stopped) formatDuration(session.startTime, session.stopTime) else "Active",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (stopped) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.successColor,
+        )
     }
 }
 

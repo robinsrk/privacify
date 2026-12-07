@@ -10,37 +10,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.robin.privacify.ui.expressive.BloomPageBackground
-import dev.robin.privacify.ui.expressive.LocalBloomEnabled
-import dev.robin.privacify.ui.expressive.PetalContainmentShape
+import dev.robin.privacify.ui.expressive.PetalPage
+import dev.robin.privacify.ui.expressive.PetalButton
+import dev.robin.privacify.ui.expressive.PetalCard
 import dev.robin.privacify.ui.expressive.PetalHeader
 import dev.robin.privacify.ui.expressive.PetalSection
-import dev.robin.privacify.ui.theme.ExpressiveLargeIncreased
-import dev.robin.privacify.ui.theme.successColor
+import dev.robin.privacify.ui.expressive.PetalSectionSpacing
 
 @Composable
 fun HostsEditorScreen() {
@@ -55,123 +48,83 @@ fun HostsEditorScreen() {
 		}
 	}
 
-	BloomPageBackground(enabled = LocalBloomEnabled.current) {
-		Column(modifier = Modifier.fillMaxSize()) {
+	PetalPage {
+		Column(
+			modifier = Modifier.fillMaxSize(),
+			verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
+		) {
 			PetalHeader(
-				title = "Hosts Editor",
-				subtitle = null,
+				title = "Hosts editor",
+				subtitle = "Block domains at the system level",
 			)
-			Spacer(modifier = Modifier.height(16.dp))
 
-			PetalSection(title = "Add Block Rule") {
-				Surface(
-					modifier = Modifier.fillMaxWidth(),
-					shape = PetalContainmentShape,
-					color = MaterialTheme.colorScheme.surfaceContainerHigh
-				) {
-					Column(
+			PetalSection(title = "Add a rule") {
+				PetalCard {
+					Row(
 						modifier = Modifier
 							.fillMaxWidth()
-							.padding(16.dp)
+							.padding(12.dp),
+						horizontalArrangement = Arrangement.spacedBy(8.dp),
+						verticalAlignment = Alignment.CenterVertically,
 					) {
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-							verticalAlignment = Alignment.CenterVertically
-						) {
-							OutlinedTextField(
-								value = state.newDomain,
-								onValueChange = { viewModel.onNewDomainChanged(it) },
-								modifier = Modifier.weight(1f),
-								shape = ExpressiveLargeIncreased,
-								singleLine = true,
-								placeholder = { Text("domain.to.block") },
-								colors = OutlinedTextFieldDefaults.colors(
-									focusedBorderColor = MaterialTheme.colorScheme.primary,
-									unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-									focusedContainerColor = MaterialTheme.colorScheme.surface,
-									unfocusedContainerColor = MaterialTheme.colorScheme.surface
-								)
-							)
-							Button(
-								onClick = { viewModel.addBlockRule() },
-								shape = ExpressiveLargeIncreased,
-								colors = ButtonDefaults.buttonColors(
-									containerColor = MaterialTheme.colorScheme.primary,
-									contentColor = MaterialTheme.colorScheme.onPrimary
-								)
-							) {
-								Icon(
-									imageVector = Icons.Outlined.Add,
-									contentDescription = null,
-									modifier = Modifier.size(18.dp)
-								)
-								Spacer(modifier = Modifier.width(4.dp))
+						TextField(
+							value = state.newDomain,
+							onValueChange = { viewModel.onNewDomainChanged(it) },
+							modifier = Modifier.weight(1f),
+							singleLine = true,
+							shape = RoundedCornerShape(16.dp),
+							placeholder = {
 								Text(
-									text = "Add",
-									style = MaterialTheme.typography.labelLarge,
-									fontWeight = FontWeight.Black
+									text = "domain.to.block",
+									style = MaterialTheme.typography.bodyMedium,
+									color = MaterialTheme.colorScheme.onSurfaceVariant,
 								)
-							}
-						}
+							},
+							colors = TextFieldDefaults.colors(
+								focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+								unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+								focusedIndicatorColor = Color.Transparent,
+								unfocusedIndicatorColor = Color.Transparent,
+							),
+						)
+						PetalButton(
+							text = "Add",
+							onClick = { viewModel.addBlockRule() },
+						)
 					}
 				}
 			}
 
-			Spacer(modifier = Modifier.height(16.dp))
-
 			Text(
-				text = "HOSTS CONTENT",
-				style = MaterialTheme.typography.labelMedium,
-				fontWeight = FontWeight.Black,
-				color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
-				modifier = Modifier.padding(start = 4.dp)
+				text = "Hosts file",
+				style = MaterialTheme.typography.labelLarge,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.padding(start = 4.dp),
 			)
-			Spacer(modifier = Modifier.height(8.dp))
 
-			OutlinedTextField(
+			TextField(
 				value = state.content,
 				onValueChange = { viewModel.onContentChanged(it) },
 				modifier = Modifier
 					.fillMaxWidth()
 					.weight(1f),
-				shape = ExpressiveLargeIncreased,
-				textStyle = MaterialTheme.typography.bodySmall.copy(
-					fontWeight = FontWeight.Medium
+				shape = RoundedCornerShape(20.dp),
+				textStyle = MaterialTheme.typography.bodySmall,
+				colors = TextFieldDefaults.colors(
+					focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+					unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+					focusedIndicatorColor = Color.Transparent,
+					unfocusedIndicatorColor = Color.Transparent,
 				),
-				colors = OutlinedTextFieldDefaults.colors(
-					focusedBorderColor = MaterialTheme.colorScheme.primary,
-					unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-					focusedContainerColor = MaterialTheme.colorScheme.surface,
-					unfocusedContainerColor = MaterialTheme.colorScheme.surface
-				)
 			)
 
-			Spacer(modifier = Modifier.height(12.dp))
-
-			Button(
+			PetalButton(
+				text = "Save changes",
 				onClick = { viewModel.saveHosts() },
-				modifier = Modifier
-					.fillMaxWidth()
-					.height(52.dp),
-				shape = ExpressiveLargeIncreased,
-				colors = ButtonDefaults.buttonColors(
-					containerColor = MaterialTheme.colorScheme.successColor,
-					contentColor = MaterialTheme.colorScheme.onPrimary
-				)
-			) {
-				Icon(
-					imageVector = Icons.Outlined.Save,
-					contentDescription = null,
-					modifier = Modifier.size(18.dp)
-				)
-				Spacer(modifier = Modifier.width(8.dp))
-				Text(
-					text = "Save Changes",
-					style = MaterialTheme.typography.labelLarge,
-					fontWeight = FontWeight.Black
-				)
-			}
+				modifier = Modifier.fillMaxWidth(),
+			)
+
+			Spacer(modifier = Modifier.height(4.dp))
 		}
 	}
 }

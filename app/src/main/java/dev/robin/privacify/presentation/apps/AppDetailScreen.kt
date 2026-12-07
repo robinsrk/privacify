@@ -1,8 +1,6 @@
 package dev.robin.privacify.presentation.apps
 
 import android.widget.Toast
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,17 +20,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.Dangerous
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Sensors
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,29 +48,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.animation.core.snap
-import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppRiskLevel
+import dev.robin.privacify.ui.expressive.PetalPage
 import dev.robin.privacify.ui.expressive.PetalBottomSheet
 import dev.robin.privacify.ui.expressive.PetalButton
-import dev.robin.privacify.ui.expressive.PetalContainmentShape
+import dev.robin.privacify.ui.expressive.PetalCard
 import dev.robin.privacify.ui.expressive.PetalDialog
 import dev.robin.privacify.ui.expressive.PetalGroupPosition
 import dev.robin.privacify.ui.expressive.PetalGroupRow
+import dev.robin.privacify.ui.expressive.PetalIconTile
 import dev.robin.privacify.ui.expressive.PetalOutlinedButton
 import dev.robin.privacify.ui.expressive.PetalRowGroup
 import dev.robin.privacify.ui.expressive.PetalSection
+import dev.robin.privacify.ui.expressive.PetalSectionSpacing
+import dev.robin.privacify.ui.theme.cameraColor
+import dev.robin.privacify.ui.theme.locationColor
+import dev.robin.privacify.ui.theme.micColor
+import dev.robin.privacify.ui.theme.riskHighColor
+import dev.robin.privacify.ui.theme.successColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -102,116 +114,143 @@ private fun calculateRiskFromDetails(perms: List<PermissionDetail>, requested: L
 
 @Composable
 private fun AppDetailScreen(app: AppDetailInfo, isRooted: Boolean = false, onAction: (String) -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    PetalPage {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
         ) {
             AppDetailContent(app = app, isRooted = isRooted, onAction = onAction)
         }
     }
 }
 
+/**
+ * App identity plus the three numbers that matter, on one calm card.
+ */
 @Composable
-private fun HeroSection(app: AppDetailInfo, riskColor: Color) {
-    val reduceMotion = LocalReduceMotion.current
-    val corner by animateDpAsState(
-        targetValue = when (app.riskLevel) { AppRiskLevel.High -> 16.dp; AppRiskLevel.Medium -> 22.dp; AppRiskLevel.Low -> 32.dp },
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.8f, stiffness = 300f),
-        label = "hero_morph"
-    )
-    val score = when (app.riskLevel) { AppRiskLevel.High -> 25; AppRiskLevel.Medium -> 55; AppRiskLevel.Low -> 88 }
-    Surface(shape = PetalContainmentShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                val iconPainter = rememberAppIconPainter(app.packageName)
+private fun AppIdentityCard(app: AppDetailInfo, riskColor: Color) {
+    val iconPainter = rememberAppIconPainter(app.packageName)
+
+    PetalCard {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (iconPainter != null) {
+                    Image(
+                        painter = iconPainter,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp)),
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(riskColor.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = app.appName.firstOrNull()?.uppercase() ?: "",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = riskColor,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = app.appName,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = app.packageName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+                RiskBadge(
+                    label = when (app.riskLevel) {
+                        AppRiskLevel.High -> "High risk"
+                        AppRiskLevel.Medium -> "Medium"
+                        AppRiskLevel.Low -> "Low risk"
+                    },
+                    color = riskColor,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                DetailStat(
+                    value = "${app.grantedCount}/${app.totalCount}",
+                    label = "Granted",
+                    modifier = Modifier.weight(1f),
+                )
+                DetailStat(
+                    value = when (app.riskLevel) { AppRiskLevel.High -> "High"; AppRiskLevel.Medium -> "Medium"; AppRiskLevel.Low -> "Low" },
+                    label = "Risk",
+                    tint = riskColor,
+                    modifier = Modifier.weight(1f),
+                )
+                DetailStat(
+                    value = app.permissions.size.toString(),
+                    label = "Sensitive",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailStat(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(text = value, style = MaterialTheme.typography.titleLarge, color = tint)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PermissionsSection(app: AppDetailInfo) {
+    PetalSection(title = "Permissions · ${app.grantedCount} of ${app.totalCount} granted") {
+        if (app.permissions.isEmpty()) {
+            PetalCard {
                 Box(
                     modifier = Modifier
-                        .size(96.dp)
-                        .clip(RoundedCornerShape(corner))
-                        .background(riskColor.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (iconPainter != null) {
-                        Image(painter = iconPainter, contentDescription = app.appName, modifier = Modifier.size(72.dp).clip(RoundedCornerShape(corner)))
-                    } else {
-                        Text(text = app.appName.firstOrNull()?.uppercase() ?: "", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = riskColor)
-                    }
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                SmallWavyRing(score = score, color = riskColor)
-            }
-            Text(text = app.appName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(text = app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            RiskBadge(
-                label = when (app.riskLevel) { AppRiskLevel.High -> "High Risk"; AppRiskLevel.Medium -> "Medium Risk"; AppRiskLevel.Low -> "Low Risk" },
-                color = riskColor
-            )
-        }
-    }
-}
-
-@Composable
-private fun SmallWavyRing(score: Int, color: Color) {
-    val clamped = score.coerceIn(0, 100)
-    Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(progress = { clamped / 100f }, modifier = Modifier.size(72.dp), color = color, trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f), strokeWidth = 6.dp)
-        Text(text = "$clamped", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = color)
-    }
-}
-
-@Composable
-private fun RiskBreakdownCard(app: AppDetailInfo, riskColor: Color) {
-    PetalSection(title = "Risk Breakdown") {
-        Surface(shape = PetalContainmentShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BreakdownPill(label = "${app.grantedCount}/${app.totalCount}", sub = "Granted", color = riskColor, modifier = Modifier.weight(1f))
-                    BreakdownPill(label = when (app.riskLevel) { AppRiskLevel.High -> "High"; AppRiskLevel.Medium -> "Medium"; AppRiskLevel.Low -> "Low" }, sub = "Risk", color = riskColor, modifier = Modifier.weight(1f))
-                    BreakdownPill(label = "${app.permissions.size}", sub = "Sensitive", color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                }
-                app.permissions.filter { it.isGranted }.take(3).forEach { perm ->
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(riskColor))
-                        Text(text = perm.name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text = "Granted", style = MaterialTheme.typography.labelSmall, color = riskColor, fontWeight = FontWeight.Bold)
-                    }
-                }
-                if (app.permissions.none { it.isGranted }) Text(text = "No elevated permissions granted", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-private fun BreakdownPill(label: String, sub: String, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.clip(PetalContainmentShape).background(color.copy(alpha = 0.10f)).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = color)
-        Text(text = sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun PermissionsExpressiveSection(app: AppDetailInfo) {
-    PetalSection(title = "PERMISSIONS (${app.grantedCount} granted of ${app.totalCount})") {
-        if (app.permissions.isEmpty()) {
-            Surface(shape = PetalContainmentShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text(text = "No sensitive permissions detected", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = "No sensitive permissions detected",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         } else {
@@ -224,7 +263,7 @@ private fun PermissionsExpressiveSection(app: AppDetailInfo) {
                         index == lastIndex -> PetalGroupPosition.BOTTOM
                         else -> PetalGroupPosition.MIDDLE
                     }
-                    ExpressivePermissionRow(title = perm.name, description = perm.description, isGranted = perm.isGranted, position = position)
+                    PermissionRow(title = perm.name, description = perm.description, isGranted = perm.isGranted, position = position)
                 }
             }
         }
@@ -232,57 +271,85 @@ private fun PermissionsExpressiveSection(app: AppDetailInfo) {
 }
 
 @Composable
-private fun ExpressivePermissionRow(title: String, description: String, isGranted: Boolean, position: PetalGroupPosition) {
+private fun PermissionRow(title: String, description: String, isGranted: Boolean, position: PetalGroupPosition) {
+    val lower = title.lowercase()
     val icon: ImageVector = when {
-        title.lowercase().contains("camera") -> Icons.Outlined.CameraAlt
-        title.lowercase().contains("location") -> Icons.Outlined.LocationOn
-        title.lowercase().contains("record") || title.lowercase().contains("audio") -> Icons.Outlined.Mic
+        lower.contains("camera") -> Icons.Outlined.CameraAlt
+        lower.contains("location") -> Icons.Outlined.LocationOn
+        lower.contains("record") || lower.contains("audio") || lower.contains("mic") -> Icons.Outlined.Mic
+        lower.contains("contact") -> Icons.Outlined.Contacts
+        lower.contains("call") -> Icons.Outlined.Call
+        lower.contains("phone") -> Icons.Outlined.PhoneAndroid
+        lower.contains("sms") || lower.contains("message") -> Icons.Outlined.Sms
+        lower.contains("internet") || lower.contains("network") -> Icons.Outlined.Wifi
+        lower.contains("notification") -> Icons.Outlined.Notifications
+        lower.contains("photo") || lower.contains("image") -> Icons.Outlined.PhotoLibrary
+        lower.contains("file") || lower.contains("storage") -> Icons.Outlined.Folder
+        lower.contains("calendar") -> Icons.Outlined.CalendarMonth
         else -> Icons.Outlined.Sensors
     }
+    val iconTint = when {
+        lower.contains("camera") -> MaterialTheme.colorScheme.cameraColor
+        lower.contains("location") -> MaterialTheme.colorScheme.locationColor
+        lower.contains("record") || lower.contains("audio") || lower.contains("mic") -> MaterialTheme.colorScheme.micColor
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     PetalGroupRow(
         icon = icon,
-        iconTint = if (isGranted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        iconTint = iconTint,
         title = title,
         subtitle = description,
         position = position,
-        trailing = { PermissionStatusPill(isGranted = isGranted) }
+        trailing = { PermissionStatus(isGranted = isGranted) },
     )
 }
 
 @Composable
-private fun PermissionStatusPill(isGranted: Boolean) {
-    val color = if (isGranted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(color.copy(alpha = 0.12f))
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-    ) {
-        Text(text = if (isGranted) "Granted" else "Denied", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = color)
+private fun PermissionStatus(isGranted: Boolean) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (isGranted) {
+            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(color))
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Text(
+            text = if (isGranted) "Granted" else "Denied",
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+        )
     }
 }
 
 @Composable
 private fun SensorTimelineSection(packageName: String) {
     val context = LocalContext.current
-    val events = remember(packageName) { SensorLogRepository(context.applicationContext).getEvents().filter { it.appPackage == packageName }.sortedByDescending { it.timestamp }.take(20) }
-    Surface(shape = PetalContainmentShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(imageVector = Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Text(text = "Sensor Timeline", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-            }
+    val events = remember(packageName) {
+        SensorLogRepository(context.applicationContext).getEvents()
+            .filter { it.appPackage == packageName }
+            .sortedByDescending { it.timestamp }
+            .take(12)
+    }
+
+    PetalSection(title = "Sensor activity") {
+        PetalCard {
             if (events.isEmpty()) {
-                Text(text = "No sensor usage recorded for this app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "No sensor usage recorded for this app",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    events.forEachIndexed { idx, ev ->
-                        TimelineStep(event = ev, isLast = idx == events.lastIndex)
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    events.forEach { event ->
+                        TimelineRow(event = event)
                     }
                 }
             }
@@ -291,25 +358,51 @@ private fun SensorTimelineSection(packageName: String) {
 }
 
 @Composable
-private fun TimelineStep(event: SensorEvent, isLast: Boolean) {
-    val color = when (event.type) { SensorEvent.TYPE_CAMERA -> MaterialTheme.colorScheme.error; SensorEvent.TYPE_MIC -> MaterialTheme.colorScheme.primary; else -> MaterialTheme.colorScheme.tertiary }
-    val icon = when (event.type) { SensorEvent.TYPE_CAMERA -> Icons.Outlined.CameraAlt; SensorEvent.TYPE_MIC -> Icons.Outlined.Mic; else -> Icons.Outlined.LocationOn }
-    val time = remember(event.timestamp) { SimpleDateFormat("MMM dd, HH:mm:ss", Locale.getDefault()).format(Date(event.timestamp)) }
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(32.dp)) {
-            Box(modifier = Modifier.size(32.dp).clip(CircleShape).background(color.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp)) }
-            if (!isLast) Box(modifier = Modifier.width(2.dp).height(24.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
+private fun TimelineRow(event: SensorEvent) {
+    val color = when (event.type) {
+        SensorEvent.TYPE_CAMERA -> MaterialTheme.colorScheme.cameraColor
+        SensorEvent.TYPE_MIC -> MaterialTheme.colorScheme.micColor
+        else -> MaterialTheme.colorScheme.locationColor
+    }
+    val icon = when (event.type) {
+        SensorEvent.TYPE_CAMERA -> Icons.Outlined.CameraAlt
+        SensorEvent.TYPE_MIC -> Icons.Outlined.Mic
+        else -> Icons.Outlined.LocationOn
+    }
+    val label = when (event.type) {
+        SensorEvent.TYPE_CAMERA -> "Camera"
+        SensorEvent.TYPE_MIC -> "Microphone"
+        else -> "Location"
+    }
+    val time = remember(event.timestamp) {
+        SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(event.timestamp))
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PetalIconTile(icon = icon, tint = color, size = 36.dp)
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = time,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f).padding(top = 6.dp, bottom = if (isLast) 0.dp else 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = event.type, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Black, color = color)
-                Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (event.isStart) color.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                    Text(text = event.action, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = if (event.isStart) color else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Text(text = time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text(
+            text = if (event.isStart) "Started" else "Stopped",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (event.isStart) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -329,11 +422,20 @@ fun AppDetailBottomSheet(packageName: String, onDismiss: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
-                AppDetailContent(app = current, isRooted = isRooted, onAction = { when (it) { "revoke" -> viewModel.forceRevokePermissions(); "freeze" -> viewModel.freezeApp(); "sensors" -> viewModel.blockSensorAccess() } })
-                Spacer(modifier = Modifier.height(24.dp))
+                AppDetailContent(
+                    app = current,
+                    isRooted = isRooted,
+                    onAction = {
+                        when (it) {
+                            "revoke" -> viewModel.forceRevokePermissions()
+                            "freeze" -> viewModel.freezeApp()
+                            "sensors" -> viewModel.blockSensorAccess()
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -342,9 +444,8 @@ fun AppDetailBottomSheet(packageName: String, onDismiss: () -> Unit) {
 @Composable
 private fun AppDetailContent(app: AppDetailInfo, isRooted: Boolean = false, onAction: (String) -> Unit) {
     val riskColor = appRiskColor(app.riskLevel)
-    HeroSection(app = app, riskColor = riskColor)
-    RiskBreakdownCard(app = app, riskColor = riskColor)
-    PermissionsExpressiveSection(app = app)
+    AppIdentityCard(app = app, riskColor = riskColor)
+    PermissionsSection(app = app)
     SensorTimelineSection(packageName = app.packageName)
     AdvancedControls(isRooted = isRooted, onAction = onAction)
 }
@@ -354,56 +455,93 @@ private fun AdvancedControls(isRooted: Boolean = false, onAction: (String) -> Un
     var showConfirmDialog by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf("") }
     var pendingActionId by remember { mutableStateOf("") }
+
     if (showConfirmDialog) {
         PetalDialog(onDismiss = { showConfirmDialog = false }) {
-            Text("Confirm Root Action", fontWeight = FontWeight.Black)
-            Text("This action requires root privileges and may affect system stability. Are you sure you want to $pendingAction?")
+            Text(
+                text = "Confirm root action",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "This action requires root privileges and may affect system stability. Are you sure you want to $pendingAction?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 PetalOutlinedButton(text = "Cancel", onClick = { showConfirmDialog = false })
                 PetalButton(text = "Execute", onClick = { showConfirmDialog = false; onAction(pendingActionId) })
             }
         }
     }
-    PetalSection(title = "ADVANCED CONTROLS") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
-                    Text(text = "ROOT ONLY", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.error)
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AdvancedActionCard(icon = Icons.Outlined.Block, title = "Force Revoke Permissions", description = if (isRooted) "Bypass system restrictions" else "Requires root access", enabled = isRooted, onClick = { pendingAction = "force revoke permissions"; pendingActionId = "revoke"; showConfirmDialog = true })
-                AdvancedActionCard(icon = Icons.Outlined.Dangerous, title = "Freeze App State", description = if (isRooted) "Suspend execution entirely" else "Requires root access", enabled = isRooted, onClick = { pendingAction = "freeze this app"; pendingActionId = "freeze"; showConfirmDialog = true })
-                AdvancedActionCard(icon = Icons.Outlined.Sensors, title = "Block Sensor Access", description = if (isRooted) "Disable Gyro, GPS & Accel" else "Requires root access", enabled = isRooted, onClick = { pendingAction = "block sensor access"; pendingActionId = "sensors"; showConfirmDialog = true })
-            }
+
+    PetalSection(title = "Advanced · root only") {
+        PetalRowGroup {
+            AdvancedActionRow(
+                icon = Icons.Outlined.Block,
+                title = "Force revoke permissions",
+                description = if (isRooted) "Bypass system restrictions" else "Requires root access",
+                enabled = isRooted,
+                onClick = { pendingAction = "force revoke permissions"; pendingActionId = "revoke"; showConfirmDialog = true },
+            )
+            AdvancedActionRow(
+                icon = Icons.Outlined.Dangerous,
+                title = "Freeze app state",
+                description = if (isRooted) "Suspend execution entirely" else "Requires root access",
+                enabled = isRooted,
+                onClick = { pendingAction = "freeze this app"; pendingActionId = "freeze"; showConfirmDialog = true },
+            )
+            AdvancedActionRow(
+                icon = Icons.Outlined.Sensors,
+                title = "Block sensor access",
+                description = if (isRooted) "Disable gyro, GPS and accelerometer" else "Requires root access",
+                enabled = isRooted,
+                onClick = { pendingAction = "block sensor access"; pendingActionId = "sensors"; showConfirmDialog = true },
+            )
         }
     }
 }
 
 @Composable
-private fun AdvancedActionCard(icon: ImageVector, title: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val alpha = if (enabled) 1f else 0.45f
+private fun AdvancedActionRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(PetalContainmentShape)
-            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.06f * alpha))
-            .clickable(enabled = enabled) { onClick() }
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.45f)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp)) }
+        PetalIconTile(icon = icon, tint = MaterialTheme.colorScheme.riskHighColor)
+        Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Black)
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Box(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 6.dp)) { Text(text = "Action", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.error) }
+        Spacer(modifier = Modifier.width(12.dp))
+        Icon(
+            imageVector = Icons.Filled.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
