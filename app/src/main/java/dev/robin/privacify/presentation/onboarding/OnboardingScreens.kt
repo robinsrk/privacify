@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material.icons.rounded.WifiOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -49,11 +48,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -80,8 +75,20 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.domain.onboarding.OnboardingStep
 import dev.robin.privacify.ui.components.PrivacifyBadge
-import dev.robin.privacify.ui.components.PrivacifyExpressiveCard
 import dev.robin.privacify.ui.components.PrivacifyIconBox
+import dev.robin.privacify.ui.expressive.BloomPageBackground
+import dev.robin.privacify.ui.expressive.LocalBloomEnabled
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
+import dev.robin.privacify.ui.expressive.PetalButton
+import dev.robin.privacify.ui.expressive.PetalContainmentShape
+import dev.robin.privacify.ui.expressive.PetalDialog
+import dev.robin.privacify.ui.expressive.PetalGroupPosition
+import dev.robin.privacify.ui.expressive.PetalHeader
+import dev.robin.privacify.ui.expressive.PetalGroupRow
+import dev.robin.privacify.ui.expressive.PetalMotionKind
+import dev.robin.privacify.ui.expressive.PetalRowGroup
+import dev.robin.privacify.ui.expressive.PetalSwitch
+import dev.robin.privacify.ui.expressive.petalSpatial
 import dev.robin.privacify.ui.theme.successColor
 import kotlinx.coroutines.launch
 
@@ -93,11 +100,12 @@ fun OnboardingRoute(onFinished: () -> Unit) {
     val steps = OnboardingStep.entries
     val pagerState = rememberPagerState(initialPage = state.step.ordinal, pageCount = { steps.size })
     val scope = rememberCoroutineScope()
+    val reduceMotion = LocalReduceMotion.current
     LaunchedEffect(state.step) {
-        if (pagerState.currentPage != state.step.ordinal) pagerState.animateScrollToPage(state.step.ordinal)
+        if (pagerState.currentPage != state.step.ordinal) pagerState.animateScrollToPage(state.step.ordinal, animationSpec = petalSpatial(PetalMotionKind.DEFAULT, reduceMotion))
     }
-    Surface(modifier = Modifier.fillMaxSize().statusBarsPadding(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize()) {
+    BloomPageBackground(enabled = LocalBloomEnabled.current) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f), userScrollEnabled = false) { page ->
                 when (steps[page]) {
                     OnboardingStep.Welcome -> WelcomeStepContent(onContinue = viewModel::onWelcomeContinue)
@@ -125,11 +133,11 @@ private fun PagerDots(current: Int, total: Int, modifier: Modifier = Modifier) {
 private fun StepNavigation(showBack: Boolean, onBack: () -> Unit, buttonText: String, onContinue: () -> Unit, enabled: Boolean = true) {
     Row(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         if (showBack) {
-            OutlinedButton(onClick = onBack, modifier = Modifier.size(56.dp), shape = CircleShape, colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface), border = ButtonDefaults.outlinedButtonBorder) {
+            OutlinedButton(onClick = onBack, modifier = Modifier.size(56.dp), shape = PetalContainmentShape, colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface), border = ButtonDefaults.outlinedButtonBorder) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
             }
         }
-        Button(onClick = onContinue, enabled = enabled, modifier = Modifier.weight(1f).height(56.dp), shape = RoundedCornerShape(20.dp), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) {
+        Button(onClick = onContinue, enabled = enabled, modifier = Modifier.weight(1f).height(56.dp), shape = PetalContainmentShape, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) {
             Text(text = buttonText, fontWeight = FontWeight.Black, fontSize = 16.sp)
             Spacer(Modifier.width(8.dp))
             Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
@@ -146,14 +154,14 @@ private fun WelcomeStepContent(onContinue: () -> Unit) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primaryContainer), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY))),
+                    modifier = Modifier.fillMaxWidth().height(220.dp).clip(PetalContainmentShape).background(Brush.linearGradient(colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primaryContainer), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(modifier = Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                        Icon(imageVector = Icons.Rounded.Shield, contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
+                    Box(modifier = Modifier.size(96.dp).clip(PetalContainmentShape).background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                        Icon(imageVector = Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(56.dp))
                     }
-                    Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.22f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        Text(text = "Stride • Expressive", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = Color.White)
+                    Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Text(text = "Stride • Expressive", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary)
                     }
                 }
                 Spacer(Modifier.height(24.dp))
@@ -161,7 +169,7 @@ private fun WelcomeStepContent(onContinue: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(text = "by Robin", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f), textAlign = TextAlign.Center)
                 Spacer(Modifier.height(24.dp))
-                Row(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable { expanded = true }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.clip(PetalContainmentShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable { expanded = true }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(imageVector = Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(12.dp))
                     Text(text = selectedLanguage, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
@@ -173,7 +181,7 @@ private fun WelcomeStepContent(onContinue: () -> Unit) {
                 }
             }
         }
-        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(20.dp), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) {
+        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(56.dp), shape = PetalContainmentShape, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) {
             Text(text = "Let's begin", fontWeight = FontWeight.Black, fontSize = 16.sp)
             Spacer(Modifier.width(8.dp))
             Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
@@ -187,24 +195,25 @@ private fun AcknowledgementStepContent(onBack: () -> Unit, onContinue: () -> Uni
     Column(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(24.dp))
-            Text(text = "Privacy Disclaimer", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight(800), color = MaterialTheme.colorScheme.onBackground)
-            Spacer(Modifier.height(12.dp))
-            Text(text = "Privacify requires certain permissions to monitor and block unauthorized access to your sensors and data.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+            PetalHeader(title = "Privacy Disclaimer", subtitle = "Privacify requires certain permissions to monitor and block unauthorized access to your sensors and data.")
             Spacer(Modifier.height(24.dp))
-            PrivacifyExpressiveCard {
-                Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text(text = "What we need:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.height(8.dp))
-                    Text(text = "• Usage Access — to detect which apps are currently active\n• Notifications — to alert you when sensors are accessed\n• Root/Shizuku — optional, for advanced system-level protection", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            PrivacifyExpressiveCard {
-                Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text(text = "Your privacy matters:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.height(8.dp))
-                    Text(text = "We do not collect, store, or share any personal data. All monitoring happens locally on your device.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            PetalRowGroup {
+                PetalGroupRow(
+                    icon = null,
+                    iconTint = null,
+                    title = "What we need:",
+                    subtitle = "• Usage Access — to detect which apps are currently active\n• Notifications — to alert you when sensors are accessed\n• Root/Shizuku — optional, for advanced system-level protection",
+                    position = PetalGroupPosition.TOP,
+                    trailing = {},
+                )
+                PetalGroupRow(
+                    icon = null,
+                    iconTint = null,
+                    title = "Your privacy matters:",
+                    subtitle = "We do not collect, store, or share any personal data. All monitoring happens locally on your device.",
+                    position = PetalGroupPosition.BOTTOM,
+                    trailing = {},
+                )
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -225,19 +234,29 @@ private fun SystemCheckStepContent(state: OnboardingUiState, onCheckPermissions:
     }
     val notificationLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.RequestPermission()) { onCheckPermissions(context) }
     if (showRootGuide) {
-        AlertDialog(onDismissRequest = { showRootGuide = false }, title = { Text(text = "Grant Root Access", fontWeight = FontWeight.Bold) }, text = { Text(text = "Root access allows Privacify to directly control hardware sensors for maximum privacy protection.\n\nTo grant root access:\n1. Install Magisk or KernelSU on your device\n2. Approve the root request when prompted\n3. Return here to verify") }, confirmButton = { TextButton(onClick = { showRootGuide = false }) { Text("Got it") } })
+        PetalDialog(onDismiss = { showRootGuide = false }) {
+            Text(text = "Grant Root Access", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(text = "Root access allows Privacify to directly control hardware sensors for maximum privacy protection.\n\nTo grant root access:\n1. Install Magisk or KernelSU on your device\n2. Approve the root request when prompted\n3. Return here to verify", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                PetalButton(text = "Got it", onClick = { showRootGuide = false })
+            }
+        }
     }
     if (showShizukuGuide) {
-        AlertDialog(onDismissRequest = { showShizukuGuide = false }, title = { Text(text = "Grant Shizuku Permission", fontWeight = FontWeight.Bold) }, text = { Text(text = "Shizuku allows Privacify to control system sensors without full root access.\n\nTo set up Shizuku:\n1. Install Shizuku from Google Play\n2. Open Shizuku and start the service\n3. Grant permission to Privacify when prompted\n4. Return here to verify") }, confirmButton = { TextButton(onClick = { showShizukuGuide = false }) { Text("Got it") } })
+        PetalDialog(onDismiss = { showShizukuGuide = false }) {
+            Text(text = "Grant Shizuku Permission", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(text = "Shizuku allows Privacify to control system sensors without full root access.\n\nTo set up Shizuku:\n1. Install Shizuku from Google Play\n2. Open Shizuku and start the service\n3. Grant permission to Privacify when prompted\n4. Return here to verify", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                PetalButton(text = "Got it", onClick = { showShizukuGuide = false })
+            }
+        }
     }
     Column(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(24.dp))
-            Text(text = "Required Access", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight(800), color = MaterialTheme.colorScheme.onBackground)
-            Spacer(Modifier.height(12.dp))
-            Text(text = "Grant the following permissions for full functionality.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+            PetalHeader(title = "Required Access", subtitle = "Grant the following permissions for full functionality.")
             Spacer(Modifier.height(24.dp))
-            Column(modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.surfaceContainerHigh), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Column(modifier = Modifier.clip(PetalContainmentShape).background(MaterialTheme.colorScheme.surfaceContainerHigh), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 PermissionToggleItem(icon = Icons.Rounded.AdminPanelSettings, title = "Usage Access", subtitle = "Detect active apps to apply privacy rules", checked = state.usageAccessGranted, onClick = { if (!state.usageAccessGranted) { val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS); context.startActivity(intent) } })
                 if (Build.VERSION.SDK_INT >= 33) {
                     PermissionToggleItem(icon = Icons.Rounded.Notifications, title = "Notifications", subtitle = "Get alerts when sensors are accessed", checked = state.notificationPermissionGranted, onClick = { if (!state.notificationPermissionGranted) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) })
@@ -268,7 +287,7 @@ private fun PermissionToggleItem(icon: ImageVector, title: String, subtitle: Str
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(16.dp))
-        Switch(checked = checked, onCheckedChange = { onClick() }, colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.onPrimary, checkedTrackColor = MaterialTheme.colorScheme.primary, uncheckedThumbColor = MaterialTheme.colorScheme.outline, uncheckedTrackColor = MaterialTheme.colorScheme.surfaceBright))
+        PetalSwitch(checked = checked, onCheckedChange = { onClick() })
     }
 }
 
@@ -285,22 +304,23 @@ private fun FeatureIntroStepContent(onBack: () -> Unit, onContinue: () -> Unit) 
     Column(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(24.dp))
-            Text(text = "Feature\nIntroduction", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight(800), color = MaterialTheme.colorScheme.onBackground)
-            Spacer(Modifier.height(12.dp))
-            Text(text = "Protect your digital life with our comprehensive suite of privacy tools.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+            PetalHeader(title = "Feature\nIntroduction", subtitle = "Protect your digital life with our comprehensive suite of privacy tools.")
             Spacer(Modifier.height(24.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                features.forEach { feature ->
-                    PrivacifyExpressiveCard {
-                        Row(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            PrivacifyIconBox(icon = feature.icon, tint = feature.color, background = feature.color.copy(alpha = 0.12f))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = feature.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                Spacer(Modifier.height(2.dp))
-                                Text(text = feature.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
+            PetalRowGroup {
+                features.forEachIndexed { index, feature ->
+                    PetalGroupRow(
+                        icon = feature.icon,
+                        iconTint = feature.color,
+                        title = feature.title,
+                        subtitle = feature.description,
+                        position = when {
+                            features.size == 1 -> PetalGroupPosition.SINGLE
+                            index == 0 -> PetalGroupPosition.TOP
+                            index == features.lastIndex -> PetalGroupPosition.BOTTOM
+                            else -> PetalGroupPosition.MIDDLE
+                        },
+                        trailing = {},
+                    )
                 }
             }
             Spacer(Modifier.height(24.dp))
