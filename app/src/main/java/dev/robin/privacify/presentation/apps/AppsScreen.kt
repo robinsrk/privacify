@@ -205,8 +205,9 @@ fun AppsScreen(initialQuery: String? = null) {
                     items(items = groups) { group ->
                         PetalRowGroup {
                             group.forEach { app ->
-                                // Protected apps cannot join a batch, so their row is inert
-                                // while selecting.
+                                // Protected apps cannot join a batch, so their row stays
+                                // inert while selecting — but says why instead of failing
+                                // silently.
                                 val blocked = state.selectionMode && viewModel.isProtected(app.packageName)
                                 val longPress: (() -> Unit)? = if (!blocked && !state.selectionMode) {
                                     { viewModel.enterSelection(app.packageName) }
@@ -217,7 +218,11 @@ fun AppsScreen(initialQuery: String? = null) {
                                     app = app,
                                     onClick = {
                                         when {
-                                            blocked -> Unit
+                                            blocked -> Toast.makeText(
+                                                context,
+                                                "Protected apps can't be changed in a batch",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
                                             state.selectionMode -> viewModel.toggleSelection(app.packageName)
                                             else -> selectedApp = app
                                         }
@@ -346,7 +351,6 @@ private fun BatchActionBar(
 ) {
     val plan = remember(apps, selection) { freezePlan(apps, selection) }
     val freeze = plan?.freeze ?: true
-    val hasSelection = selection.isNotEmpty()
 
     PetalCard {
         Column(
@@ -391,7 +395,7 @@ private fun BatchActionBar(
                 BatchActionButton(
                     icon = Icons.Outlined.Delete,
                     label = "Uninstall",
-                    enabled = hasSelection && !batch.running,
+                    enabled = !batch.running,
                     onClick = { onAction(BatchAction.UNINSTALL) },
                 )
                 BatchActionButton(
@@ -403,13 +407,13 @@ private fun BatchActionBar(
                 BatchActionButton(
                     icon = Icons.Outlined.CleaningServices,
                     label = "Clear cache",
-                    enabled = hasSelection && !batch.running,
+                    enabled = !batch.running,
                     onClick = { onAction(BatchAction.CLEAR_CACHE) },
                 )
                 BatchActionButton(
                     icon = Icons.Outlined.StopCircle,
                     label = "Force stop",
-                    enabled = hasSelection && !batch.running,
+                    enabled = !batch.running,
                     onClick = { onAction(BatchAction.FORCE_STOP) },
                 )
             }

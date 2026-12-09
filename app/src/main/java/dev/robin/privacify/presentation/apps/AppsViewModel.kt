@@ -147,7 +147,7 @@ class AppsViewModel(
 			} else {
 				current.selected + packageName
 			}
-			current.copy(selectionMode = true, selected = selected)
+			current.copy(selectionMode = selected.isNotEmpty(), selected = selected)
 		}
 	}
 
