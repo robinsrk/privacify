@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.domain.apps.AppRiskLevel
@@ -72,6 +74,10 @@ fun AppsScreen(initialQuery: String? = null) {
     LaunchedEffect(query) { viewModel.onQueryChanged(query) }
 
     val groups = remember(state.filteredApps) { state.filteredApps.chunked(8) }
+
+    // Installers and uninstall dialogs return before the package state settles, so
+    // a broadcast can be missed; rescanning on resume recovers the list.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
     PetalPage {
         Column(modifier = Modifier.fillMaxSize()) {

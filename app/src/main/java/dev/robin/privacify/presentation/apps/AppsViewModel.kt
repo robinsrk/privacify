@@ -72,6 +72,10 @@ class AppsViewModel(
 		}
 	}
 
+	fun refresh() {
+		viewModelScope.launch { scanner.refresh() }
+	}
+
 	companion object {
 		fun factory(context: Context): ViewModelProvider.Factory {
 			return object : ViewModelProvider.Factory {

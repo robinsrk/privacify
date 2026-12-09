@@ -11,6 +11,7 @@ data class AppPrivacyInfo(
 	val appName: String,
 	val riskLevel: AppRiskLevel,
 	val permissionsSummary: String,
-	val permissionIcons: List<String>
+	val permissionIcons: List<String>,
+	val enabled: Boolean = true
 )
 

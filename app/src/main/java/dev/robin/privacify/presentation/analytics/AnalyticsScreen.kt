@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.data.sensorlog.SensorEvent
@@ -76,6 +78,9 @@ fun AnalyticsScreen(
     val viewModel: AnalyticsViewModel = viewModel(factory = AnalyticsViewModel.factory(context))
     val state by viewModel.state.collectAsState()
     var selectedApp by remember { mutableStateOf<AppPrivacyInfo?>(null) }
+
+    // The analytics are derived from the app list, so they need the same rescan.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
     PetalPage {
         Column(

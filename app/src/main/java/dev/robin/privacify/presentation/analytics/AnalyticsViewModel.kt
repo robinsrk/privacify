@@ -44,6 +44,10 @@ class AnalyticsViewModel(
 		}
 	}
 
+	fun refresh() {
+		viewModelScope.launch { scanner.refresh() }
+	}
+
 	private fun computeState(
 		apps: List<AppPrivacyInfo>
 	): AnalyticsUiState {
