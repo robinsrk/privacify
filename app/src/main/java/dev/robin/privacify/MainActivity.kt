@@ -147,6 +147,11 @@ class MainActivity : ComponentActivity() {
 							try {
 								dev.robin.privacify.core.root.RootManagerProvider.instance.refresh()
 							} catch (_: Exception) {}
+							try {
+								// Lets an app-detail action that was waiting for Shizuku retry.
+								dev.robin.privacify.core.provider.AppControlProvider.get(this@MainActivity)
+									.refreshCapabilities(probeRoot = false)
+							} catch (_: Exception) {}
 						}
 					} else {
 						Log.d("MainActivity", "Shizuku permission denied")

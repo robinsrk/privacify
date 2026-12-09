@@ -61,6 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppRiskLevel
+import dev.robin.privacify.domain.apps.ShellBackend
 import dev.robin.privacify.ui.expressive.PetalPage
 import dev.robin.privacify.ui.expressive.PetalBottomSheet
 import dev.robin.privacify.ui.expressive.PetalButton
@@ -82,19 +83,19 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-data class PermissionDetail(val name: String, val description: String, val isGranted: Boolean)
-data class AppDetailInfo(val packageName: String, val appName: String, val riskLevel: AppRiskLevel, val permissions: List<PermissionDetail>, val grantedCount: Int, val totalCount: Int)
+data class PermissionDetail(val permission: String, val name: String, val description: String, val isGranted: Boolean)
+data class AppDetailInfo(val packageName: String, val appName: String, val riskLevel: AppRiskLevel, val permissions: List<PermissionDetail>, val grantedCount: Int, val totalCount: Int, val enabled: Boolean)
 
 @Composable
 fun AppDetailRoute(packageName: String) {
     val context = LocalContext.current
     val viewModel: AppDetailViewModel = viewModel(factory = AppDetailViewModel.factory(packageName, context))
     val app by viewModel.state.collectAsState()
-    val isRooted by viewModel.isRooted.collectAsState()
+    val capabilities by viewModel.capabilities.collectAsState()
     val actionResult by viewModel.actionResult.collectAsState()
     LaunchedEffect(actionResult) { actionResult?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); viewModel.clearActionResult() } }
     val current = app
-    if (current != null) AppDetailScreen(app = current, isRooted = isRooted, onAction = { when (it) { "revoke" -> viewModel.forceRevokePermissions(); "freeze" -> viewModel.freezeApp(); "sensors" -> viewModel.blockSensorAccess() } })
+    if (current != null) AppDetailScreen(app = current, hasPrivilege = capabilities.effectiveBackend != ShellBackend.NONE, onAction = viewModel::perform)
 }
 
 private fun calculateRiskFromDetails(perms: List<PermissionDetail>, requested: List<String>): AppRiskLevel {
@@ -113,7 +114,7 @@ private fun calculateRiskFromDetails(perms: List<PermissionDetail>, requested: L
 }
 
 @Composable
-private fun AppDetailScreen(app: AppDetailInfo, isRooted: Boolean = false, onAction: (String) -> Unit) {
+private fun AppDetailScreen(app: AppDetailInfo, hasPrivilege: Boolean = false, onAction: (String) -> Unit) {
     PetalPage {
         Column(
             modifier = Modifier
@@ -121,7 +122,7 @@ private fun AppDetailScreen(app: AppDetailInfo, isRooted: Boolean = false, onAct
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
         ) {
-            AppDetailContent(app = app, isRooted = isRooted, onAction = onAction)
+            AppDetailContent(app = app, hasPrivilege = hasPrivilege, onAction = onAction)
         }
     }
 }
@@ -411,7 +412,7 @@ fun AppDetailBottomSheet(packageName: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val viewModel: AppDetailViewModel = viewModel(key = packageName, factory = AppDetailViewModel.factory(packageName, context))
     val app by viewModel.state.collectAsState()
-    val isRooted by viewModel.isRooted.collectAsState()
+    val capabilities by viewModel.capabilities.collectAsState()
     val actionResult by viewModel.actionResult.collectAsState()
     LaunchedEffect(actionResult) { actionResult?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); viewModel.clearActionResult() } }
 
@@ -426,14 +427,8 @@ fun AppDetailBottomSheet(packageName: String, onDismiss: () -> Unit) {
             ) {
                 AppDetailContent(
                     app = current,
-                    isRooted = isRooted,
-                    onAction = {
-                        when (it) {
-                            "revoke" -> viewModel.forceRevokePermissions()
-                            "freeze" -> viewModel.freezeApp()
-                            "sensors" -> viewModel.blockSensorAccess()
-                        }
-                    },
+                    hasPrivilege = capabilities.effectiveBackend != ShellBackend.NONE,
+                    onAction = viewModel::perform,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -442,16 +437,16 @@ fun AppDetailBottomSheet(packageName: String, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun AppDetailContent(app: AppDetailInfo, isRooted: Boolean = false, onAction: (String) -> Unit) {
+private fun AppDetailContent(app: AppDetailInfo, hasPrivilege: Boolean = false, onAction: (String) -> Unit) {
     val riskColor = appRiskColor(app.riskLevel)
     AppIdentityCard(app = app, riskColor = riskColor)
     PermissionsSection(app = app)
     SensorTimelineSection(packageName = app.packageName)
-    AdvancedControls(isRooted = isRooted, onAction = onAction)
+    AdvancedControls(hasPrivilege = hasPrivilege, onAction = onAction)
 }
 
 @Composable
-private fun AdvancedControls(isRooted: Boolean = false, onAction: (String) -> Unit) {
+private fun AdvancedControls(hasPrivilege: Boolean = false, onAction: (String) -> Unit) {
     var showConfirmDialog by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf("") }
     var pendingActionId by remember { mutableStateOf("") }
@@ -484,23 +479,23 @@ private fun AdvancedControls(isRooted: Boolean = false, onAction: (String) -> Un
             AdvancedActionRow(
                 icon = Icons.Outlined.Block,
                 title = "Force revoke permissions",
-                description = if (isRooted) "Bypass system restrictions" else "Requires root access",
-                enabled = isRooted,
+                description = if (hasPrivilege) "Bypass system restrictions" else "Requires root access",
+                enabled = hasPrivilege,
                 onClick = { pendingAction = "force revoke permissions"; pendingActionId = "revoke"; showConfirmDialog = true },
             )
             AdvancedActionRow(
                 icon = Icons.Outlined.Dangerous,
                 title = "Freeze app state",
-                description = if (isRooted) "Suspend execution entirely" else "Requires root access",
-                enabled = isRooted,
+                description = if (hasPrivilege) "Suspend execution entirely" else "Requires root access",
+                enabled = hasPrivilege,
                 onClick = { pendingAction = "freeze this app"; pendingActionId = "freeze"; showConfirmDialog = true },
             )
             AdvancedActionRow(
                 icon = Icons.Outlined.Sensors,
                 title = "Block sensor access",
-                description = if (isRooted) "Disable gyro, GPS and accelerometer" else "Requires root access",
-                enabled = isRooted,
-                onClick = { pendingAction = "block sensor access"; pendingActionId = "sensors"; showConfirmDialog = true },
+                description = if (hasPrivilege) "Disable gyro, GPS and accelerometer" else "Requires root access",
+                enabled = hasPrivilege,
+                onClick = { pendingAction = "block sensor access"; pendingActionId = "sensor"; showConfirmDialog = true },
             )
         }
     }

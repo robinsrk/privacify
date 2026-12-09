@@ -6,42 +6,153 @@ import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import dev.robin.privacify.core.provider.AppControlProvider
+import dev.robin.privacify.data.apps.SystemPermissionScanner
+import dev.robin.privacify.domain.apps.AppControlCapabilities
+import dev.robin.privacify.domain.apps.AppControlRepository
 import dev.robin.privacify.domain.apps.AppRiskLevel
-import dev.robin.privacify.domain.root.RootManager
+import dev.robin.privacify.domain.apps.ExportedApk
+import dev.robin.privacify.domain.apps.PermissionScanner
+import dev.robin.privacify.domain.apps.ShellBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class AppDetailViewModel(
     private val packageName: String,
+    private val appContext: Context,
     private val packageManager: PackageManager,
-    private val rootManager: RootManager
+    private val repository: AppControlRepository,
+    private val scanner: PermissionScanner,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow<AppDetailInfo?>(null)
     val state: StateFlow<AppDetailInfo?> = mutableState
 
-    private val _isRooted = MutableStateFlow(false)
-    val isRooted: StateFlow<Boolean> = _isRooted
+    val capabilities: StateFlow<AppControlCapabilities> = repository.capabilities
 
     private val _actionResult = MutableStateFlow<String?>(null)
     val actionResult: StateFlow<String?> = _actionResult
 
+    private val _sensorBlocked = MutableStateFlow<Boolean?>(null)
+    val sensorBlocked: StateFlow<Boolean?> = _sensorBlocked
+
+    private val _pending = MutableStateFlow<String?>(null)
+    val pending: StateFlow<String?> = _pending
+
+    private val _pendingReason = MutableStateFlow<String?>(null)
+    val pendingReason: StateFlow<String?> = _pendingReason
+
+    private val _shareRequest = MutableStateFlow<ExportedApk?>(null)
+    val shareRequest: StateFlow<ExportedApk?> = _shareRequest
+
+    private val _closeSheet = MutableStateFlow(false)
+    val closeSheet: StateFlow<Boolean> = _closeSheet
+
     init {
         loadAppDetails()
+        // A privilege grant arrives after the tap (Shizuku result, root probe), so the
+        // pending action is retried the moment a backend becomes effective.
         viewModelScope.launch {
-            rootManager.rootStatus.collectLatest { rooted ->
-                _isRooted.value = rooted
+            repository.capabilities.collect { capabilities ->
+                val actionId = _pending.value ?: return@collect
+                if (capabilities.effectiveBackend == ShellBackend.NONE) return@collect
+                clearPending()
+                perform(actionId)
             }
         }
     }
 
     fun clearActionResult() {
         _actionResult.value = null
+    }
+
+    fun onOpen() {
+        viewModelScope.launch {
+            repository.refreshCapabilities(probeRoot = false)
+            _sensorBlocked.value = repository.sensorAccess(packageName)
+        }
+    }
+
+    fun perform(actionId: String) {
+        viewModelScope.launch {
+            when (actionId) {
+                "uninstall" -> apply(actionId, uiForActionResult(repository.uninstall(packageName)))
+                "freeze" -> {
+                    val freeze = state.value?.enabled ?: true
+                    apply(actionId, uiForActionResult(repository.freeze(packageName, freeze)))
+                }
+                "clear_cache" -> apply(actionId, uiForActionResult(repository.clearCache(packageName)))
+                "clear_data" -> apply(actionId, uiForActionResult(repository.clearData(packageName)))
+                "force_stop" -> apply(actionId, uiForActionResult(repository.forceStop(packageName)))
+                "share" -> share()
+                "open_info" -> openAppInfo()
+                "sensor" -> {
+                    val blocked = _sensorBlocked.value != true
+                    apply(actionId, uiForActionResult(repository.setSensorAccess(packageName, blocked)))
+                }
+                "revoke" -> apply(actionId, uiForActionResult(repository.revokePermissions(packageName)))
+            }
+        }
+    }
+
+    fun onPendingPrivilege() {
+        viewModelScope.launch {
+            repository.refreshCapabilities(probeRoot = true)
+            val actionId = _pending.value ?: return@launch
+            if (repository.capabilities.value.effectiveBackend != ShellBackend.NONE) {
+                clearPending()
+                perform(actionId)
+            }
+        }
+    }
+
+    fun dismissPending() {
+        clearPending()
+    }
+
+    fun clearShareRequest() {
+        _shareRequest.value = null
+    }
+
+    fun ackClose() {
+        _closeSheet.value = false
+    }
+
+    private fun clearPending() {
+        _pending.value = null
+        _pendingReason.value = null
+    }
+
+    private suspend fun apply(actionId: String, ui: AppActionResultUi) {
+        ui.toast?.let { _actionResult.value = it }
+        if (ui.pendingReason != null) {
+            _pending.value = actionId
+            _pendingReason.value = ui.pendingReason
+        }
+        if (ui.closeSheet) _closeSheet.value = true
+        if (ui.refresh) reload()
+    }
+
+    private suspend fun reload() {
+        loadAppDetails()
+        scanner.refresh()
+        _sensorBlocked.value = repository.sensorAccess(packageName)
+    }
+
+    private suspend fun share() {
+        repository.exportApk(packageName)
+            .onSuccess { _shareRequest.value = it }
+            .onFailure { _actionResult.value = it.message ?: "Could not export the APK" }
+    }
+
+    private fun openAppInfo() {
+        try {
+            appContext.startActivity(repository.appInfoIntent(packageName))
+        } catch (_: Exception) {
+            _actionResult.value = "Could not open app info"
+        }
     }
 
     private fun loadAppDetails() {
@@ -86,6 +197,7 @@ class AppDetailViewModel(
 
                         permDetails.add(
                             PermissionDetail(
+                                permission = perm,
                                 name = shortName,
                                 description = desc,
                                 isGranted = granted
@@ -103,7 +215,8 @@ class AppDetailViewModel(
                     riskLevel = risk,
                     permissions = permDetails,
                     grantedCount = grantedCount,
-                    totalCount = permDetails.size
+                    totalCount = permDetails.size,
+                    enabled = appInfo.enabled
                 )
             } catch (e: Exception) {
                 mutableState.value = null
@@ -129,83 +242,18 @@ class AppDetailViewModel(
         return AppRiskLevel.Medium
     }
 
-    fun forceRevokePermissions() {
-        if (!_isRooted.value) {
-            _actionResult.value = "Root access required"
-            return
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            // Revoke each granted runtime permission individually
-            val current = mutableState.value ?: return@launch
-            val runtimePerms = current.permissions.filter { it.isGranted }.map { perm ->
-                "android.permission." + perm.name.uppercase().replace(" ", "_")
-            }
-            val cmd = StringBuilder()
-            for (perm in runtimePerms) {
-                cmd.append("pm revoke $packageName $perm 2>/dev/null; ")
-            }
-            val success = executeRootCommand(cmd.toString())
-            withContext(Dispatchers.Main) {
-                _actionResult.value = if (success) "Permissions revoked" else "Failed to revoke permissions"
-            }
-            loadAppDetails() // Refresh
-        }
-    }
-
-    fun freezeApp() {
-        if (!_isRooted.value) {
-            _actionResult.value = "Root access required"
-            return
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            val success = executeRootCommand("pm disable-user --user 0 $packageName")
-            withContext(Dispatchers.Main) {
-                _actionResult.value = if (success) "App frozen" else "Failed to freeze app"
-            }
-        }
-    }
-
-    fun blockSensorAccess() {
-        if (!_isRooted.value) {
-            _actionResult.value = "Root access required"
-            return
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            val ops = listOf("CAMERA", "RECORD_AUDIO", "COARSE_LOCATION", "FINE_LOCATION", "BODY_SENSORS")
-            val cmd = ops.joinToString("; ") { op ->
-                "appops set $packageName $op ignore"
-            }
-            val success = executeRootCommand(cmd)
-            withContext(Dispatchers.Main) {
-                _actionResult.value = if (success) "Sensor access blocked" else "Failed to block sensors"
-            }
-        }
-    }
-
-    private fun executeRootCommand(command: String): Boolean {
-        return try {
-            val process = ProcessBuilder("su").start()
-            val os = java.io.DataOutputStream(process.outputStream)
-            os.writeBytes("$command\n")
-            os.writeBytes("exit\n")
-            os.flush()
-            os.close()
-            process.waitFor() == 0
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
-        }
-    }
-
     companion object {
         fun factory(packageName: String, context: Context): ViewModelProvider.Factory {
+            val appContext = context.applicationContext
             return object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     return AppDetailViewModel(
                         packageName = packageName,
-                        packageManager = context.packageManager,
-                        rootManager = dev.robin.privacify.core.root.RootManagerProvider.instance
+                        appContext = appContext,
+                        packageManager = appContext.packageManager,
+                        repository = AppControlProvider.get(appContext),
+                        scanner = SystemPermissionScanner.getInstance(appContext),
                     ) as T
                 }
             }
