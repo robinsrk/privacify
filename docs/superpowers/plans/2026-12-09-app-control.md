@@ -204,6 +204,12 @@ class AppCapabilitiesTest {
         assertTrue(AppCapabilities.resolve("shizuku", null, true, 30).canClearCache)
         assertTrue(AppCapabilities.resolve("root", true, false, 29).canClearCache)
     }
+
+    @Test fun clearCacheIsUnavailableWithoutABackendAtAnyApiLevel() {
+        listOf(29, 30, 34).forEach { sdk ->
+            assertFalse(AppCapabilities.resolve("auto", false, false, sdk).canClearCache)
+        }
+    }
 }
 
 class AppProtectionTest {
@@ -336,7 +342,8 @@ object AppCapabilities {
             rootReady = rootReady,
             shizukuReady = shizukuReady,
             effectiveBackend = effective,
-            canClearCache = sdkInt >= 30 || effective == ShellBackend.ROOT,
+            canClearCache = effective == ShellBackend.ROOT ||
+                (effective == ShellBackend.SHIZUKU && sdkInt >= 30),
         )
     }
 }
