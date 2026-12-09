@@ -22,7 +22,8 @@ object AppCapabilities {
 			rootReady = rootReady,
 			shizukuReady = shizukuReady,
 			effectiveBackend = effective,
-			canClearCache = sdkInt >= 30 || effective == ShellBackend.ROOT,
+			canClearCache = effective == ShellBackend.ROOT ||
+				(effective == ShellBackend.SHIZUKU && sdkInt >= 30),
 		)
 	}
 }

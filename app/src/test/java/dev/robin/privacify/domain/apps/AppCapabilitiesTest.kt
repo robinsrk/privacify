@@ -34,4 +34,10 @@ class AppCapabilitiesTest {
         assertTrue(AppCapabilities.resolve("shizuku", null, true, 30).canClearCache)
         assertTrue(AppCapabilities.resolve("root", true, false, 29).canClearCache)
     }
+
+    @Test fun clearCacheIsUnavailableWithoutABackendAtAnyApiLevel() {
+        assertFalse(AppCapabilities.resolve("auto", false, false, 29).canClearCache)
+        assertFalse(AppCapabilities.resolve("auto", false, false, 30).canClearCache)
+        assertFalse(AppCapabilities.resolve("auto", false, false, 34).canClearCache)
+    }
 }
