@@ -205,24 +205,30 @@ fun AppsScreen(initialQuery: String? = null) {
                     items(items = groups) { group ->
                         PetalRowGroup {
                             group.forEach { app ->
-                                // Protected apps cannot join a batch, so their row stays
-                                // inert while selecting — but says why instead of failing
-                                // silently.
-                                val blocked = state.selectionMode && viewModel.isProtected(app.packageName)
-                                val longPress: (() -> Unit)? = if (!blocked && !state.selectionMode) {
-                                    { viewModel.enterSelection(app.packageName) }
-                                } else {
-                                    null
+                                // Protected apps cannot join a batch, so their row never
+                                // joins one — and says why instead of failing silently,
+                                // whether the gesture is a tap while selecting or the
+                                // long-press that would otherwise start a selection.
+                                val protected = viewModel.isProtected(app.packageName)
+                                val blocked = state.selectionMode && protected
+                                val explainProtected = {
+                                    Toast.makeText(
+                                        context,
+                                        "Protected apps can't be changed in a batch",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    Unit
+                                }
+                                val longPress: (() -> Unit)? = when {
+                                    state.selectionMode -> null
+                                    protected -> explainProtected
+                                    else -> ({ viewModel.enterSelection(app.packageName) })
                                 }
                                 AppRow(
                                     app = app,
                                     onClick = {
                                         when {
-                                            blocked -> Toast.makeText(
-                                                context,
-                                                "Protected apps can't be changed in a batch",
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
+                                            blocked -> explainProtected()
                                             state.selectionMode -> viewModel.toggleSelection(app.packageName)
                                             else -> selectedApp = app
                                         }
