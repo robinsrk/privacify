@@ -1,9 +1,10 @@
 package dev.robin.privacify.presentation.apps
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,23 +21,28 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Contacts
-import androidx.compose.material.icons.outlined.Dangerous
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Sensors
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material.icons.outlined.Wifi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,20 +54,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.robin.privacify.MainActivity
 import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppRiskLevel
-import dev.robin.privacify.domain.apps.ShellBackend
+import dev.robin.privacify.ui.expressive.PetalActionRow
 import dev.robin.privacify.ui.expressive.PetalPage
 import dev.robin.privacify.ui.expressive.PetalBottomSheet
 import dev.robin.privacify.ui.expressive.PetalButton
@@ -90,12 +94,7 @@ data class AppDetailInfo(val packageName: String, val appName: String, val riskL
 fun AppDetailRoute(packageName: String) {
     val context = LocalContext.current
     val viewModel: AppDetailViewModel = viewModel(factory = AppDetailViewModel.factory(packageName, context))
-    val app by viewModel.state.collectAsState()
-    val capabilities by viewModel.capabilities.collectAsState()
-    val actionResult by viewModel.actionResult.collectAsState()
-    LaunchedEffect(actionResult) { actionResult?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); viewModel.clearActionResult() } }
-    val current = app
-    if (current != null) AppDetailScreen(app = current, hasPrivilege = capabilities.effectiveBackend != ShellBackend.NONE, onAction = viewModel::perform)
+    StatefulAppDetail(viewModel = viewModel, onDismiss = {}, inSheet = false)
 }
 
 private fun calculateRiskFromDetails(perms: List<PermissionDetail>, requested: List<String>): AppRiskLevel {
@@ -113,17 +112,167 @@ private fun calculateRiskFromDetails(perms: List<PermissionDetail>, requested: L
     return AppRiskLevel.Medium
 }
 
+/**
+ * Single stateful body shared by the route and the bottom sheet.
+ *
+ * Every piece of view-model state is collected here once: the action toasts, the
+ * share chooser, the confirmation dialog and the privilege request sheet all live
+ * in this composable, so neither caller duplicates the wiring. The caller only
+ * decides whether the content renders as a full page or as a sheet's scrollable
+ * column.
+ */
 @Composable
-private fun AppDetailScreen(app: AppDetailInfo, hasPrivilege: Boolean = false, onAction: (String) -> Unit) {
-    PetalPage {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
-        ) {
-            AppDetailContent(app = app, hasPrivilege = hasPrivilege, onAction = onAction)
+private fun StatefulAppDetail(
+    viewModel: AppDetailViewModel,
+    onDismiss: () -> Unit,
+    inSheet: Boolean,
+) {
+    val context = LocalContext.current
+    val app by viewModel.state.collectAsState()
+    val capabilities by viewModel.capabilities.collectAsState()
+    val sensorBlocked by viewModel.sensorBlocked.collectAsState()
+    val pendingReason by viewModel.pendingReason.collectAsState()
+    val actionResult by viewModel.actionResult.collectAsState()
+    val shareRequest by viewModel.shareRequest.collectAsState()
+    val closeSheet by viewModel.closeSheet.collectAsState()
+    var pendingConfirm by remember { mutableStateOf<String?>(null) }
+
+    // The view-model outlives the sheet, so the app snapshot (a batch freeze can
+    // change `enabled` elsewhere), the capabilities and the sensor state are all
+    // refreshed every time the detail is opened.
+    LaunchedEffect(Unit) {
+        viewModel.loadAppDetails()
+        viewModel.onOpen()
+    }
+
+    LaunchedEffect(actionResult) {
+        actionResult?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            viewModel.clearActionResult()
         }
+    }
+
+    LaunchedEffect(shareRequest) {
+        val apk = shareRequest ?: return@LaunchedEffect
+        // Clear before launching so a recomposition cannot start the chooser twice.
+        viewModel.clearShareRequest()
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = if (apk.splitBundle) "application/zip" else "application/vnd.android.package-archive"
+            putExtra(Intent.EXTRA_STREAM, apk.uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            context.startActivity(Intent.createChooser(intent, "Share APK"))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, "No app can share the APK", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(closeSheet) {
+        if (closeSheet) {
+            onDismiss()
+            viewModel.ackClose()
+        }
+    }
+
+    val current = app
+    if (current != null) {
+        if (inSheet) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
+            ) {
+                AppDetailContent(
+                    app = current,
+                    sensorBlocked = sensorBlocked,
+                    onAction = viewModel::perform,
+                    onConfirm = { pendingConfirm = it },
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+        } else {
+            PetalPage {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
+                ) {
+                    AppDetailContent(
+                        app = current,
+                        sensorBlocked = sensorBlocked,
+                        onAction = viewModel::perform,
+                        onConfirm = { pendingConfirm = it },
+                    )
+                }
+            }
+        }
+    }
+
+    val confirmId = pendingConfirm
+    if (confirmId != null && current != null) {
+        val title: String
+        val body: String
+        when (confirmId) {
+            "uninstall" -> {
+                title = "Uninstall app?"
+                body = "This removes ${current.appName} (${current.packageName}) from this device."
+            }
+            "revoke" -> {
+                title = "Force revoke permissions?"
+                body = "This revokes every permission from ${current.appName} (${current.packageName})."
+            }
+            else -> {
+                title = "Clear app data?"
+                body = "This deletes all data for ${current.appName} (${current.packageName})."
+            }
+        }
+        PetalDialog(onDismiss = { pendingConfirm = null }) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PetalOutlinedButton(text = "Cancel", onClick = { pendingConfirm = null })
+                PetalButton(
+                    text = "Confirm",
+                    onClick = {
+                        pendingConfirm = null
+                        viewModel.perform(confirmId)
+                    },
+                )
+            }
+        }
+    }
+
+    val reason = pendingReason
+    if (reason != null) {
+        PrivilegeRequestSheet(
+            reason = reason,
+            capabilities = capabilities,
+            onGrantShizuku = { MainActivity.instance?.requestShizukuPermission() },
+            onCheckRoot = { viewModel.onPendingPrivilege() },
+            onOpenShellSettings = {
+                Toast.makeText(
+                    context,
+                    "Open Settings › Advanced to change the shell backend",
+                    Toast.LENGTH_LONG,
+                ).show()
+            },
+            onDismiss = { viewModel.dismissPending() },
+        )
     }
 }
 
@@ -181,6 +330,10 @@ private fun AppIdentityCard(app: AppDetailInfo, riskColor: Color) {
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
+                if (!app.enabled) {
+                    FrozenPill()
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 RiskBadge(
                     label = when (app.riskLevel) {
                         AppRiskLevel.High -> "High risk"
@@ -213,6 +366,19 @@ private fun AppIdentityCard(app: AppDetailInfo, riskColor: Color) {
             }
         }
     }
+}
+
+@Composable
+private fun FrozenPill() {
+    Text(
+        text = "Frozen",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
@@ -411,132 +577,128 @@ private fun TimelineRow(event: SensorEvent) {
 fun AppDetailBottomSheet(packageName: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val viewModel: AppDetailViewModel = viewModel(key = packageName, factory = AppDetailViewModel.factory(packageName, context))
-    val app by viewModel.state.collectAsState()
-    val capabilities by viewModel.capabilities.collectAsState()
-    val actionResult by viewModel.actionResult.collectAsState()
-    LaunchedEffect(actionResult) { actionResult?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); viewModel.clearActionResult() } }
-
     PetalBottomSheet(onDismiss = onDismiss) {
-        val current = app
-        if (current != null) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
-            ) {
-                AppDetailContent(
-                    app = current,
-                    hasPrivilege = capabilities.effectiveBackend != ShellBackend.NONE,
-                    onAction = viewModel::perform,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
+        StatefulAppDetail(viewModel = viewModel, onDismiss = onDismiss, inSheet = true)
     }
 }
 
 @Composable
-private fun AppDetailContent(app: AppDetailInfo, hasPrivilege: Boolean = false, onAction: (String) -> Unit) {
+private fun AppDetailContent(
+    app: AppDetailInfo,
+    sensorBlocked: Boolean?,
+    onAction: (String) -> Unit,
+    onConfirm: (String) -> Unit,
+) {
     val riskColor = appRiskColor(app.riskLevel)
     AppIdentityCard(app = app, riskColor = riskColor)
     PermissionsSection(app = app)
     SensorTimelineSection(packageName = app.packageName)
-    AdvancedControls(hasPrivilege = hasPrivilege, onAction = onAction)
+    ManageSection(app = app, onAction = onAction, onConfirm = onConfirm)
+    AdvancedControls(sensorBlocked = sensorBlocked, onAction = onAction, onConfirm = onConfirm)
 }
 
+/**
+ * Destructive and everyday app actions. Every row stays enabled: when no shell
+ * backend is available the action itself asks for access instead of the row
+ * pretending to be unavailable.
+ */
 @Composable
-private fun AdvancedControls(hasPrivilege: Boolean = false, onAction: (String) -> Unit) {
-    var showConfirmDialog by remember { mutableStateOf(false) }
-    var pendingAction by remember { mutableStateOf("") }
-    var pendingActionId by remember { mutableStateOf("") }
-
-    if (showConfirmDialog) {
-        PetalDialog(onDismiss = { showConfirmDialog = false }) {
-            Text(
-                text = "Confirm root action",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = "This action requires root privileges and may affect system stability. Are you sure you want to $pendingAction?",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PetalOutlinedButton(text = "Cancel", onClick = { showConfirmDialog = false })
-                PetalButton(text = "Execute", onClick = { showConfirmDialog = false; onAction(pendingActionId) })
-            }
-        }
-    }
-
-    PetalSection(title = "Advanced · root only") {
-        PetalRowGroup {
-            AdvancedActionRow(
-                icon = Icons.Outlined.Block,
-                title = "Force revoke permissions",
-                description = if (hasPrivilege) "Bypass system restrictions" else "Requires root access",
-                enabled = hasPrivilege,
-                onClick = { pendingAction = "force revoke permissions"; pendingActionId = "revoke"; showConfirmDialog = true },
-            )
-            AdvancedActionRow(
-                icon = Icons.Outlined.Dangerous,
-                title = "Freeze app state",
-                description = if (hasPrivilege) "Suspend execution entirely" else "Requires root access",
-                enabled = hasPrivilege,
-                onClick = { pendingAction = "freeze this app"; pendingActionId = "freeze"; showConfirmDialog = true },
-            )
-            AdvancedActionRow(
-                icon = Icons.Outlined.Sensors,
-                title = "Block sensor access",
-                description = if (hasPrivilege) "Disable gyro, GPS and accelerometer" else "Requires root access",
-                enabled = hasPrivilege,
-                onClick = { pendingAction = "block sensor access"; pendingActionId = "sensor"; showConfirmDialog = true },
-            )
-        }
-    }
-}
-
-@Composable
-private fun AdvancedActionRow(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
+private fun ManageSection(
+    app: AppDetailInfo,
+    onAction: (String) -> Unit,
+    onConfirm: (String) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.45f)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PetalIconTile(icon = icon, tint = MaterialTheme.colorScheme.riskHighColor)
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+    val neutralTint = MaterialTheme.colorScheme.onSurfaceVariant
+    val destructiveTint = MaterialTheme.colorScheme.error
+
+    PetalSection(title = "Manage") {
+        PetalRowGroup {
+            PetalActionRow(
+                icon = if (app.enabled) Icons.Outlined.AcUnit else Icons.Outlined.PlayCircle,
+                iconTint = neutralTint,
+                title = if (app.enabled) "Freeze app" else "Unfreeze app",
+                subtitle = "Suspend until you unfreeze it",
+                position = PetalGroupPosition.TOP,
+                onClick = { onAction("freeze") },
             )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            PetalActionRow(
+                icon = Icons.Outlined.StopCircle,
+                iconTint = neutralTint,
+                title = "Force stop",
+                subtitle = "Stop the app now",
+                position = PetalGroupPosition.MIDDLE,
+                onClick = { onAction("force_stop") },
+            )
+            PetalActionRow(
+                icon = Icons.Outlined.CleaningServices,
+                iconTint = neutralTint,
+                title = "Clear cache",
+                subtitle = "Delete temporary files",
+                position = PetalGroupPosition.MIDDLE,
+                onClick = { onAction("clear_cache") },
+            )
+            PetalActionRow(
+                icon = Icons.Outlined.DeleteForever,
+                iconTint = destructiveTint,
+                title = "Clear data",
+                subtitle = "Delete all app data",
+                position = PetalGroupPosition.MIDDLE,
+                onClick = { onConfirm("clear_data") },
+            )
+            PetalActionRow(
+                icon = Icons.Outlined.Delete,
+                iconTint = destructiveTint,
+                title = "Uninstall",
+                subtitle = "Remove this app",
+                position = PetalGroupPosition.MIDDLE,
+                onClick = { onConfirm("uninstall") },
+            )
+            PetalActionRow(
+                icon = Icons.Outlined.Share,
+                iconTint = neutralTint,
+                title = "Share APK",
+                subtitle = "Send the APK file",
+                position = PetalGroupPosition.MIDDLE,
+                onClick = { onAction("share") },
+            )
+            PetalActionRow(
+                icon = Icons.Outlined.Info,
+                iconTint = neutralTint,
+                title = "Open app info",
+                subtitle = "System app settings",
+                position = PetalGroupPosition.BOTTOM,
+                onClick = { onAction("open_info") },
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Icon(
-            imageVector = Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.size(20.dp),
-        )
+    }
+}
+
+@Composable
+private fun AdvancedControls(
+    sensorBlocked: Boolean?,
+    onAction: (String) -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    val sensorBlockedNow = sensorBlocked == true
+
+    PetalSection(title = "Advanced") {
+        PetalRowGroup {
+            PetalActionRow(
+                icon = Icons.Outlined.Block,
+                iconTint = MaterialTheme.colorScheme.riskHighColor,
+                title = "Force revoke permissions",
+                subtitle = "Bypass system restrictions",
+                position = PetalGroupPosition.TOP,
+                onClick = { onConfirm("revoke") },
+            )
+            PetalActionRow(
+                icon = Icons.Outlined.Sensors,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                title = if (sensorBlockedNow) "Restore sensor access" else "Block sensor access",
+                subtitle = if (sensorBlockedNow) "Allow this app's sensors again" else "Stop this app from using sensors",
+                position = PetalGroupPosition.BOTTOM,
+                onClick = { onAction("sensor") },
+            )
+        }
     }
 }

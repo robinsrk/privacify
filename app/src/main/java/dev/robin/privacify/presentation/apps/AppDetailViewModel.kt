@@ -155,7 +155,7 @@ class AppDetailViewModel(
         }
     }
 
-    private fun loadAppDetails() {
+    fun loadAppDetails() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val pkgInfo = packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
