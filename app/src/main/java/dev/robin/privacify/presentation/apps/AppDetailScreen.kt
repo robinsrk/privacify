@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.MainActivity
+import dev.robin.privacify.data.apps.shareSubject
 import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppRiskLevel
@@ -159,6 +160,7 @@ private fun StatefulAppDetail(
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = if (apk.splitBundle) "application/zip" else "application/vnd.android.package-archive"
             putExtra(Intent.EXTRA_STREAM, apk.uri)
+            putExtra(Intent.EXTRA_SUBJECT, shareSubject(apk.appLabel, apk.splitBundle))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         try {

@@ -22,7 +22,7 @@ sealed interface AppActionResult {
 	data class Failure(val message: String) : AppActionResult
 }
 
-data class ExportedApk(val uri: Uri, val splitBundle: Boolean)
+data class ExportedApk(val uri: Uri, val splitBundle: Boolean, val appLabel: String)
 
 interface AppControlRepository {
 	val capabilities: StateFlow<AppControlCapabilities>

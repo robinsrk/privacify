@@ -75,6 +75,7 @@ import dev.robin.privacify.MainActivity
 import dev.robin.privacify.data.apps.BatchAction
 import dev.robin.privacify.data.apps.BatchState
 import dev.robin.privacify.data.apps.batchSummary
+import dev.robin.privacify.domain.apps.AppControlPolicy
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.domain.apps.AppRiskLevel
 import dev.robin.privacify.domain.apps.freezePlan
@@ -111,6 +112,7 @@ fun AppsScreen(initialQuery: String? = null) {
     val pendingReason by viewModel.pendingBatchReason.collectAsState()
     val installChoice by viewModel.installChoice.collectAsState()
     val installResult by viewModel.installResult.collectAsState()
+    val batchConfirm by viewModel.batchConfirm.collectAsState()
     var selectedApp by remember { mutableStateOf<AppPrivacyInfo?>(null) }
 
     // Search text is remembered across recreation; an incoming [initialQuery]
@@ -262,13 +264,19 @@ fun AppsScreen(initialQuery: String? = null) {
     }
 
     val pickedApk = installChoice
+    // With no backend the system installer is the only route, so the choice would be
+    // a lie: hand the APK straight to it, as the design asks.
+    val canInstallSilently = AppControlPolicy.isSilentInstallAvailable(capabilities)
+    LaunchedEffect(pickedApk, canInstallSilently) {
+        if (pickedApk != null && !canInstallSilently) viewModel.install(pickedApk, silent = false)
+    }
     // The display name is read from the document provider, so it is resolved off the
     // main thread once the picker hands the URI over.
     var apkName by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(pickedApk) {
         apkName = pickedApk?.let { uri -> withContext(Dispatchers.IO) { apkDisplayName(context, uri) } }
     }
-    if (pickedApk != null) {
+    if (pickedApk != null && canInstallSilently) {
         PetalDialog(onDismiss = { viewModel.dismissInstallChoice() }) {
             Text(
                 text = "Install APK",
@@ -291,6 +299,41 @@ fun AppsScreen(initialQuery: String? = null) {
                 onClick = { viewModel.install(pickedApk, silent = true) },
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+
+    val confirmUninstall = batchConfirm
+    if (confirmUninstall != null) {
+        PetalDialog(onDismiss = { viewModel.dismissBatchConfirm() }) {
+            Text(
+                text = "Uninstall ${confirmUninstall.size} apps?",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "These apps will be removed from this device:",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            confirmUninstall.take(5).forEach { packageName ->
+                Text(
+                    text = packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (confirmUninstall.size > 5) {
+                Text(
+                    text = "+${confirmUninstall.size - 5} more",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                PetalOutlinedButton(text = "Cancel", onClick = { viewModel.dismissBatchConfirm() })
+                Spacer(modifier = Modifier.width(8.dp))
+                PetalButton(text = "Uninstall", onClick = { viewModel.confirmBatchUninstall() })
+            }
         }
     }
 

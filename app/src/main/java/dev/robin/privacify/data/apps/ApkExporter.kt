@@ -46,8 +46,11 @@ class ApkExporter(private val context: Context) {
 					}
 				}
 			}
+			val label = runCatching {
+				context.packageManager.getApplicationLabel(info).toString()
+			}.getOrDefault(packageName)
 			val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", out)
-			Result.success(ExportedApk(uri, splits.isNotEmpty()))
+			Result.success(ExportedApk(uri, splits.isNotEmpty(), label))
 		} catch (t: Throwable) {
 			Result.failure(t)
 		}

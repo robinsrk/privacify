@@ -80,6 +80,15 @@ class AppsViewModel(
 	/** APK handed over by the system picker, waiting for an install mode. */
 	val installChoice = MutableStateFlow<Uri?>(null)
 
+	/**
+	 * Packages parked until the user confirms a batch uninstall.
+	 *
+	 * Uninstalling is the one batch action that cannot be undone, so it asks first and
+	 * names what it will remove.
+	 */
+	private val mutableBatchConfirm = MutableStateFlow<List<String>?>(null)
+	val batchConfirm: StateFlow<List<String>?> = mutableBatchConfirm
+
 	private val mutableInstallResult = MutableStateFlow<String?>(null)
 	val installResult: StateFlow<String?> = mutableInstallResult
 
@@ -168,7 +177,24 @@ class AppsViewModel(
 
 	/** Runs [action] over the current selection, asking for privileges first. */
 	fun startBatch(action: BatchAction) {
+		if (action == BatchAction.UNINSTALL) {
+			// Name the targets before removing anything: this is the only batch action
+			// that cannot be taken back.
+			val targets = batchTargets(action)?.packages ?: return
+			mutableBatchConfirm.value = targets
+			return
+		}
 		launchBatch(action)
+	}
+
+	/** Runs the parked batch uninstall once the user confirms the target list. */
+	fun confirmBatchUninstall() {
+		mutableBatchConfirm.value = null
+		launchBatch(BatchAction.UNINSTALL)
+	}
+
+	fun dismissBatchConfirm() {
+		mutableBatchConfirm.value = null
 	}
 
 	fun cancelBatch() {
@@ -298,7 +324,7 @@ class AppsViewModel(
 					return AppsViewModel(
 						scanner = scanner,
 						repository = repository,
-						coordinator = AppControlCoordinator(repository),
+						coordinator = AppControlProvider.coordinator(appContext),
 						protection = protection,
 					) as T
 				}

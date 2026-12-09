@@ -1,6 +1,6 @@
 package dev.robin.privacify.domain.apps
 
-enum class AppAction { UNINSTALL, FREEZE, CLEAR_DATA, CLEAR_CACHE, FORCE_STOP, EXPORT, OPEN_INFO }
+enum class AppAction { UNINSTALL, FREEZE, CLEAR_DATA, CLEAR_CACHE, FORCE_STOP, SENSOR, REVOKE, INSTALL, EXPORT, OPEN_INFO }
 
 data class ProtectionContext(
 	val selfPackage: String,

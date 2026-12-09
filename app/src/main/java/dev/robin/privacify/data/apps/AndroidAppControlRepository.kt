@@ -93,6 +93,9 @@ class AndroidAppControlRepository(
 				if (isActionBlocked(packageName, AppAction.UNINSTALL, protectionContext)) {
 					return@withLock AppActionResult.Unsupported("Protected app")
 				}
+				if (!isPackageInstalled(packageName)) {
+					return@withLock AppActionResult.Failure("App not installed")
+				}
 				refreshCapabilities(probeRoot = true)
 				if (AppControlPolicy.uninstallMode(mutableCapabilities.value) == UninstallMode.DIALOG) {
 					return@withLock requestSystemUninstall(packageName)
@@ -123,6 +126,9 @@ class AndroidAppControlRepository(
 				if (isActionBlocked(packageName, AppAction.FREEZE, protectionContext)) {
 					return@withLock AppActionResult.Unsupported("Protected app")
 				}
+				if (!isPackageInstalled(packageName)) {
+					return@withLock AppActionResult.Failure("App not installed")
+				}
 				val privilege = ensurePrivileged()
 				if (privilege is AppActionResult.NeedsPrivilege) return@withLock privilege
 
@@ -149,6 +155,9 @@ class AndroidAppControlRepository(
 			mutex.withLock {
 				if (isActionBlocked(packageName, AppAction.CLEAR_CACHE, protectionContext)) {
 					return@withLock AppActionResult.Unsupported("Protected app")
+				}
+				if (!isPackageInstalled(packageName)) {
+					return@withLock AppActionResult.Failure("App not installed")
 				}
 				val privilege = ensurePrivileged()
 				if (privilege is AppActionResult.NeedsPrivilege) return@withLock privilege
@@ -182,6 +191,9 @@ class AndroidAppControlRepository(
 				if (isActionBlocked(packageName, AppAction.CLEAR_DATA, protectionContext)) {
 					return@withLock AppActionResult.Unsupported("Protected app")
 				}
+				if (!isPackageInstalled(packageName)) {
+					return@withLock AppActionResult.Failure("App not installed")
+				}
 				val privilege = ensurePrivileged()
 				if (privilege is AppActionResult.NeedsPrivilege) return@withLock privilege
 
@@ -199,6 +211,9 @@ class AndroidAppControlRepository(
 			mutex.withLock {
 				if (isActionBlocked(packageName, AppAction.FORCE_STOP, protectionContext)) {
 					return@withLock AppActionResult.Unsupported("Protected app")
+				}
+				if (!isPackageInstalled(packageName)) {
+					return@withLock AppActionResult.Failure("App not installed")
 				}
 				val privilege = ensurePrivileged()
 				if (privilege is AppActionResult.NeedsPrivilege) return@withLock privilege
@@ -239,6 +254,9 @@ class AndroidAppControlRepository(
 				if (packageName == appContext.packageName) {
 					return@withLock AppActionResult.Failure("Not a valid APK")
 				}
+				if (isActionBlocked(packageName, AppAction.INSTALL, protectionContext)) {
+					return@withLock AppActionResult.Unsupported("Protected app")
+				}
 
 				if (silent) refreshCapabilities(probeRoot = true)
 				if (!silent || !AppControlPolicy.isSilentInstallAvailable(mutableCapabilities.value)) {
@@ -277,7 +295,7 @@ class AndroidAppControlRepository(
 	override suspend fun setSensorAccess(packageName: String, blocked: Boolean): AppActionResult =
 		withContext(Dispatchers.IO) {
 			mutex.withLock {
-				if (packageName == protectionContext.selfPackage) {
+				if (isActionBlocked(packageName, AppAction.SENSOR, protectionContext)) {
 					return@withLock AppActionResult.Unsupported("Protected app")
 				}
 				val privilege = ensurePrivileged()
@@ -298,7 +316,7 @@ class AndroidAppControlRepository(
 	override suspend fun revokePermissions(packageName: String): AppActionResult =
 		withContext(Dispatchers.IO) {
 			mutex.withLock {
-				if (packageName == protectionContext.selfPackage) {
+				if (isActionBlocked(packageName, AppAction.REVOKE, protectionContext)) {
 					return@withLock AppActionResult.Unsupported("Protected app")
 				}
 				val privilege = ensurePrivileged()
