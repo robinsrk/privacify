@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SystemPermissionScanner private constructor(
 	private val context: Context
@@ -104,7 +105,9 @@ class SystemPermissionScanner private constructor(
 	}
 
 	override suspend fun refresh() {
-		loadInstalledApps()
+		withContext(Dispatchers.IO) {
+			loadInstalledApps()
+		}
 	}
 
 	private fun getGrantedPermissions(pkgInfo: PackageInfo): List<String> {
