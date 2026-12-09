@@ -154,10 +154,21 @@ class AndroidAppControlRepository(
 				}
 
 				val output = shell.run(AppControlCommands.clearCache(packageName, Build.VERSION.SDK_INT))
-				if (parsePmOutcome(output) is PmOutcome.Success) {
-					AppActionResult.Success("Cache cleared")
+				if (Build.VERSION.SDK_INT >= 30) {
+					if (parsePmOutcome(output) is PmOutcome.Success) {
+						AppActionResult.Success("Cache cleared")
+					} else {
+						failureOrUnknown("Could not clear the cache", output)
+					}
 				} else {
-					failureOrUnknown("Could not clear the cache", output)
+					// The API 26–29 root path is `rm -rf`, which prints nothing on success,
+					// so any output at all is the error to report.
+					val reason = output.trim()
+					if (reason.isEmpty()) {
+						AppActionResult.Success("Cache cleared")
+					} else {
+						AppActionResult.Failure("Could not clear the cache: $reason")
+					}
 				}
 			}
 		}
