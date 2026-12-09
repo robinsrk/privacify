@@ -7,7 +7,9 @@ import android.content.pm.PackageManager
 import android.content.pm.PermissionInfo
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import dev.robin.privacify.domain.apps.AppAction
 import dev.robin.privacify.domain.apps.AppActionResult
 import dev.robin.privacify.domain.apps.AppCapabilities
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * App control backed by the privileged shell for everything the platform does
@@ -211,12 +214,53 @@ class AndroidAppControlRepository(
 			}
 		}
 
-	// Install/export are wired to the APK exporter in the next step of the plan.
 	override suspend fun installApk(uri: Uri, silent: Boolean): AppActionResult =
-		AppActionResult.Unsupported("Installing apps is not available yet")
+		withContext(Dispatchers.IO) {
+			mutex.withLock {
+				val name = displayName(uri)
+				if (name == null || !name.endsWith(".apk", ignoreCase = true)) {
+					return@withLock AppActionResult.Unsupported(
+						"Split APK bundles aren't supported yet. Pick a single .apk file."
+					)
+				}
+
+				val dir = File(appContext.cacheDir, "install").apply { mkdirs() }
+				val apk = File(dir, "picked.apk")
+				try {
+					appContext.contentResolver.openInputStream(uri)?.use { input ->
+						apk.outputStream().use { output -> input.copyTo(output) }
+					} ?: return@withLock AppActionResult.Failure("Not a valid APK")
+				} catch (_: Exception) {
+					return@withLock AppActionResult.Failure("Not a valid APK")
+				}
+
+				val packageName = packageManager.getPackageArchiveInfo(apk.absolutePath, 0)?.packageName
+					?: return@withLock AppActionResult.Failure("Not a valid APK")
+				if (packageName == appContext.packageName) {
+					return@withLock AppActionResult.Failure("Not a valid APK")
+				}
+
+				if (silent) refreshCapabilities(probeRoot = true)
+				if (!silent || !AppControlPolicy.isSilentInstallAvailable(mutableCapabilities.value)) {
+					// The installer reads the cache copy after this call returns, so
+					// the file is replaced rather than deleted between installs.
+					return@withLock openInstaller(apk)
+				}
+
+				try {
+					if (mutableCapabilities.value.effectiveBackend == ShellBackend.ROOT) {
+						installSilently(apk, packageName)
+					} else {
+						installViaShizuku(apk, packageName)
+					}
+				} finally {
+					apk.delete()
+				}
+			}
+		}
 
 	override suspend fun exportApk(packageName: String): Result<ExportedApk> =
-		Result.failure(UnsupportedOperationException("Exporting apps is not available yet"))
+		ApkExporter(appContext).export(packageName)
 
 	override fun appInfoIntent(packageName: String): Intent =
 		Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
@@ -286,6 +330,67 @@ class AndroidAppControlRepository(
 			AppActionResult.Failure("No system uninstaller available")
 		}
 
+	private fun displayName(uri: Uri): String? =
+		try {
+			appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+				?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+		} catch (_: Exception) {
+			null
+		}
+
+	private fun openInstaller(apk: File): AppActionResult =
+		try {
+			val uri = FileProvider.getUriForFile(
+				appContext,
+				"${appContext.packageName}.fileprovider",
+				apk,
+			)
+			appContext.startActivity(
+				Intent(Intent.ACTION_VIEW)
+					.setDataAndType(uri, APK_MIME)
+					.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+			)
+			AppActionResult.Requested("Installer opened")
+		} catch (_: Exception) {
+			AppActionResult.Failure("No installer available")
+		}
+
+	private fun installSilently(apk: File, packageName: String): AppActionResult {
+		val previousVersion = installedVersionCode(packageName)
+		val output = shell.run(AppControlCommands.install(apk.absolutePath))
+		val installedVersion = installedVersionCode(packageName)
+		return if (installedVersion != null && installedVersion != previousVersion) {
+			AppActionResult.Success("App installed")
+		} else {
+			failureOrUnknown("Could not install the app", output)
+		}
+	}
+
+	private fun installViaShizuku(apk: File, packageName: String): AppActionResult {
+		// Shizuku's shell runs as the app's uid and cannot read app-private
+		// storage, so the APK is staged on external storage for the install.
+		val dir = appContext.getExternalFilesDir("install-tmp")
+			?: return AppActionResult.Failure("Could not stage the APK for installation")
+		val staged = File(dir, "picked.apk")
+		return try {
+			apk.copyTo(staged, overwrite = true)
+			installSilently(staged, packageName)
+		} catch (_: Exception) {
+			AppActionResult.Failure("Could not stage the APK for installation")
+		} finally {
+			staged.delete()
+		}
+	}
+
+	@Suppress("DEPRECATION")
+	private fun installedVersionCode(packageName: String): Long? =
+		try {
+			val info = packageManager.getPackageInfo(packageName, 0)
+			if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+		} catch (_: PackageManager.NameNotFoundException) {
+			null
+		}
+
 	private fun readSensorBlocked(packageName: String): Boolean? =
 		when (parseAppOpsMode(shell.run("appops get $packageName CAMERA"))) {
 			AppOpsMode.IGNORE -> true
@@ -336,4 +441,8 @@ class AndroidAppControlRepository(
 			is PmOutcome.Failure -> AppActionResult.Failure("$prefix: ${outcome.reason}")
 			else -> AppActionResult.Failure("$prefix: no response")
 		}
+
+	private companion object {
+		const val APK_MIME = "application/vnd.android.package-archive"
+	}
 }
