@@ -579,7 +579,7 @@ private fun TimelineRow(event: SensorEvent) {
 fun AppDetailBottomSheet(packageName: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val viewModel: AppDetailViewModel = viewModel(key = packageName, factory = AppDetailViewModel.factory(packageName, context))
-    PetalBottomSheet(onDismiss = onDismiss) {
+    PetalBottomSheet(onDismiss = onDismiss, skipPartiallyExpanded = true) {
         StatefulAppDetail(viewModel = viewModel, onDismiss = onDismiss, inSheet = true)
     }
 }

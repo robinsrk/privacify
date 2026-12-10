@@ -121,6 +121,7 @@ fun PetalButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val hapticsEnabled = LocalHapticsEnabled.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -131,6 +132,7 @@ fun PetalButton(
         },
         modifier = modifier.defaultMinSize(minHeight = 46.dp),
         shape = PetalButtonShape,
+        enabled = enabled,
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }

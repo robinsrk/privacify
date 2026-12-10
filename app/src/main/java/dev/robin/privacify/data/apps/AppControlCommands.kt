@@ -29,6 +29,9 @@ object AppControlCommands {
 
 	fun install(apkPath: String): String = "pm install -r \"$apkPath\""
 
+	fun installMultiple(apkPaths: List<String>): String =
+		"pm install-multiple -r " + apkPaths.joinToString(" ") { "\"$it\"" }
+
 	fun sensorAccess(packageName: String, blocked: Boolean): String {
 		val mode = if (blocked) "ignore" else "allow"
 		return SENSOR_OPS.joinToString("; ") { op ->

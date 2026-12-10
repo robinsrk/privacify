@@ -44,6 +44,15 @@ class UserPreferencesManager(context: Context) {
     private val _navSoundsEnabled = MutableStateFlow(prefs.getBoolean("ui_nav_sounds", false))
     val navSoundsEnabled: StateFlow<Boolean> = _navSoundsEnabled
 
+    private val _installNotifications = MutableStateFlow(prefs.getBoolean("install_notifications", true))
+    val installNotifications: StateFlow<Boolean> = _installNotifications
+
+    private val _installAutoBackground = MutableStateFlow(prefs.getBoolean("install_auto_background", false))
+    val installAutoBackground: StateFlow<Boolean> = _installAutoBackground
+
+    private val _installShowChanges = MutableStateFlow(prefs.getBoolean("install_show_changes", true))
+    val installShowChanges: StateFlow<Boolean> = _installShowChanges
+
     fun setNotificationsEnabled(enabled: Boolean) {
         _notificationsEnabled.value = enabled
         prefs.edit().putBoolean("notifications_enabled", enabled).apply()
@@ -102,6 +111,21 @@ class UserPreferencesManager(context: Context) {
     fun setNavSoundsEnabled(enabled: Boolean) {
         _navSoundsEnabled.value = enabled
         prefs.edit().putBoolean("ui_nav_sounds", enabled).apply()
+    }
+
+    fun setInstallNotifications(enabled: Boolean) {
+        _installNotifications.value = enabled
+        prefs.edit().putBoolean("install_notifications", enabled).apply()
+    }
+
+    fun setInstallAutoBackground(enabled: Boolean) {
+        _installAutoBackground.value = enabled
+        prefs.edit().putBoolean("install_auto_background", enabled).apply()
+    }
+
+    fun setInstallShowChanges(enabled: Boolean) {
+        _installShowChanges.value = enabled
+        prefs.edit().putBoolean("install_show_changes", enabled).apply()
     }
 
     companion object {

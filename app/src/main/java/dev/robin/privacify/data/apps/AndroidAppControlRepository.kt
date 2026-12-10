@@ -69,6 +69,9 @@ class AndroidAppControlRepository(
 	override suspend fun refreshCapabilities(probeRoot: Boolean) = withContext(Dispatchers.IO) {
 		val preference = shell.preference()
 		val shizukuReady = shell.isShizukuReady()
+		// An explicit request ("check root", or a privileged action) must see the
+		// current state, not the answer cached before the user granted access.
+		if (probeRoot) shell.invalidateRootCache()
 		val rootReady = if (probeRoot) shell.isRootAvailable() else mutableCapabilities.value.rootReady
 		mutableCapabilities.value = AppCapabilities.resolve(
 			preference = preference,

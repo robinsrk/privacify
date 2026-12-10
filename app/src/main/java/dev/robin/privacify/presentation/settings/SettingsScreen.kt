@@ -142,6 +142,7 @@ fun SettingsScreen(onNavigateToExemptions: () -> Unit = {}) {
                 onNotificationsChanged = viewModel::onNotificationsChanged,
                 onScanFrequencyClick = viewModel::onScanFrequencyClicked,
             )
+            InstallationSection(state = state)
             AdvancedSection(
                 context = context,
                 state = state,
@@ -529,6 +530,60 @@ private fun GeneralSection(
         PetalRowGroup {
             PetalToggleRow(icon = Icons.Outlined.Notifications, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Notifications", subtitle = "Receive alerts when sensors are accessed", checked = state.notificationsEnabled, onCheckedChange = onNotificationsChanged, position = PetalGroupPosition.TOP)
             PetalActionRow(icon = Icons.Outlined.Radar, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Scan frequency", subtitle = state.scanFrequencyLabel, position = PetalGroupPosition.BOTTOM, onClick = onScanFrequencyClick)
+        }
+    }
+}
+
+
+@Composable
+private fun InstallationSection(state: SettingsUiState) {
+    val context = LocalContext.current
+    val prefs = remember(context) { UserPreferencesManager.getInstance(context) }
+    val notifications by prefs.installNotifications.collectAsState()
+    val autoBackground by prefs.installAutoBackground.collectAsState()
+    val showChanges by prefs.installShowChanges.collectAsState()
+
+    // The shell backend is the single install method setting; this row only
+    // reports what it currently resolves to.
+    val method = state.activeShellMethod.ifBlank { state.shellTypeLabel }
+
+    PetalSection(title = "Installation") {
+        PetalRowGroup {
+            PetalToggleRow(
+                icon = Icons.Outlined.Notifications,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                title = "Install notifications",
+                subtitle = "Tell me when a background install finishes",
+                checked = notifications,
+                onCheckedChange = prefs::setInstallNotifications,
+                position = PetalGroupPosition.TOP,
+            )
+            PetalToggleRow(
+                icon = Icons.Outlined.CloudDownload,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                title = "Continue in background",
+                subtitle = "Close the sheet and keep installing",
+                checked = autoBackground,
+                onCheckedChange = prefs::setInstallAutoBackground,
+                position = PetalGroupPosition.MIDDLE,
+            )
+            PetalToggleRow(
+                icon = Icons.Outlined.Info,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                title = "Show update changes",
+                subtitle = "List new permissions before an update",
+                checked = showChanges,
+                onCheckedChange = prefs::setInstallShowChanges,
+                position = PetalGroupPosition.MIDDLE,
+            )
+            PetalGroupRow(
+                icon = Icons.Outlined.Terminal,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                title = "Install method",
+                subtitle = method,
+                position = PetalGroupPosition.BOTTOM,
+                trailing = {},
+            )
         }
     }
 }

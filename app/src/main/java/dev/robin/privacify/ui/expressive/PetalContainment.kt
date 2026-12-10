@@ -294,14 +294,18 @@ fun PetalStatusHeroCard(
 
 /**
  * Modal bottom sheet with the standard rounded top and neutral container.
+ *
+ * [skipPartiallyExpanded] opens the sheet at full height, for content that is
+ * taller than the partial sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PetalBottomSheet(
     onDismiss: () -> Unit,
+    skipPartiallyExpanded: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
