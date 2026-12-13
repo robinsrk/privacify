@@ -11,7 +11,7 @@ import androidx.compose.material3.MotionScheme
  * * [DEFAULT] is used for most component transitions.
  * * [SLOW] is used for prominent, hero-like transitions.
  */
-enum class PetalMotionKind { FAST, DEFAULT, SLOW }
+enum class ExpressiveMotionKind { FAST, DEFAULT, SLOW }
 
 private val expressiveMotion: MotionScheme = MotionScheme.expressive()
 
@@ -21,12 +21,12 @@ private val expressiveMotion: MotionScheme = MotionScheme.expressive()
  * When [reduceMotion] is set, every speed collapses to [snap] so the UI changes
  * state instantly instead of animating.
  */
-fun <T> petalSpatial(kind: PetalMotionKind, reduceMotion: Boolean): FiniteAnimationSpec<T> {
+fun <T> expressiveSpatial(kind: ExpressiveMotionKind, reduceMotion: Boolean): FiniteAnimationSpec<T> {
     if (reduceMotion) return snap()
     return when (kind) {
-        PetalMotionKind.FAST -> expressiveMotion.fastSpatialSpec()
-        PetalMotionKind.DEFAULT -> expressiveMotion.defaultSpatialSpec()
-        PetalMotionKind.SLOW -> expressiveMotion.slowSpatialSpec()
+        ExpressiveMotionKind.FAST -> expressiveMotion.fastSpatialSpec()
+        ExpressiveMotionKind.DEFAULT -> expressiveMotion.defaultSpatialSpec()
+        ExpressiveMotionKind.SLOW -> expressiveMotion.slowSpatialSpec()
     }
 }
 
@@ -36,11 +36,11 @@ fun <T> petalSpatial(kind: PetalMotionKind, reduceMotion: Boolean): FiniteAnimat
  * When [reduceMotion] is set, every speed collapses to [snap] so the UI changes
  * state instantly instead of animating.
  */
-fun <T> petalEffects(kind: PetalMotionKind, reduceMotion: Boolean): FiniteAnimationSpec<T> {
+fun <T> expressiveEffects(kind: ExpressiveMotionKind, reduceMotion: Boolean): FiniteAnimationSpec<T> {
     if (reduceMotion) return snap()
     return when (kind) {
-        PetalMotionKind.FAST -> expressiveMotion.fastEffectsSpec()
-        PetalMotionKind.DEFAULT -> expressiveMotion.defaultEffectsSpec()
-        PetalMotionKind.SLOW -> expressiveMotion.slowEffectsSpec()
+        ExpressiveMotionKind.FAST -> expressiveMotion.fastEffectsSpec()
+        ExpressiveMotionKind.DEFAULT -> expressiveMotion.defaultEffectsSpec()
+        ExpressiveMotionKind.SLOW -> expressiveMotion.slowEffectsSpec()
     }
 }

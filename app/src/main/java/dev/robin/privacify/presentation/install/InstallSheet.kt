@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.InstallMobile
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,9 +32,12 @@ import dev.robin.privacify.data.apps.humanSize
 import dev.robin.privacify.data.apps.versionLabel
 import dev.robin.privacify.data.apps.versionLine
 import dev.robin.privacify.domain.apps.ShellBackend
-import dev.robin.privacify.ui.expressive.PetalBottomSheet
-import dev.robin.privacify.ui.expressive.PetalButton
-import dev.robin.privacify.ui.expressive.PetalOutlinedButton
+import dev.robin.privacify.ui.expressive.ExpressiveBottomSheet
+import dev.robin.privacify.ui.expressive.ExpressiveButton
+import dev.robin.privacify.ui.expressive.ExpressiveOutlinedButton
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
+import dev.robin.privacify.ui.theme.emphasizedTitleMedium
 
 /**
  * The bottom sheet shown over whatever app handed the file over.
@@ -44,6 +47,7 @@ import dev.robin.privacify.ui.expressive.PetalOutlinedButton
  * the user knows whether the install will be silent or land in the system
  * installer.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun InstallSheet(
 	state: InstallSheetState,
@@ -53,7 +57,7 @@ fun InstallSheet(
 	onMoveToBackground: () -> Unit,
 	onDismiss: () -> Unit,
 ) {
-	PetalBottomSheet(onDismiss = onDismiss) {
+	ExpressiveBottomSheet(onDismiss = onDismiss) {
 		when (state) {
 			is InstallSheetState.Preparing -> PreparingContent(state.fileName)
 			is InstallSheetState.Ready -> {
@@ -75,7 +79,7 @@ fun InstallSheet(
 				Header(state.preview, state.icon)
 				Details(state.preview, null, state.preview.splitCount > 0)
 				RunningContent(state.stage)
-				PetalOutlinedButton(
+				ExpressiveOutlinedButton(
 					text = "Move to background",
 					onClick = onMoveToBackground,
 					modifier = Modifier.fillMaxWidth(),
@@ -86,7 +90,7 @@ fun InstallSheet(
 				Header(state.preview, null)
 				Text(
 					text = "Installed",
-					style = MaterialTheme.typography.titleMedium,
+					style = MaterialTheme.typography.emphasizedTitleLarge,
 					color = MaterialTheme.colorScheme.primary,
 				)
 				Text(
@@ -101,7 +105,7 @@ fun InstallSheet(
 				state.preview?.let { Header(it, state.icon) }
 				Text(
 					text = "Couldn't install",
-					style = MaterialTheme.typography.titleMedium,
+					style = MaterialTheme.typography.emphasizedTitleLarge,
 					color = MaterialTheme.colorScheme.error,
 				)
 				Text(
@@ -110,13 +114,13 @@ fun InstallSheet(
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
 				if (state.canUseSystemInstaller) {
-					PetalButton(
+					ExpressiveButton(
 						text = "Try system installer",
 						onClick = onUseSystemInstaller,
 						modifier = Modifier.fillMaxWidth(),
 					)
 				}
-				PetalOutlinedButton(
+				ExpressiveOutlinedButton(
 					text = "Close",
 					onClick = onDismiss,
 					modifier = Modifier.fillMaxWidth(),
@@ -126,7 +130,7 @@ fun InstallSheet(
 			is InstallSheetState.Error -> {
 				Text(
 					text = "Can't install this file",
-					style = MaterialTheme.typography.titleMedium,
+					style = MaterialTheme.typography.emphasizedTitleLarge,
 					color = MaterialTheme.colorScheme.onSurface,
 				)
 				Text(
@@ -134,7 +138,7 @@ fun InstallSheet(
 					style = MaterialTheme.typography.bodyMedium,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
-				PetalOutlinedButton(
+				ExpressiveOutlinedButton(
 					text = "Close",
 					onClick = onDismiss,
 					modifier = Modifier.fillMaxWidth(),
@@ -151,11 +155,11 @@ private fun PreparingContent(fileName: String?) {
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(14.dp),
 	) {
-		CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+		LoadingIndicator(modifier = Modifier.size(24.dp))
 		Column(modifier = Modifier.weight(1f)) {
 			Text(
 				text = "Preparing",
-				style = MaterialTheme.typography.titleMedium,
+				style = MaterialTheme.typography.emphasizedTitleMedium,
 				color = MaterialTheme.colorScheme.onSurface,
 			)
 			if (fileName != null) {
@@ -184,13 +188,13 @@ private fun Header(preview: InstallPreview, icon: android.graphics.Bitmap?) {
 				contentDescription = null,
 				modifier = Modifier
 					.size(52.dp)
-					.clip(RoundedCornerShape(14.dp)),
+					.clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
 			)
 		} else {
 			Column(
 				modifier = Modifier
 					.size(52.dp)
-					.clip(RoundedCornerShape(14.dp))
+					.clip(RoundedCornerShape(PrivateShapeValues.iconTile))
 					.background(MaterialTheme.colorScheme.surfaceContainerHighest),
 				verticalArrangement = Arrangement.Center,
 				horizontalAlignment = Alignment.CenterHorizontally,
@@ -206,7 +210,7 @@ private fun Header(preview: InstallPreview, icon: android.graphics.Bitmap?) {
 		Column(modifier = Modifier.weight(1f)) {
 			Text(
 				text = preview.label,
-				style = MaterialTheme.typography.titleMedium,
+				style = MaterialTheme.typography.emphasizedTitleLarge,
 				color = MaterialTheme.colorScheme.onSurface,
 				maxLines = 1,
 				overflow = TextOverflow.Ellipsis,
@@ -333,7 +337,7 @@ private fun RunningContent(stage: InstallStage) {
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
-		CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+		LoadingIndicator(modifier = Modifier.size(22.dp))
 		Text(
 			text = when (stage) {
 				InstallStage.EXTRACTING -> "Extracting"
@@ -355,13 +359,13 @@ private fun Buttons(
 	onSecondary: () -> Unit,
 ) {
 	Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-		PetalButton(
+		ExpressiveButton(
 			text = primary,
 			onClick = { if (primaryEnabled) onPrimary() },
 			modifier = Modifier.fillMaxWidth(),
 			enabled = primaryEnabled,
 		)
-		PetalOutlinedButton(
+		ExpressiveOutlinedButton(
 			text = secondary,
 			onClick = onSecondary,
 			modifier = Modifier.fillMaxWidth(),

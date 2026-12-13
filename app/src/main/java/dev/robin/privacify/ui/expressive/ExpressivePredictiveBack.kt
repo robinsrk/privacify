@@ -30,7 +30,7 @@ import kotlinx.coroutines.CancellationException
  * @param onBack invoked once when back is committed.
  */
 @Composable
-fun PetalPredictiveBack(
+fun ExpressivePredictiveBack(
     enabled: Boolean = true,
     onBackProgress: (BackEventCompat) -> Unit = {},
     onBackCancelled: () -> Unit = {},

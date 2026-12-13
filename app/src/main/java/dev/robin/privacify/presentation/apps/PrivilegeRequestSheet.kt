@@ -7,11 +7,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import dev.robin.privacify.domain.apps.AppControlCapabilities
-import dev.robin.privacify.ui.expressive.PetalBottomSheet
-import dev.robin.privacify.ui.expressive.PetalGroupPosition
-import dev.robin.privacify.ui.expressive.PetalGroupRow
-import dev.robin.privacify.ui.expressive.PetalOutlinedButton
-import dev.robin.privacify.ui.expressive.PetalRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveBottomSheet
+import dev.robin.privacify.ui.expressive.ExpressiveGroupPosition
+import dev.robin.privacify.ui.expressive.ExpressiveGroupRow
+import dev.robin.privacify.ui.expressive.ExpressiveOutlinedButton
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
 
 /**
  * Explains why an app action needs shell privileges and offers the two ways to
@@ -26,10 +27,10 @@ fun PrivilegeRequestSheet(
     onOpenShellSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    PetalBottomSheet(onDismiss = onDismiss) {
+    ExpressiveBottomSheet(onDismiss = onDismiss) {
         Text(
             text = "Root or Shizuku needed",
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.emphasizedTitleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
@@ -37,13 +38,13 @@ fun PrivilegeRequestSheet(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        PetalRowGroup {
-            PetalGroupRow(
+        ExpressiveRowGroup {
+            ExpressiveGroupRow(
                 icon = Icons.Outlined.Terminal,
                 iconTint = MaterialTheme.colorScheme.primary,
                 title = "Shizuku",
                 subtitle = if (capabilities.shizukuReady) "Ready" else "Permission not granted",
-                position = PetalGroupPosition.TOP,
+                position = ExpressiveGroupPosition.TOP,
                 trailing = {
                     Text(
                         text = "Grant Shizuku",
@@ -53,7 +54,7 @@ fun PrivilegeRequestSheet(
                 },
                 onClick = onGrantShizuku,
             )
-            PetalGroupRow(
+            ExpressiveGroupRow(
                 icon = Icons.Outlined.Shield,
                 iconTint = MaterialTheme.colorScheme.primary,
                 title = "Root",
@@ -62,7 +63,7 @@ fun PrivilegeRequestSheet(
                     false -> "Not granted"
                     else -> "Not checked"
                 },
-                position = PetalGroupPosition.BOTTOM,
+                position = ExpressiveGroupPosition.BOTTOM,
                 trailing = {
                     Text(
                         text = "Check root",
@@ -73,6 +74,6 @@ fun PrivilegeRequestSheet(
                 onClick = onCheckRoot,
             )
         }
-        PetalOutlinedButton(text = "Open shell settings", onClick = onOpenShellSettings)
+        ExpressiveOutlinedButton(text = "Open shell settings", onClick = onOpenShellSettings)
     }
 }

@@ -10,15 +10,15 @@ import java.net.URLEncoder
  * * [Detail] — a secondary screen; the bar morphs into a back arrow plus a marquee [Detail.title].
  * * [Hidden] — no bar at all (full-screen onboarding, unknown or missing routes).
  */
-sealed interface PetalNavPresentation {
+sealed interface ExpressiveNavPresentation {
     /** Full-screen route or top-level tab: the bar shows the tab row. */
-    data object Tabs : PetalNavPresentation
+    data object Tabs : ExpressiveNavPresentation
 
     /** Secondary route: the bar shows a back arrow and the human-readable [title]. */
-    data class Detail(val title: String) : PetalNavPresentation
+    data class Detail(val title: String) : ExpressiveNavPresentation
 
     /** Route gets no bar (onboarding, unknown, or `null`). */
-    data object Hidden : PetalNavPresentation
+    data object Hidden : ExpressiveNavPresentation
 }
 
 /** Route of the apps tab. */
@@ -51,24 +51,24 @@ const val AppListTitle: String = "Apps"
 const val OnboardingRouteName: String = "onboarding"
 
 /**
- * Maps a navigation [route] to its [PetalNavPresentation].
+ * Maps a navigation [route] to its [ExpressiveNavPresentation].
  *
  * Accepts both concrete routes (`apps?query=camera`, `app_list/risk/high`) and registered
  * route patterns (`apps?query={query}`); query strings are stripped before matching.
- * Unknown or `null` routes map to [PetalNavPresentation.Hidden].
+ * Unknown or `null` routes map to [ExpressiveNavPresentation.Hidden].
  */
-fun navPresentation(route: String?): PetalNavPresentation {
-    if (route.isNullOrBlank()) return PetalNavPresentation.Hidden
+fun navPresentation(route: String?): ExpressiveNavPresentation {
+    if (route.isNullOrBlank()) return ExpressiveNavPresentation.Hidden
 
     val path = route.substringBefore('?')
 
     return when {
-        path in TabRoutes -> PetalNavPresentation.Tabs
-        path == OnboardingRouteName -> PetalNavPresentation.Hidden
-        path in DetailTitles -> PetalNavPresentation.Detail(DetailTitles.getValue(path))
+        path in TabRoutes -> ExpressiveNavPresentation.Tabs
+        path == OnboardingRouteName -> ExpressiveNavPresentation.Hidden
+        path in DetailTitles -> ExpressiveNavPresentation.Detail(DetailTitles.getValue(path))
         path == AppListRoutePrefix || path.startsWith("$AppListRoutePrefix/") ->
-            PetalNavPresentation.Detail(AppListTitle)
-        else -> PetalNavPresentation.Hidden
+            ExpressiveNavPresentation.Detail(AppListTitle)
+        else -> ExpressiveNavPresentation.Hidden
     }
 }
 

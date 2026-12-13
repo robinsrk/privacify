@@ -4,87 +4,87 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class PetalNavigationModelTest {
+class ExpressiveNavigationModelTest {
 
     // ---- navPresentation: tab routes -------------------------------------
 
     @Test
     fun navPresentation_home_isTabs() {
-        assertEquals(PetalNavPresentation.Tabs, navPresentation("home"))
+        assertEquals(ExpressiveNavPresentation.Tabs, navPresentation("home"))
     }
 
     @Test
     fun navPresentation_apps_isTabs() {
-        assertEquals(PetalNavPresentation.Tabs, navPresentation("apps"))
+        assertEquals(ExpressiveNavPresentation.Tabs, navPresentation("apps"))
     }
 
     @Test
     fun navPresentation_appsWithQuery_isTabs() {
-        assertEquals(PetalNavPresentation.Tabs, navPresentation("apps?query=camera"))
+        assertEquals(ExpressiveNavPresentation.Tabs, navPresentation("apps?query=camera"))
     }
 
     @Test
     fun navPresentation_appsWithEncodedQuery_isTabs() {
-        assertEquals(PetalNavPresentation.Tabs, navPresentation("apps?query=camera%20mode"))
+        assertEquals(ExpressiveNavPresentation.Tabs, navPresentation("apps?query=camera%20mode"))
     }
 
     @Test
     fun navPresentation_analytics_isTabs() {
-        assertEquals(PetalNavPresentation.Tabs, navPresentation("analytics"))
+        assertEquals(ExpressiveNavPresentation.Tabs, navPresentation("analytics"))
     }
 
     @Test
     fun navPresentation_settings_isTabs() {
-        assertEquals(PetalNavPresentation.Tabs, navPresentation("settings"))
+        assertEquals(ExpressiveNavPresentation.Tabs, navPresentation("settings"))
     }
 
     // ---- navPresentation: detail routes ----------------------------------
 
     @Test
     fun navPresentation_lockdown_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Lockdown"), navPresentation("lockdown"))
+        assertEquals(ExpressiveNavPresentation.Detail("Lockdown"), navPresentation("lockdown"))
     }
 
     @Test
     fun navPresentation_hostsEditor_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Hosts editor"), navPresentation("hosts_editor"))
+        assertEquals(ExpressiveNavPresentation.Detail("Hosts editor"), navPresentation("hosts_editor"))
     }
 
     @Test
     fun navPresentation_sensorHistory_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Sensor history"), navPresentation("sensor_history"))
+        assertEquals(ExpressiveNavPresentation.Detail("Sensor history"), navPresentation("sensor_history"))
     }
 
     @Test
     fun navPresentation_exemptions_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Exemptions"), navPresentation("exemptions"))
+        assertEquals(ExpressiveNavPresentation.Detail("Exemptions"), navPresentation("exemptions"))
     }
 
     @Test
     fun navPresentation_appList_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Apps"), navPresentation("app_list/risk/high"))
+        assertEquals(ExpressiveNavPresentation.Detail("Apps"), navPresentation("app_list/risk/high"))
     }
 
     @Test
     fun navPresentation_appListPerm_isDetail() {
-        assertEquals(PetalNavPresentation.Detail("Apps"), navPresentation("app_list/perm/CAMERA"))
+        assertEquals(ExpressiveNavPresentation.Detail("Apps"), navPresentation("app_list/perm/CAMERA"))
     }
 
     // ---- navPresentation: hidden -----------------------------------------
 
     @Test
     fun navPresentation_onboarding_isHidden() {
-        assertEquals(PetalNavPresentation.Hidden, navPresentation("onboarding"))
+        assertEquals(ExpressiveNavPresentation.Hidden, navPresentation("onboarding"))
     }
 
     @Test
     fun navPresentation_unknown_isHidden() {
-        assertEquals(PetalNavPresentation.Hidden, navPresentation("definitely_not_a_route"))
+        assertEquals(ExpressiveNavPresentation.Hidden, navPresentation("definitely_not_a_route"))
     }
 
     @Test
     fun navPresentation_null_isHidden() {
-        assertEquals(PetalNavPresentation.Hidden, navPresentation(null))
+        assertEquals(ExpressiveNavPresentation.Hidden, navPresentation(null))
     }
 
     // ---- parseAppsQuery --------------------------------------------------

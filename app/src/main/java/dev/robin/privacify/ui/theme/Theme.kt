@@ -142,8 +142,12 @@ private fun applyAmoledIf(scheme: ColorScheme, darkTheme: Boolean, amoled: Boole
  */
 private fun ColorScheme.withNeutralSurfaces(darkTheme: Boolean): ColorScheme {
     val accent = primary
-    val surfaceAmount = if (darkTheme) 0.014f else 0.008f
-    val containerAmount = if (darkTheme) 0.026f else 0.016f
+    // M3 Expressive schemes carry visible chroma in the containers. The page
+    // stays close to neutral so status colours and content keep their meaning,
+    // while grouped surfaces pick up enough hue to read as "tinted" rather
+    // than grey.
+    val surfaceAmount = if (darkTheme) 0.022f else 0.012f
+    val containerAmount = if (darkTheme) 0.052f else 0.032f
 
     fun tint(base: Color, amount: Float) = lerp(base, accent, amount)
 
@@ -176,8 +180,8 @@ private fun accentScheme(
     onPrimaryContainer: Color,
 ): ColorScheme {
     val base = if (darkTheme) DarkColorScheme else LightColorScheme
-    val secondary = lerp(primary, if (darkTheme) OnSurfaceDark else OnSurfaceLight, 0.42f)
-    val secondaryContainer = lerp(base.surfaceContainerHigh, primary, if (darkTheme) 0.16f else 0.12f)
+    val secondary = lerp(primary, if (darkTheme) OnSurfaceDark else OnSurfaceLight, 0.38f)
+    val secondaryContainer = lerp(base.surfaceContainerHigh, primary, if (darkTheme) 0.26f else 0.18f)
     val tertiary = lerp(primary, if (darkTheme) Color(0xFFB9C0DA) else Color(0xFF555C79), 0.55f)
 
     return base.copy(
@@ -191,7 +195,7 @@ private fun accentScheme(
         onSecondaryContainer = if (darkTheme) OnSurfaceDark else OnSurfaceLight,
         tertiary = tertiary,
         onTertiary = if (darkTheme) Color(0xFF1B2033) else Color(0xFFFFFFFF),
-        tertiaryContainer = lerp(base.surfaceContainerHigh, tertiary, if (darkTheme) 0.18f else 0.14f),
+        tertiaryContainer = lerp(base.surfaceContainerHigh, tertiary, if (darkTheme) 0.30f else 0.20f),
         onTertiaryContainer = if (darkTheme) OnSurfaceDark else OnSurfaceLight,
         inversePrimary = primary,
     )
@@ -440,7 +444,9 @@ fun PrivacifyTheme(
         dynamicScheme = dynamicScheme,
     )
     val typography = typographyFor(font)
-    val motionScheme = MotionScheme.standard()
+    // Springs are the M3 Expressive default. Individual animations still snap
+    // when the user asks for reduced motion (see expressiveSpatial()).
+    val motionScheme = MotionScheme.expressive()
     ApplySystemBarAppearance(darkTheme)
 
     CompositionLocalProvider(

@@ -9,7 +9,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class PetalColorStyleTest {
+class ExpressiveColorStyleTest {
 
     private val lightScheme = lightColorScheme()
     private val darkScheme = darkColorScheme()

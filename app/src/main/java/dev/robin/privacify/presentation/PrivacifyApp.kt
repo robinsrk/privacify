@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -43,12 +42,12 @@ import dev.robin.privacify.ui.expressive.AppsQueryRoutePattern
 import dev.robin.privacify.ui.expressive.LocalNavLabelsEnabled
 import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import dev.robin.privacify.ui.expressive.appsRoute
-import dev.robin.privacify.ui.expressive.PetalFloatingNavBar
-import dev.robin.privacify.ui.expressive.PetalMotionKind
-import dev.robin.privacify.ui.expressive.PetalNavPresentation
+import dev.robin.privacify.ui.expressive.ExpressiveFloatingNavBar
+import dev.robin.privacify.ui.expressive.ExpressiveMotionKind
+import dev.robin.privacify.ui.expressive.ExpressiveNavPresentation
 import dev.robin.privacify.ui.expressive.navPresentation
-import dev.robin.privacify.ui.expressive.petalEffects
-import dev.robin.privacify.ui.expressive.petalSpatial
+import dev.robin.privacify.ui.expressive.expressiveEffects
+import dev.robin.privacify.ui.expressive.expressiveSpatial
 import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -71,12 +70,12 @@ fun PrivacifyApp() {
 
     // Single source of truth for bottom-bar visibility and detail title.
     val presentation = navPresentation(currentRoute)
-    val showBottomBar = presentation != PetalNavPresentation.Hidden
-    val detailTitle = (presentation as? PetalNavPresentation.Detail)?.title
+    val showBottomBar = presentation != ExpressiveNavPresentation.Hidden
+    val detailTitle = (presentation as? ExpressiveNavPresentation.Detail)?.title
 
-    // Animation specs honour reduce-motion (snap) via petalSpatial / petalEffects.
-    val navSpatial = petalSpatial<IntOffset>(PetalMotionKind.DEFAULT, reduceMotion)
-    val navEffects = petalEffects<Float>(PetalMotionKind.DEFAULT, reduceMotion)
+    // Animation specs honour reduce-motion (snap) via expressiveSpatial / expressiveEffects.
+    val navSpatial = expressiveSpatial<IntOffset>(ExpressiveMotionKind.DEFAULT, reduceMotion)
+    val navEffects = expressiveEffects<Float>(ExpressiveMotionKind.DEFAULT, reduceMotion)
 
     fun navigateTab(route: String) {
         navController.navigate(route) {
@@ -95,12 +94,8 @@ fun PrivacifyApp() {
                     enter = slideInVertically(animationSpec = navSpatial) { it } + fadeIn(animationSpec = navEffects),
                     exit = slideOutVertically(animationSpec = navSpatial) { it } + fadeOut(animationSpec = navEffects),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        PetalFloatingNavBar(
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        ExpressiveFloatingNavBar(
                             currentRoute = currentRoute,
                             detailTitle = detailTitle,
                             showLabels = navLabels,

@@ -66,19 +66,19 @@ import dev.robin.privacify.data.apps.shareSubject
 import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppRiskLevel
-import dev.robin.privacify.ui.expressive.PetalActionRow
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalBottomSheet
-import dev.robin.privacify.ui.expressive.PetalButton
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalDialog
-import dev.robin.privacify.ui.expressive.PetalGroupPosition
-import dev.robin.privacify.ui.expressive.PetalGroupRow
-import dev.robin.privacify.ui.expressive.PetalIconTile
-import dev.robin.privacify.ui.expressive.PetalOutlinedButton
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSection
-import dev.robin.privacify.ui.expressive.PetalSectionSpacing
+import dev.robin.privacify.ui.expressive.ExpressiveActionRow
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveBottomSheet
+import dev.robin.privacify.ui.expressive.ExpressiveButton
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveDialog
+import dev.robin.privacify.ui.expressive.ExpressiveGroupPosition
+import dev.robin.privacify.ui.expressive.ExpressiveGroupRow
+import dev.robin.privacify.ui.expressive.ExpressiveIconTile
+import dev.robin.privacify.ui.expressive.ExpressiveOutlinedButton
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSection
+import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
@@ -87,6 +87,10 @@ import dev.robin.privacify.ui.theme.successColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedHeadlineMedium
+import dev.robin.privacify.ui.theme.tabular
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
 
 data class PermissionDetail(val permission: String, val name: String, val description: String, val isGranted: Boolean)
 data class AppDetailInfo(val packageName: String, val appName: String, val riskLevel: AppRiskLevel, val permissions: List<PermissionDetail>, val grantedCount: Int, val totalCount: Int, val enabled: Boolean)
@@ -184,7 +188,7 @@ private fun StatefulAppDetail(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
+                verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing),
             ) {
                 AppDetailContent(
                     app = current,
@@ -195,12 +199,12 @@ private fun StatefulAppDetail(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         } else {
-            PetalPage {
+            ExpressivePage {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
+                    verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing),
                 ) {
                     AppDetailContent(
                         app = current,
@@ -231,10 +235,10 @@ private fun StatefulAppDetail(
                 body = "This deletes all data for ${current.appName} (${current.packageName})."
             }
         }
-        PetalDialog(onDismiss = { pendingConfirm = null }) {
+        ExpressiveDialog(onDismiss = { pendingConfirm = null }) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.emphasizedTitleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -247,8 +251,8 @@ private fun StatefulAppDetail(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PetalOutlinedButton(text = "Cancel", onClick = { pendingConfirm = null })
-                PetalButton(
+                ExpressiveOutlinedButton(text = "Cancel", onClick = { pendingConfirm = null })
+                ExpressiveButton(
                     text = "Confirm",
                     onClick = {
                         pendingConfirm = null
@@ -285,7 +289,7 @@ private fun StatefulAppDetail(
 private fun AppIdentityCard(app: AppDetailInfo, riskColor: Color) {
     val iconPainter = rememberAppIconPainter(app.packageName)
 
-    PetalCard {
+    ExpressiveCard {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (iconPainter != null) {
@@ -294,19 +298,19 @@ private fun AppIdentityCard(app: AppDetailInfo, riskColor: Color) {
                         contentDescription = null,
                         modifier = Modifier
                             .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp)),
+                            .clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
                     )
                 } else {
                     Box(
                         modifier = Modifier
                             .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(PrivateShapeValues.iconTile))
                             .background(riskColor.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = app.appName.firstOrNull()?.uppercase() ?: "",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.emphasizedTitleLarge,
                             color = riskColor,
                         )
                     }
@@ -317,7 +321,7 @@ private fun AppIdentityCard(app: AppDetailInfo, riskColor: Color) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = app.appName,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.emphasizedTitleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -395,7 +399,11 @@ private fun DetailStat(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(text = value, style = MaterialTheme.typography.titleLarge, color = tint)
+        Text(
+            text = value,
+            style = MaterialTheme.typography.emphasizedHeadlineMedium.tabular(),
+            color = tint,
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
@@ -406,9 +414,9 @@ private fun DetailStat(
 
 @Composable
 private fun PermissionsSection(app: AppDetailInfo) {
-    PetalSection(title = "Permissions · ${app.grantedCount} of ${app.totalCount} granted") {
+    ExpressiveSection(title = "Permissions · ${app.grantedCount} of ${app.totalCount} granted") {
         if (app.permissions.isEmpty()) {
-            PetalCard {
+            ExpressiveCard {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -424,13 +432,13 @@ private fun PermissionsSection(app: AppDetailInfo) {
             }
         } else {
             val lastIndex = app.permissions.lastIndex
-            PetalRowGroup {
+            ExpressiveRowGroup {
                 app.permissions.forEachIndexed { index, perm ->
                     val position = when {
-                        lastIndex == 0 -> PetalGroupPosition.SINGLE
-                        index == 0 -> PetalGroupPosition.TOP
-                        index == lastIndex -> PetalGroupPosition.BOTTOM
-                        else -> PetalGroupPosition.MIDDLE
+                        lastIndex == 0 -> ExpressiveGroupPosition.SINGLE
+                        index == 0 -> ExpressiveGroupPosition.TOP
+                        index == lastIndex -> ExpressiveGroupPosition.BOTTOM
+                        else -> ExpressiveGroupPosition.MIDDLE
                     }
                     PermissionRow(title = perm.name, description = perm.description, isGranted = perm.isGranted, position = position)
                 }
@@ -440,7 +448,7 @@ private fun PermissionsSection(app: AppDetailInfo) {
 }
 
 @Composable
-private fun PermissionRow(title: String, description: String, isGranted: Boolean, position: PetalGroupPosition) {
+private fun PermissionRow(title: String, description: String, isGranted: Boolean, position: ExpressiveGroupPosition) {
     val lower = title.lowercase()
     val icon: ImageVector = when {
         lower.contains("camera") -> Icons.Outlined.CameraAlt
@@ -464,7 +472,7 @@ private fun PermissionRow(title: String, description: String, isGranted: Boolean
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    PetalGroupRow(
+    ExpressiveGroupRow(
         icon = icon,
         iconTint = iconTint,
         title = title,
@@ -500,8 +508,8 @@ private fun SensorTimelineSection(packageName: String) {
             .take(12)
     }
 
-    PetalSection(title = "Sensor activity") {
-        PetalCard {
+    ExpressiveSection(title = "Sensor activity") {
+        ExpressiveCard {
             if (events.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -553,7 +561,7 @@ private fun TimelineRow(event: SensorEvent) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PetalIconTile(icon = icon, tint = color, size = 36.dp)
+        ExpressiveIconTile(icon = icon, tint = color, size = 36.dp)
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -579,7 +587,7 @@ private fun TimelineRow(event: SensorEvent) {
 fun AppDetailBottomSheet(packageName: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val viewModel: AppDetailViewModel = viewModel(key = packageName, factory = AppDetailViewModel.factory(packageName, context))
-    PetalBottomSheet(onDismiss = onDismiss, skipPartiallyExpanded = true) {
+    ExpressiveBottomSheet(onDismiss = onDismiss, skipPartiallyExpanded = true) {
         StatefulAppDetail(viewModel = viewModel, onDismiss = onDismiss, inSheet = true)
     }
 }
@@ -613,62 +621,62 @@ private fun ManageSection(
     val neutralTint = MaterialTheme.colorScheme.onSurfaceVariant
     val destructiveTint = MaterialTheme.colorScheme.error
 
-    PetalSection(title = "Manage") {
-        PetalRowGroup {
-            PetalActionRow(
+    ExpressiveSection(title = "Manage") {
+        ExpressiveRowGroup {
+            ExpressiveActionRow(
                 icon = if (app.enabled) Icons.Outlined.AcUnit else Icons.Outlined.PlayCircle,
                 iconTint = neutralTint,
                 title = if (app.enabled) "Freeze app" else "Unfreeze app",
                 subtitle = "Suspend until you unfreeze it",
-                position = PetalGroupPosition.TOP,
+                position = ExpressiveGroupPosition.TOP,
                 onClick = { onAction("freeze") },
             )
-            PetalActionRow(
+            ExpressiveActionRow(
                 icon = Icons.Outlined.StopCircle,
                 iconTint = neutralTint,
                 title = "Force stop",
                 subtitle = "Stop the app now",
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
                 onClick = { onAction("force_stop") },
             )
-            PetalActionRow(
+            ExpressiveActionRow(
                 icon = Icons.Outlined.CleaningServices,
                 iconTint = neutralTint,
                 title = "Clear cache",
                 subtitle = "Delete temporary files",
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
                 onClick = { onAction("clear_cache") },
             )
-            PetalActionRow(
+            ExpressiveActionRow(
                 icon = Icons.Outlined.DeleteForever,
                 iconTint = destructiveTint,
                 title = "Clear data",
                 subtitle = "Delete all app data",
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
                 onClick = { onConfirm("clear_data") },
             )
-            PetalActionRow(
+            ExpressiveActionRow(
                 icon = Icons.Outlined.Delete,
                 iconTint = destructiveTint,
                 title = "Uninstall",
                 subtitle = "Remove this app",
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
                 onClick = { onConfirm("uninstall") },
             )
-            PetalActionRow(
+            ExpressiveActionRow(
                 icon = Icons.Outlined.Share,
                 iconTint = neutralTint,
                 title = "Share APK",
                 subtitle = "Send the APK file",
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
                 onClick = { onAction("share") },
             )
-            PetalActionRow(
+            ExpressiveActionRow(
                 icon = Icons.Outlined.Info,
                 iconTint = neutralTint,
                 title = "Open app info",
                 subtitle = "System app settings",
-                position = PetalGroupPosition.BOTTOM,
+                position = ExpressiveGroupPosition.BOTTOM,
                 onClick = { onAction("open_info") },
             )
         }
@@ -683,22 +691,22 @@ private fun AdvancedControls(
 ) {
     val sensorBlockedNow = sensorBlocked == true
 
-    PetalSection(title = "Advanced") {
-        PetalRowGroup {
-            PetalActionRow(
+    ExpressiveSection(title = "Advanced") {
+        ExpressiveRowGroup {
+            ExpressiveActionRow(
                 icon = Icons.Outlined.Block,
                 iconTint = MaterialTheme.colorScheme.riskHighColor,
                 title = "Force revoke permissions",
                 subtitle = "Bypass system restrictions",
-                position = PetalGroupPosition.TOP,
+                position = ExpressiveGroupPosition.TOP,
                 onClick = { onConfirm("revoke") },
             )
-            PetalActionRow(
+            ExpressiveActionRow(
                 icon = Icons.Outlined.Sensors,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = if (sensorBlockedNow) "Restore sensor access" else "Block sensor access",
                 subtitle = if (sensorBlockedNow) "Allow this app's sensors again" else "Stop this app from using sensors",
-                position = PetalGroupPosition.BOTTOM,
+                position = ExpressiveGroupPosition.BOTTOM,
                 onClick = { onAction("sensor") },
             )
         }

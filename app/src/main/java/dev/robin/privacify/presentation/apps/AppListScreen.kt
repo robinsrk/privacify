@@ -22,9 +22,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.robin.privacify.data.apps.SystemPermissionScanner
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.domain.apps.AppRiskLevel
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalRowGroup
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
 import kotlinx.coroutines.launch
 
 @Composable
@@ -56,9 +56,9 @@ fun AppListScreen(kind: String, value: String) {
     }
     val groups = remember(filtered) { filtered.chunked(8) }
 
-    PetalPage {
+    ExpressivePage {
         Column(modifier = Modifier.fillMaxSize()) {
-            PetalHeader(
+            ExpressiveHeader(
                 title = title,
                 subtitle = "${filtered.size} app${if (filtered.size != 1) "s" else ""}",
             )
@@ -81,7 +81,7 @@ fun AppListScreen(kind: String, value: String) {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     items(items = groups) { group ->
-                        PetalRowGroup {
+                        ExpressiveRowGroup {
                             group.forEach { app ->
                                 AppRow(app = app, onClick = { selectedApp = app })
                             }

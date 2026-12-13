@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.coroutines.EmptyCoroutineContext
 
-class PetalThemeLocalsTest {
+class ExpressiveThemeLocalsTest {
 
     private class UnitApplier : Applier<Unit> {
         override val current: Unit = Unit

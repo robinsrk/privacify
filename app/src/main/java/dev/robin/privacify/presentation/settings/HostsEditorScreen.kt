@@ -28,12 +28,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalButton
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalSection
-import dev.robin.privacify.ui.expressive.PetalSectionSpacing
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveButton
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveSection
+import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
+import dev.robin.privacify.ui.theme.PrivateShapeValues
 
 @Composable
 fun HostsEditorScreen() {
@@ -48,18 +49,18 @@ fun HostsEditorScreen() {
 		}
 	}
 
-	PetalPage {
+	ExpressivePage {
 		Column(
 			modifier = Modifier.fillMaxSize(),
-			verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
+			verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing),
 		) {
-			PetalHeader(
+			ExpressiveHeader(
 				title = "Hosts editor",
 				subtitle = "Block domains at the system level",
 			)
 
-			PetalSection(title = "Add a rule") {
-				PetalCard {
+			ExpressiveSection(title = "Add a rule") {
+				ExpressiveCard {
 					Row(
 						modifier = Modifier
 							.fillMaxWidth()
@@ -72,7 +73,7 @@ fun HostsEditorScreen() {
 							onValueChange = { viewModel.onNewDomainChanged(it) },
 							modifier = Modifier.weight(1f),
 							singleLine = true,
-							shape = RoundedCornerShape(16.dp),
+							shape = RoundedCornerShape(PrivateShapeValues.card),
 							placeholder = {
 								Text(
 									text = "domain.to.block",
@@ -87,7 +88,7 @@ fun HostsEditorScreen() {
 								unfocusedIndicatorColor = Color.Transparent,
 							),
 						)
-						PetalButton(
+						ExpressiveButton(
 							text = "Add",
 							onClick = { viewModel.addBlockRule() },
 						)
@@ -108,7 +109,7 @@ fun HostsEditorScreen() {
 				modifier = Modifier
 					.fillMaxWidth()
 					.weight(1f),
-				shape = RoundedCornerShape(20.dp),
+				shape = RoundedCornerShape(PrivateShapeValues.card),
 				textStyle = MaterialTheme.typography.bodySmall,
 				colors = TextFieldDefaults.colors(
 					focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -118,7 +119,7 @@ fun HostsEditorScreen() {
 				),
 			)
 
-			PetalButton(
+			ExpressiveButton(
 				text = "Save changes",
 				onClick = { viewModel.saveHosts() },
 				modifier = Modifier.fillMaxWidth(),

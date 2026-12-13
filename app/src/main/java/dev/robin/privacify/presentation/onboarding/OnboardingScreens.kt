@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
@@ -44,7 +45,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -71,19 +75,24 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.domain.onboarding.OnboardingStep
 import dev.robin.privacify.ui.components.PrivacifyBadge
-import dev.robin.privacify.ui.expressive.PetalPage
+import dev.robin.privacify.ui.expressive.ExpressivePage
 import dev.robin.privacify.ui.expressive.LocalReduceMotion
-import dev.robin.privacify.ui.expressive.PetalButton
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalDialog
-import dev.robin.privacify.ui.expressive.PetalGroupPosition
-import dev.robin.privacify.ui.expressive.PetalGroupRow
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalIconTile
-import dev.robin.privacify.ui.expressive.PetalMotionKind
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSwitch
-import dev.robin.privacify.ui.expressive.petalSpatial
+import dev.robin.privacify.ui.expressive.ExpressiveButton
+import dev.robin.privacify.ui.expressive.ExpressiveButtonSize
+import dev.robin.privacify.ui.expressive.ExpressiveGroupRow
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveDialog
+import dev.robin.privacify.ui.expressive.ExpressiveGroupPosition
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveIconTile
+import dev.robin.privacify.ui.expressive.ExpressiveMotionKind
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSwitch
+import dev.robin.privacify.ui.expressive.expressiveSpatial
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedHeadlineMedium
+import dev.robin.privacify.ui.theme.emphasizedLabelLarge
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
 import dev.robin.privacify.ui.theme.successColor
 import kotlinx.coroutines.launch
 
@@ -96,9 +105,9 @@ fun OnboardingRoute(onFinished: () -> Unit) {
     val pagerState = rememberPagerState(initialPage = state.step.ordinal, pageCount = { steps.size })
     val reduceMotion = LocalReduceMotion.current
     LaunchedEffect(state.step) {
-        if (pagerState.currentPage != state.step.ordinal) pagerState.animateScrollToPage(state.step.ordinal, animationSpec = petalSpatial(PetalMotionKind.DEFAULT, reduceMotion))
+        if (pagerState.currentPage != state.step.ordinal) pagerState.animateScrollToPage(state.step.ordinal, animationSpec = expressiveSpatial(ExpressiveMotionKind.DEFAULT, reduceMotion))
     }
-    PetalPage {
+    ExpressivePage {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f), userScrollEnabled = false) { page ->
                 when (steps[page]) {
@@ -139,33 +148,21 @@ private fun StepNavigation(showBack: Boolean, onBack: () -> Unit, buttonText: St
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (showBack) {
-            OutlinedButton(
+            FilledTonalIconButton(
                 onClick = onBack,
-                modifier = Modifier.size(52.dp),
-                shape = RoundedCornerShape(percent = 50),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                border = ButtonDefaults.outlinedButtonBorder,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                modifier = Modifier.size(56.dp),
             ) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
             }
         }
-        Button(
+        ExpressiveButton(
+            text = buttonText,
             onClick = onContinue,
             enabled = enabled,
-            modifier = Modifier
-                .weight(1f)
-                .height(52.dp),
-            shape = RoundedCornerShape(percent = 50),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-        ) {
-            Text(text = buttonText, style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
-        }
+            size = ExpressiveButtonSize.MEDIUM,
+            trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -184,22 +181,34 @@ private fun WelcomeStepContent(onContinue: () -> Unit) {
             verticalArrangement = Arrangement.Center,
         ) {
 
-            PetalCard {
+            ExpressiveCard {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    PetalIconTile(
-                        icon = Icons.Rounded.Shield,
-                        tint = MaterialTheme.colorScheme.primary,
-                        size = 72.dp,
-                    )
+                    // Decorative shape from the M3 shape library: a clover
+                    // silhouette marks the welcome moment without touching any
+                    // text container.
+                    Box(
+                        modifier = Modifier
+                            .size(112.dp)
+                            .clip(MaterialShapes.Clover4Leaf.toShape())
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shield,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(44.dp),
+                        )
+                    }
                     Spacer(Modifier.height(20.dp))
                     Text(
                         text = "Welcome to Privacify",
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.emphasizedHeadlineMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                     )
@@ -215,40 +224,70 @@ private fun WelcomeStepContent(onContinue: () -> Unit) {
 
             Spacer(Modifier.height(20.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable { expanded = true }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(imageVector = Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(text = "Language", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                Spacer(Modifier.weight(1f))
-                Text(text = selectedLanguage, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(8.dp))
-                Icon(imageVector = Icons.Rounded.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            ExpressiveRowGroup {
+                ExpressiveGroupRow(
+                    icon = Icons.Rounded.Language,
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    title = "Language",
+                    subtitle = selectedLanguage,
+                    trailing = {
+                        Icon(
+                            imageVector = Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    onClick = { expanded = true },
+                )
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                languages.forEach { lang -> DropdownMenuItem(text = { Text(lang) }, onClick = { selectedLanguage = lang; expanded = false }) }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                shape = RoundedCornerShape(PrivateShapeValues.card),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 0.dp,
+            ) {
+                languages.forEach { lang ->
+                    val isSelected = lang == selectedLanguage
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = lang,
+                                style = if (isSelected) {
+                                    MaterialTheme.typography.emphasizedLabelLarge
+                                } else {
+                                    MaterialTheme.typography.labelLarge
+                                },
+                            )
+                        },
+                        trailingIcon = if (isSelected) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = { selectedLanguage = lang; expanded = false },
+                    )
+                }
             }
 
             Spacer(Modifier.height(16.dp))
         }
 
-        Button(
+        ExpressiveButton(
+            text = "Get started",
             onClick = onContinue,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(percent = 50),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
-        ) {
-            Text(text = "Get started", style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
-        }
+            size = ExpressiveButtonSize.LARGE,
+            trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(20.dp))
     }
 }
@@ -263,10 +302,10 @@ private fun AcknowledgementStepContent(onBack: () -> Unit, onContinue: () -> Uni
                 .padding(top = 24.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            PetalHeader(title = "Before we start", subtitle = "Privacify needs a few permissions to see who is using your sensors.")
+            ExpressiveHeader(title = "Before we start", subtitle = "Privacify needs a few permissions to see who is using your sensors.")
             Spacer(Modifier.height(20.dp))
 
-            PetalCard {
+            ExpressiveCard {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(text = "What we need", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text(
@@ -279,7 +318,7 @@ private fun AcknowledgementStepContent(onBack: () -> Unit, onContinue: () -> Uni
 
             Spacer(Modifier.height(12.dp))
 
-            PetalCard {
+            ExpressiveCard {
                 Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(text = "Your data stays here", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text(
@@ -310,28 +349,28 @@ private fun SystemCheckStepContent(state: OnboardingUiState, onCheckPermissions:
     val notificationLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.RequestPermission()) { onCheckPermissions(context) }
 
     if (showRootGuide) {
-        PetalDialog(onDismiss = { showRootGuide = false }) {
-            Text(text = "Grant root access", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        ExpressiveDialog(onDismiss = { showRootGuide = false }) {
+            Text(text = "Grant root access", style = MaterialTheme.typography.emphasizedTitleLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 text = "Root access lets Privacify control hardware sensors directly.\n\n1. Install Magisk or KernelSU\n2. Approve the root request when prompted\n3. Return here to verify",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                PetalButton(text = "Got it", onClick = { showRootGuide = false })
+                ExpressiveButton(text = "Got it", onClick = { showRootGuide = false })
             }
         }
     }
     if (showShizukuGuide) {
-        PetalDialog(onDismiss = { showShizukuGuide = false }) {
-            Text(text = "Grant Shizuku permission", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        ExpressiveDialog(onDismiss = { showShizukuGuide = false }) {
+            Text(text = "Grant Shizuku permission", style = MaterialTheme.typography.emphasizedTitleLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 text = "Shizuku controls system sensors without full root.\n\n1. Install Shizuku\n2. Start the service\n3. Grant permission to Privacify",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                PetalButton(text = "Got it", onClick = { showShizukuGuide = false })
+                ExpressiveButton(text = "Got it", onClick = { showShizukuGuide = false })
             }
         }
     }
@@ -344,16 +383,16 @@ private fun SystemCheckStepContent(state: OnboardingUiState, onCheckPermissions:
                 .padding(top = 24.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            PetalHeader(title = "Access", subtitle = "Grant these for full protection.")
+            ExpressiveHeader(title = "Access", subtitle = "Grant these for full protection.")
             Spacer(Modifier.height(20.dp))
 
-            PetalRowGroup {
+            ExpressiveRowGroup {
                 PermissionToggleItem(
                     icon = Icons.Rounded.AdminPanelSettings,
                     title = "Usage access",
                     subtitle = "Detect the app in front",
                     checked = state.usageAccessGranted,
-                    position = PetalGroupPosition.TOP,
+                    position = ExpressiveGroupPosition.TOP,
                     onClick = {
                         if (!state.usageAccessGranted) {
                             context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
@@ -366,7 +405,7 @@ private fun SystemCheckStepContent(state: OnboardingUiState, onCheckPermissions:
                         title = "Notifications",
                         subtitle = "Alerts when a sensor is used",
                         checked = state.notificationPermissionGranted,
-                        position = PetalGroupPosition.MIDDLE,
+                        position = ExpressiveGroupPosition.MIDDLE,
                         onClick = {
                             if (!state.notificationPermissionGranted) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         },
@@ -378,7 +417,7 @@ private fun SystemCheckStepContent(state: OnboardingUiState, onCheckPermissions:
                     subtitle = if (state.rootGranted) "Granted" else "Optional · Magisk or KernelSU",
                     checked = state.rootGranted,
                     isAdvanced = true,
-                    position = PetalGroupPosition.MIDDLE,
+                    position = ExpressiveGroupPosition.MIDDLE,
                     onClick = { if (!state.rootGranted) showRootGuide = true },
                 )
                 PermissionToggleItem(
@@ -387,7 +426,7 @@ private fun SystemCheckStepContent(state: OnboardingUiState, onCheckPermissions:
                     subtitle = if (state.shizukuGranted) "Granted" else "Optional · system-level control",
                     checked = state.shizukuGranted,
                     isAdvanced = true,
-                    position = PetalGroupPosition.BOTTOM,
+                    position = ExpressiveGroupPosition.BOTTOM,
                     onClick = { if (!state.shizukuGranted) showShizukuGuide = true },
                 )
             }
@@ -404,13 +443,13 @@ private fun PermissionToggleItem(
     title: String,
     subtitle: String,
     checked: Boolean,
-    position: PetalGroupPosition,
+    position: ExpressiveGroupPosition,
     isAdvanced: Boolean = false,
     onClick: () -> Unit,
 ) {
     val iconTint = if (checked) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.onSurfaceVariant
 
-    PetalGroupRow(
+    ExpressiveGroupRow(
         icon = icon,
         iconTint = iconTint,
         title = title,
@@ -423,7 +462,7 @@ private fun PermissionToggleItem(
                     PrivacifyBadge(text = "ADVANCED", color = MaterialTheme.colorScheme.tertiary)
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                PetalSwitch(checked = checked, onCheckedChange = { onClick() })
+                ExpressiveSwitch(checked = checked, onCheckedChange = { onClick() })
             }
         },
     )
@@ -448,21 +487,21 @@ private fun FeatureIntroStepContent(onBack: () -> Unit, onContinue: () -> Unit) 
                 .padding(top = 24.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            PetalHeader(title = "What you get", subtitle = "A complete privacy toolkit, all on-device.")
+            ExpressiveHeader(title = "What you get", subtitle = "A complete privacy toolkit, all on-device.")
             Spacer(Modifier.height(20.dp))
 
-            PetalRowGroup {
+            ExpressiveRowGroup {
                 features.forEachIndexed { index, feature ->
-                    PetalGroupRow(
+                    ExpressiveGroupRow(
                         icon = feature.icon,
                         iconTint = feature.color,
                         title = feature.title,
                         subtitle = feature.description,
                         position = when {
-                            features.size == 1 -> PetalGroupPosition.SINGLE
-                            index == 0 -> PetalGroupPosition.TOP
-                            index == features.lastIndex -> PetalGroupPosition.BOTTOM
-                            else -> PetalGroupPosition.MIDDLE
+                            features.size == 1 -> ExpressiveGroupPosition.SINGLE
+                            index == 0 -> ExpressiveGroupPosition.TOP
+                            index == features.lastIndex -> ExpressiveGroupPosition.BOTTOM
+                            else -> ExpressiveGroupPosition.MIDDLE
                         },
                         trailing = {},
                     )

@@ -1,8 +1,17 @@
 package dev.robin.privacify.presentation.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +39,11 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,15 +52,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -56,24 +73,36 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
 import dev.robin.privacify.ui.components.WeeklyBarChartInt
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalActionRow
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalGroupPosition
-import dev.robin.privacify.ui.expressive.PetalGroupRow
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSearchField
-import dev.robin.privacify.ui.expressive.PetalSection
-import dev.robin.privacify.ui.expressive.PetalSectionSpacing
-import dev.robin.privacify.ui.expressive.PetalToggleRow
+import dev.robin.privacify.ui.expressive.ExpressiveMotionKind
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.LocalReduceMotion
+import dev.robin.privacify.ui.expressive.expressiveEffects
+import dev.robin.privacify.ui.expressive.expressiveSpatial
+import dev.robin.privacify.ui.expressive.ExpressiveActionRow
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveGroupPosition
+import dev.robin.privacify.ui.expressive.ExpressiveGroupRow
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSearchField
+import dev.robin.privacify.ui.expressive.ExpressiveSection
+import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
+import dev.robin.privacify.ui.expressive.ExpressiveToggleRow
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.infoColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
+import dev.robin.privacify.ui.theme.emphasizedDisplayLarge
+import dev.robin.privacify.ui.theme.emphasizedDisplaySmall
+import dev.robin.privacify.ui.theme.emphasizedHeadlineMedium
+import dev.robin.privacify.ui.theme.emphasizedTitleMedium
+import dev.robin.privacify.ui.theme.emphasizedLabelLarge
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
 import dev.robin.privacify.ui.theme.riskHighColor
+import dev.robin.privacify.ui.theme.tabular
 import dev.robin.privacify.ui.theme.riskLowColor
 import dev.robin.privacify.ui.theme.riskMediumColor
+import dev.robin.privacify.ui.theme.PrivateShapeValues
 
 @Composable
 fun HomeScreen(
@@ -100,18 +129,18 @@ fun HomeScreen(
 		}
 	}
 
-	PetalPage {
+	ExpressivePage {
 		Column(
 			modifier = Modifier
 				.fillMaxSize()
 				.verticalScroll(rememberScrollState()),
-			verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
+			verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing),
 		) {
-			PetalHeader(
+			ExpressiveHeader(
 				title = "Privacy",
 				subtitle = state.statusSubtitle,
 				search = {
-					PetalSearchField(
+					ExpressiveSearchField(
 						value = searchQuery,
 						onValueChange = { searchQuery = it },
 						placeholder = "Search apps or permissions",
@@ -136,7 +165,7 @@ fun HomeScreen(
 				onToggle = { viewModel.onAutoGuardToggled(it) },
 			)
 
-			PetalSection(title = "Protection") {
+			ExpressiveSection(title = "Protection") {
 				ProtectionSection(
 					hasAccess = state.isRooted,
 					lockdownActive = state.lockdownEnabled,
@@ -151,7 +180,7 @@ fun HomeScreen(
 				)
 			}
 
-			PetalSection(title = "Overview") {
+			ExpressiveSection(title = "Overview") {
 				QuickStatsCard(
 					totalApps = state.totalApps,
 					totalPermissions = state.totalPermissions,
@@ -162,7 +191,7 @@ fun HomeScreen(
 				)
 			}
 
-			PetalSection(title = "Activity") {
+			ExpressiveSection(title = "Activity") {
 				WeeklyChartCard(
 					hits = weeklyHits,
 					onClick = onNavigateToSensorHistory,
@@ -177,16 +206,15 @@ fun HomeScreen(
 				verticalAlignment = Alignment.CenterVertically,
 			) {
 				if (state.isScanning) {
-					CircularProgressIndicator(
-						modifier = Modifier.size(18.dp),
-						strokeWidth = 2.dp,
-						color = MaterialTheme.colorScheme.primary,
+					LoadingIndicator(
+						modifier = Modifier.size(24.dp),
 					)
 					Spacer(modifier = Modifier.width(12.dp))
 				}
-				dev.robin.privacify.ui.expressive.PetalButton(
-					text = "Scan now",
+				dev.robin.privacify.ui.expressive.ExpressiveButton(
+					text = if (state.isScanning) "Scanning…" else "Scan now",
 					onClick = { viewModel.onScanNowClicked() },
+					enabled = !state.isScanning,
 				)
 			}
 		}
@@ -209,6 +237,7 @@ private fun PrivacyOverviewCard(
 	onClick: () -> Unit,
 	onSensorClick: () -> Unit,
 ) {
+	val reduceMotion = LocalReduceMotion.current
 	val statusText = when {
 		highRiskCount > 0 -> "At risk"
 		mediumRiskCount > 0 -> "Needs review"
@@ -225,80 +254,136 @@ private fun PrivacyOverviewCard(
 		else -> "No risky permission grants found"
 	}
 
+	val interactionSource = remember { MutableInteractionSource() }
+	val pressed by interactionSource.collectIsPressedAsState()
+	val pressScale by animateFloatAsState(
+		targetValue = if (pressed) 0.985f else 1f,
+		animationSpec = expressiveSpatial(ExpressiveMotionKind.FAST, reduceMotion),
+		label = "homeHeroPress",
+	)
+
 	Surface(
 		modifier = Modifier
 			.fillMaxWidth()
-			.clickable(role = Role.Button, onClick = onClick),
-		shape = RoundedCornerShape(24.dp),
-		color = MaterialTheme.colorScheme.surfaceContainer,
+			.graphicsLayer {
+				scaleX = pressScale
+				scaleY = pressScale
+			}
+			.clickable(
+				interactionSource = interactionSource,
+				indication = null,
+				role = Role.Button,
+				onClick = onClick,
+			),
+		shape = RoundedCornerShape(PrivateShapeValues.sheet),
+		color = MaterialTheme.colorScheme.secondaryContainer,
 	) {
-		Column(modifier = Modifier.padding(18.dp)) {
-			Row(verticalAlignment = Alignment.CenterVertically) {
-				ScoreRing(
-					score = score,
-					size = 86.dp,
-					contentColor = statusColor,
-				)
-				Spacer(modifier = Modifier.width(18.dp))
-				Column(modifier = Modifier.weight(1f)) {
-					Row(verticalAlignment = Alignment.CenterVertically) {
-						Box(
-							modifier = Modifier
-								.size(8.dp)
-								.background(statusColor, CircleShape),
-						)
-						Spacer(modifier = Modifier.width(8.dp))
-						Text(
-							text = statusText,
-							style = MaterialTheme.typography.titleMedium,
-							color = MaterialTheme.colorScheme.onSurface,
-						)
-					}
-					Spacer(modifier = Modifier.height(4.dp))
-					Text(
-						text = subtitle,
-						style = MaterialTheme.typography.bodySmall,
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
+		Box {
+			// One decorative moment per screen: a large silhouette from the shape
+			// library behind the score, cropped by the card. Everything inside it
+			// is text, so the shape is decoration only.
+			Box(
+				modifier = Modifier
+					.align(Alignment.TopEnd)
+					.padding(top = 8.dp, end = 4.dp)
+					.size(196.dp)
+					.rotate(18f)
+					.clip(MaterialShapes.Sunny.toShape())
+					.background(MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.06f)),
+			)
+			Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) {
+				Row(verticalAlignment = Alignment.CenterVertically) {
+					ScoreRing(
+						score = score,
+						size = 128.dp,
+						contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
 					)
-					Spacer(modifier = Modifier.height(14.dp))
-					Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-						SensorCountPill(
-							label = "Mic",
-							value = micToday,
-							dotColor = MaterialTheme.colorScheme.micColor,
-							onClick = onSensorClick,
+					Spacer(modifier = Modifier.width(20.dp))
+					Column(modifier = Modifier.weight(1f)) {
+						Row(verticalAlignment = Alignment.CenterVertically) {
+							Box(
+								modifier = Modifier
+									.size(10.dp)
+									.background(statusColor, CircleShape),
+							)
+							Spacer(modifier = Modifier.width(8.dp))
+							AnimatedContent(
+								targetState = statusText,
+								transitionSpec = {
+									(scaleIn(
+										initialScale = 0.9f,
+										animationSpec = expressiveSpatial(ExpressiveMotionKind.FAST, reduceMotion),
+									) + fadeIn(expressiveEffects(ExpressiveMotionKind.FAST, reduceMotion)))
+										.togetherWith(
+											scaleOut(
+												targetScale = 0.9f,
+												animationSpec = expressiveSpatial(ExpressiveMotionKind.FAST, reduceMotion),
+											) + fadeOut(expressiveEffects(ExpressiveMotionKind.FAST, reduceMotion)),
+										)
+								},
+								label = "homeStatus",
+							) { text ->
+								Text(
+									text = text,
+									style = MaterialTheme.typography.emphasizedHeadlineMedium,
+									color = MaterialTheme.colorScheme.onSecondaryContainer,
+								)
+							}
+						}
+						Spacer(modifier = Modifier.height(6.dp))
+						Text(
+							text = subtitle,
+							style = MaterialTheme.typography.bodyLarge,
+							color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
 						)
-						SensorCountPill(
-							label = "Camera",
-							value = cameraToday,
-							dotColor = MaterialTheme.colorScheme.cameraColor,
-							onClick = onSensorClick,
-						)
-						SensorCountPill(
-							label = "Location",
-							value = locationToday,
-							dotColor = MaterialTheme.colorScheme.locationColor,
-							onClick = onSensorClick,
+						Spacer(modifier = Modifier.height(16.dp))
+						Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+							SensorCountPill(
+								label = "Mic",
+								value = micToday,
+								dotColor = MaterialTheme.colorScheme.micColor,
+								onClick = onSensorClick,
+							)
+							SensorCountPill(
+								label = "Camera",
+								value = cameraToday,
+								dotColor = MaterialTheme.colorScheme.cameraColor,
+								onClick = onSensorClick,
+							)
+							SensorCountPill(
+								label = "Location",
+								value = locationToday,
+								dotColor = MaterialTheme.colorScheme.locationColor,
+								onClick = onSensorClick,
+							)
+						}
+					}
+				}
+
+				Spacer(modifier = Modifier.height(18.dp))
+
+				Row(verticalAlignment = Alignment.CenterVertically) {
+					Text(
+						text = "Review permissions",
+						style = MaterialTheme.typography.emphasizedTitleMedium,
+						color = MaterialTheme.colorScheme.onSecondaryContainer,
+					)
+					Spacer(modifier = Modifier.weight(1f))
+					FilledTonalIconButton(
+						onClick = onClick,
+						modifier = Modifier.size(52.dp),
+						colors = IconButtonDefaults.filledTonalIconButtonColors(
+							containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
+							contentColor = MaterialTheme.colorScheme.secondaryContainer,
+						),
+					) {
+						Icon(
+							imageVector = Icons.Filled.ChevronRight,
+							contentDescription = null,
+							modifier = Modifier.size(26.dp),
 						)
 					}
 				}
-			}
-
-			Spacer(modifier = Modifier.height(14.dp))
-
-			Row(verticalAlignment = Alignment.CenterVertically) {
-				Text(
-					text = "Review permissions",
-					style = MaterialTheme.typography.labelLarge,
-					color = MaterialTheme.colorScheme.onSurface,
-				)
-				Spacer(modifier = Modifier.weight(1f))
-				Icon(
-					imageVector = Icons.Filled.ChevronRight,
-					contentDescription = null,
-					tint = MaterialTheme.colorScheme.onSurfaceVariant,
-					modifier = Modifier.size(20.dp),
-				)
 			}
 		}
 	}
@@ -314,40 +399,47 @@ private fun SensorCountPill(
 	Surface(
 		modifier = Modifier.clickable(onClick = onClick),
 		shape = RoundedCornerShape(percent = 50),
-		color = MaterialTheme.colorScheme.surfaceContainerHighest,
+		color = MaterialTheme.colorScheme.surface,
 	) {
 		Row(
-			modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+			modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
-			Box(modifier = Modifier.size(6.dp).background(dotColor, CircleShape))
+			Box(modifier = Modifier.size(7.dp).background(dotColor, CircleShape))
 			Spacer(modifier = Modifier.width(6.dp))
 			Text(
 				text = label,
-				style = MaterialTheme.typography.labelSmall,
+				style = MaterialTheme.typography.labelMedium,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
 			Spacer(modifier = Modifier.width(4.dp))
 			Text(
 				text = value.toString(),
-				style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+				style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
 				color = MaterialTheme.colorScheme.onSurface,
 			)
 		}
 	}
 }
 
-/** Small circular score gauge; deliberately static to keep the page calm. */
+/** Animated circular score gauge; the sweep settles on the expressive spring. */
 @Composable
 private fun ScoreRing(
 	score: Int,
 	size: Dp,
 	contentColor: Color,
 ) {
+	val reduceMotion = LocalReduceMotion.current
 	val clamped = score.coerceIn(0, 100)
+	val sweepTarget = clamped / 100f
+	val sweep by animateFloatAsState(
+		targetValue = sweepTarget,
+		animationSpec = expressiveSpatial(ExpressiveMotionKind.SLOW, reduceMotion),
+		label = "homeScoreSweep",
+	)
 	Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
 		Canvas(modifier = Modifier.fillMaxSize()) {
-			val strokeWidth = 7.dp.toPx()
+			val strokeWidth = 9.dp.toPx()
 			val arcSize = Size(this.size.width - strokeWidth, this.size.height - strokeWidth)
 			val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
 			drawArc(
@@ -362,7 +454,7 @@ private fun ScoreRing(
 			drawArc(
 				color = contentColor,
 				startAngle = -90f,
-				sweepAngle = 360f * clamped / 100f,
+				sweepAngle = 360f * sweep,
 				useCenter = false,
 				topLeft = topLeft,
 				size = arcSize,
@@ -372,13 +464,13 @@ private fun ScoreRing(
 		Column(horizontalAlignment = Alignment.CenterHorizontally) {
 			Text(
 				text = clamped.toString(),
-				style = MaterialTheme.typography.headlineMedium,
+				style = MaterialTheme.typography.emphasizedDisplayLarge.tabular(),
 				color = contentColor,
 			)
 			Text(
 				text = "score",
-				style = MaterialTheme.typography.labelSmall,
-				color = contentColor.copy(alpha = 0.65f),
+				style = MaterialTheme.typography.labelMedium,
+				color = contentColor.copy(alpha = 0.75f),
 			)
 		}
 	}
@@ -390,7 +482,7 @@ private fun WeeklyChartCard(
 	onClick: () -> Unit,
 ) {
 	val hasActivity = hits.any { it > 0 }
-	PetalCard(modifier = Modifier.clickable(onClick = onClick)) {
+	ExpressiveCard(modifier = Modifier.clickable(onClick = onClick)) {
 		Column(modifier = Modifier.padding(16.dp)) {
 			Text(
 				text = "Sensor access, last 7 days",
@@ -429,8 +521,8 @@ private fun ProtectionSection(
 ) {
 	val colorScheme = MaterialTheme.colorScheme
 
-	PetalRowGroup {
-		PetalGroupRow(
+	ExpressiveRowGroup {
+		ExpressiveGroupRow(
 			icon = if (lockdownActive) Icons.Filled.Security else Icons.Outlined.Lock,
 			iconTint = colorScheme.onSurface,
 			title = "Lockdown mode",
@@ -439,7 +531,7 @@ private fun ProtectionSection(
 				hasAccess = hasAccess,
 				shellType = shellType,
 			),
-			position = PetalGroupPosition.TOP,
+			position = ExpressiveGroupPosition.TOP,
 			trailing = {
 				Icon(
 					imageVector = Icons.Filled.ChevronRight,
@@ -450,7 +542,7 @@ private fun ProtectionSection(
 			},
 			onClick = onNavigateToLockdown,
 		)
-		PetalToggleRow(
+		ExpressiveToggleRow(
 			icon = Icons.Outlined.MicOff,
 			iconTint = colorScheme.micColor,
 			title = "Microphone",
@@ -458,9 +550,9 @@ private fun ProtectionSection(
 			checked = micActive,
 			onCheckedChange = { if (hasAccess) onMicToggle() },
 			enabled = hasAccess,
-			position = PetalGroupPosition.MIDDLE,
+			position = ExpressiveGroupPosition.MIDDLE,
 		)
-		PetalToggleRow(
+		ExpressiveToggleRow(
 			icon = Icons.Outlined.CameraAlt,
 			iconTint = colorScheme.cameraColor,
 			title = "Camera",
@@ -468,9 +560,9 @@ private fun ProtectionSection(
 			checked = cameraActive,
 			onCheckedChange = { if (hasAccess) onCameraToggle() },
 			enabled = hasAccess,
-			position = PetalGroupPosition.MIDDLE,
+			position = ExpressiveGroupPosition.MIDDLE,
 		)
-		PetalToggleRow(
+		ExpressiveToggleRow(
 			icon = Icons.Outlined.LocationOn,
 			iconTint = colorScheme.locationColor,
 			title = "Location",
@@ -478,7 +570,7 @@ private fun ProtectionSection(
 			checked = locationActive,
 			onCheckedChange = { if (hasAccess) onLocationToggle() },
 			enabled = hasAccess,
-			position = PetalGroupPosition.BOTTOM,
+			position = ExpressiveGroupPosition.BOTTOM,
 		)
 	}
 }
@@ -503,29 +595,29 @@ private fun QuickStatsCard(
 ) {
 	val colorScheme = MaterialTheme.colorScheme
 
-	PetalRowGroup {
-		PetalActionRow(
+	ExpressiveRowGroup {
+		ExpressiveActionRow(
 			icon = Icons.Outlined.Apps,
 			iconTint = colorScheme.primary,
 			title = "Installed apps",
 			subtitle = "$totalApps apps scanned",
-			position = PetalGroupPosition.TOP,
+			position = ExpressiveGroupPosition.TOP,
 			onClick = onAppsClick,
 		)
-		PetalActionRow(
+		ExpressiveActionRow(
 			icon = Icons.Outlined.Key,
 			iconTint = colorScheme.infoColor,
 			title = "Permission grants",
 			subtitle = "$totalPermissions active grants",
-			position = PetalGroupPosition.MIDDLE,
+			position = ExpressiveGroupPosition.MIDDLE,
 			onClick = onPermissionsClick,
 		)
-		PetalActionRow(
+		ExpressiveActionRow(
 			icon = Icons.Outlined.Warning,
 			iconTint = if (highRiskCount > 0) colorScheme.riskHighColor else colorScheme.riskLowColor,
 			title = "High risk apps",
 			subtitle = if (highRiskCount > 0) "$highRiskCount need attention" else "Nothing to review",
-			position = PetalGroupPosition.BOTTOM,
+			position = ExpressiveGroupPosition.BOTTOM,
 			onClick = onAtRiskClick,
 		)
 	}

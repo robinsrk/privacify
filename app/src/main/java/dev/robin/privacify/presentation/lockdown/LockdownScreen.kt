@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,72 +33,77 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalButton
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalGroupPosition
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalIconTile
-import dev.robin.privacify.ui.expressive.PetalOutlinedButton
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSection
-import dev.robin.privacify.ui.expressive.PetalSectionSpacing
-import dev.robin.privacify.ui.expressive.PetalToggleRow
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveButton
+import dev.robin.privacify.ui.expressive.ExpressiveButtonSize
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveGroupPosition
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveIconTile
+import dev.robin.privacify.ui.expressive.ExpressiveOutlinedButton
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSection
+import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
+import dev.robin.privacify.ui.expressive.ExpressiveToggleRow
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
 import dev.robin.privacify.ui.theme.riskHighColor
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedHeadlineSmall
 
 @Composable
 fun LockdownScreen() {
     val viewModel: LockdownViewModel = viewModel(factory = LockdownViewModel.Factory)
     val state by viewModel.state.collectAsState()
 
-    PetalPage {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
-        ) {
-            PetalHeader(
-                title = "Lockdown",
-                subtitle = "One switch that silences every sensor",
-            )
+    ExpressivePage {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // The page scrolls above a pinned primary action: the one control that
+            // matters stays at the bottom of the screen, within thumb reach, at the
+            // largest button size.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing),
+            ) {
+                ExpressiveHeader(
+                    title = "Lockdown",
+                    subtitle = "One switch that silences every sensor",
+                )
 
-            LockdownHero(
-                active = state.lockdownActive,
-                onToggle = { viewModel.toggleLockdown() },
-            )
+                LockdownHero(active = state.lockdownActive)
 
-            PetalSection(title = "Sensors") {
-                PetalRowGroup {
-                    PetalToggleRow(
+            ExpressiveSection(title = "Sensors") {
+                ExpressiveRowGroup {
+                    ExpressiveToggleRow(
                         icon = Icons.Outlined.Mic,
                         iconTint = MaterialTheme.colorScheme.micColor,
                         title = "Microphone",
                         subtitle = if (state.micKilled) "Blocked for every app" else "Allowed",
                         checked = state.micKilled,
                         onCheckedChange = { viewModel.toggleMic() },
-                        position = PetalGroupPosition.TOP,
+                        position = ExpressiveGroupPosition.TOP,
                     )
-                    PetalToggleRow(
+                    ExpressiveToggleRow(
                         icon = Icons.Outlined.CameraAlt,
                         iconTint = MaterialTheme.colorScheme.cameraColor,
                         title = "Camera",
                         subtitle = if (state.cameraKilled) "Blocked for every app" else "Allowed",
                         checked = state.cameraKilled,
                         onCheckedChange = { viewModel.toggleCamera() },
-                        position = PetalGroupPosition.MIDDLE,
+                        position = ExpressiveGroupPosition.MIDDLE,
                     )
-                    PetalToggleRow(
+                    ExpressiveToggleRow(
                         icon = Icons.Outlined.LocationOn,
                         iconTint = MaterialTheme.colorScheme.locationColor,
                         title = "Location",
                         subtitle = if (state.locationKilled) "Blocked for every app" else "Allowed",
                         checked = state.locationKilled,
                         onCheckedChange = { viewModel.toggleLocation() },
-                        position = PetalGroupPosition.BOTTOM,
+                        position = ExpressiveGroupPosition.BOTTOM,
                     )
                 }
 
@@ -107,7 +113,7 @@ fun LockdownScreen() {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    PetalButton(
+                    ExpressiveButton(
                         text = if (state.micKilled && state.cameraKilled && state.locationKilled) "Restore all" else "Block all",
                         onClick = {
                             viewModel.toggleMic()
@@ -116,7 +122,7 @@ fun LockdownScreen() {
                         },
                         modifier = Modifier.weight(1f),
                     )
-                    PetalOutlinedButton(
+                    ExpressiveOutlinedButton(
                         text = "Reset",
                         onClick = { if (state.lockdownActive) viewModel.toggleLockdown() },
                         modifier = Modifier.weight(1f),
@@ -124,7 +130,7 @@ fun LockdownScreen() {
                 }
             }
 
-            PetalCard(color = MaterialTheme.colorScheme.riskHighColor.copy(alpha = 0.10f)) {
+            ExpressiveCard(color = MaterialTheme.colorScheme.riskHighColor.copy(alpha = 0.10f)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -132,7 +138,7 @@ fun LockdownScreen() {
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    PetalIconTile(
+                    ExpressiveIconTile(
                         icon = Icons.Outlined.WarningAmber,
                         tint = MaterialTheme.colorScheme.riskHighColor,
                         size = 36.dp,
@@ -151,21 +157,42 @@ fun LockdownScreen() {
                     }
                 }
             }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            ExpressiveButton(
+                text = if (state.lockdownActive) "Deactivate lockdown" else "Activate lockdown",
+                onClick = { viewModel.toggleLockdown() },
+                size = ExpressiveButtonSize.LARGE,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .semantics {
+                        contentDescription = if (state.lockdownActive) {
+                            "Deactivate lockdown"
+                        } else {
+                            "Activate lockdown mode"
+                        }
+                    },
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }
 
 @Composable
-private fun LockdownHero(active: Boolean, onToggle: () -> Unit) {
+private fun LockdownHero(active: Boolean) {
     val scheme = MaterialTheme.colorScheme
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(PrivateShapeValues.card),
+        color = if (active) scheme.errorContainer else scheme.secondaryContainer,
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            PetalIconTile(
+            ExpressiveIconTile(
                 icon = if (active) Icons.Outlined.GppGood else Icons.Outlined.Lock,
                 tint = if (active) scheme.riskHighColor else scheme.primary,
                 size = 52.dp,
@@ -175,8 +202,8 @@ private fun LockdownHero(active: Boolean, onToggle: () -> Unit) {
 
             Text(
                 text = if (active) "Lockdown active" else "Standard protection",
-                style = MaterialTheme.typography.titleLarge,
-                color = scheme.onSurface,
+                style = MaterialTheme.typography.emphasizedHeadlineSmall,
+                color = if (active) scheme.onErrorContainer else scheme.onSecondaryContainer,
             )
             Text(
                 text = if (active) {
@@ -185,20 +212,11 @@ private fun LockdownHero(active: Boolean, onToggle: () -> Unit) {
                     "Block the microphone, camera and location in a single step."
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            PetalButton(
-                text = if (active) "Deactivate lockdown" else "Activate lockdown",
-                onClick = onToggle,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics {
-                        contentDescription = if (active) "Deactivate lockdown" else "Activate lockdown mode"
-                        stateDescription = if (active) "Active" else "Inactive"
-                    },
+                color = if (active) {
+                    scheme.onErrorContainer.copy(alpha = 0.8f)
+                } else {
+                    scheme.onSecondaryContainer.copy(alpha = 0.8f)
+                },
             )
         }
     }

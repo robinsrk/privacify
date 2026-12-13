@@ -10,7 +10,7 @@ class BottomNavDestinationTest {
     fun itemsAreNeverNullAfterColdClassInit() {
         // Regression: touching a destination before the sealed parent finished
         // initializing produced a list of nulls (CircularInitialization), which
-        // crashed PetalFloatingNavBar with an NPE.
+        // crashed ExpressiveFloatingNavBar with an NPE.
         @Suppress("UNUSED_VARIABLE")
         val route = BottomNavDestination.HomeDestination.route
 

@@ -49,15 +49,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.data.sensorlog.SensorEvent
 import dev.robin.privacify.ui.components.rememberAppIcon
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalChip
-import dev.robin.privacify.ui.expressive.PetalDialog
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalIconTile
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSection
-import dev.robin.privacify.ui.expressive.PetalSectionSpacing
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveChip
+import dev.robin.privacify.ui.expressive.ExpressiveDialog
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveIconTile
+import dev.robin.privacify.ui.expressive.ExpressiveGroupRow
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSection
+import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
@@ -66,6 +67,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,9 +76,9 @@ fun SensorLogScreen() {
     val isPro = ProFeature.isAutoGuardAvailable()
 
     if (!isPro) {
-        PetalPage {
+        ExpressivePage {
             Column(modifier = Modifier.fillMaxSize()) {
-                PetalHeader(title = "Sensor history", subtitle = null)
+                ExpressiveHeader(title = "Sensor history", subtitle = null)
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -83,14 +86,14 @@ fun SensorLogScreen() {
                         .padding(top = 8.dp),
                     contentAlignment = Alignment.TopCenter,
                 ) {
-                    PetalCard {
+                    ExpressiveCard {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            PetalIconTile(
+                            ExpressiveIconTile(
                                 icon = Icons.Outlined.Lock,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 size = 56.dp,
@@ -122,7 +125,7 @@ fun SensorLogScreen() {
     val events by viewModel.events.collectAsState()
     var selectedFilter by remember { mutableStateOf("All") }
 
-    PetalPage {
+    ExpressivePage {
         Column(modifier = Modifier.fillMaxSize()) {
             TopBar(showClear = events.isNotEmpty(), onClear = { viewModel.clearEvents() })
 
@@ -134,14 +137,14 @@ fun SensorLogScreen() {
                         .padding(top = 8.dp),
                     contentAlignment = Alignment.TopCenter,
                 ) {
-                    PetalCard {
+                    ExpressiveCard {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            PetalIconTile(
+                            ExpressiveIconTile(
                                 icon = Icons.Outlined.History,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 size = 56.dp,
@@ -170,7 +173,7 @@ fun SensorLogScreen() {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     listOf("All", "Mic", "Camera", "Location").forEach { f ->
-                        PetalChip(label = f, selected = selectedFilter == f, onClick = { selectedFilter = f })
+                        ExpressiveChip(label = f, selected = selectedFilter == f, onClick = { selectedFilter = f })
                     }
                 }
 
@@ -188,8 +191,8 @@ fun SensorLogScreen() {
                 ) {
                     grouped.forEach { (dateLabel, dateSessions) ->
                         item(key = "date_$dateLabel") {
-                            PetalSection(title = dateLabel) {
-                                PetalRowGroup {
+                            ExpressiveSection(title = dateLabel) {
+                                ExpressiveRowGroup {
                                     dateSessions.forEach { session ->
                                         SessionRow(session = session)
                                     }
@@ -206,7 +209,7 @@ fun SensorLogScreen() {
 @Composable
 private fun TopBar(showClear: Boolean, onClear: () -> Unit) {
     var showConfirm by remember { mutableStateOf(false) }
-    PetalHeader(
+    ExpressiveHeader(
         title = "Sensor history",
         subtitle = null,
         actions = {
@@ -228,10 +231,10 @@ private fun TopBar(showClear: Boolean, onClear: () -> Unit) {
 
 @Composable
 private fun ClearConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    PetalDialog(onDismiss = onDismiss) {
+    ExpressiveDialog(onDismiss = onDismiss) {
         Text(
             text = "Clear history?",
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.emphasizedTitleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
@@ -266,33 +269,22 @@ private fun SessionRow(session: SensorSession) {
     val appIcon = rememberAppIcon(session.appPackage)
     val stopped = session.stopTime != null
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (appIcon.painter != null) {
-            Image(
-                painter = appIcon.painter,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp)),
-            )
-        } else {
-            PetalIconTile(icon = sensorIcon, tint = sensorColor, size = 40.dp)
-        }
-
-        Spacer(modifier = Modifier.width(14.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = appIcon.name ?: sensorLabel,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
+    ExpressiveGroupRow(
+        title = appIcon.name ?: sensorLabel,
+        leading = {
+            if (appIcon.painter != null) {
+                Image(
+                    painter = appIcon.painter,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
+                )
+            } else {
+                ExpressiveIconTile(icon = sensorIcon, tint = sensorColor, size = 40.dp)
+            }
+        },
+        subtitleContent = {
             Text(
                 text = buildAnnotatedString {
                     withStyle(SpanStyle(color = sensorColor)) { append(sensorLabel) }
@@ -307,16 +299,19 @@ private fun SessionRow(session: SensorSession) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Text(
-            text = if (stopped) formatDuration(session.startTime, session.stopTime) else "Active",
-            style = MaterialTheme.typography.labelMedium,
-            color = if (stopped) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.successColor,
-        )
-    }
+        },
+        trailing = {
+            Text(
+                text = if (stopped) formatDuration(session.startTime, session.stopTime) else "Active",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (stopped) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.successColor
+                },
+            )
+        },
+    )
 }
 
 private fun formatDuration(start: Long, stop: Long?): String {

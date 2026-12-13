@@ -40,10 +40,11 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -79,21 +80,25 @@ import dev.robin.privacify.domain.apps.AppControlPolicy
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.domain.apps.AppRiskLevel
 import dev.robin.privacify.domain.apps.freezePlan
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalButton
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalChip
-import dev.robin.privacify.ui.expressive.PetalDialog
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalOutlinedButton
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSearchField
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveButton
+import dev.robin.privacify.ui.expressive.ExpressiveBadgeShape
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveEmptyState
+import dev.robin.privacify.ui.expressive.ExpressiveChip
+import dev.robin.privacify.ui.expressive.ExpressiveDialog
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveOutlinedButton
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSearchField
 import dev.robin.privacify.ui.theme.riskHighColor
 import dev.robin.privacify.ui.theme.riskLowColor
 import dev.robin.privacify.ui.theme.riskMediumColor
 import dev.robin.privacify.ui.theme.tileContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
 
 /** MIME types the system picker accepts for an APK, including renamed binaries. */
 private val APK_MIME_TYPES = arrayOf(
@@ -120,7 +125,16 @@ fun AppsScreen(initialQuery: String? = null) {
     var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery.orEmpty()) }
     LaunchedEffect(query) { viewModel.onQueryChanged(query) }
 
-    val groups = remember(state.filteredApps) { state.filteredApps.chunked(8) }
+    // Rows are grouped under their initial: a segmented gap only means
+    // something when it separates real sections, so a fixed chunk of eight
+    // would break the list in arbitrary places.
+    val groups = remember(state.filteredApps) {
+        state.filteredApps.groupBy { app ->
+            app.appName.trim().firstOrNull()?.uppercaseChar()
+                ?.takeIf { it.isLetter() }
+                ?.toString() ?: "#"
+        }
+    }
 
     // Installers and uninstall dialogs return before the package state settles, so
     // a broadcast can be missed; rescanning on resume recovers the list.
@@ -139,9 +153,9 @@ fun AppsScreen(initialQuery: String? = null) {
         }
     }
 
-    PetalPage {
+    ExpressivePage {
         Column(modifier = Modifier.fillMaxSize()) {
-            PetalHeader(
+            ExpressiveHeader(
                 title = "Apps",
                 subtitle = if (state.selectionMode) {
                     "${state.selected.size} selected"
@@ -166,7 +180,7 @@ fun AppsScreen(initialQuery: String? = null) {
                     }
                 },
                 search = {
-                    PetalSearchField(
+                    ExpressiveSearchField(
                         value = query,
                         onValueChange = { query = it },
                         placeholder = "Search apps or permissions",
@@ -182,10 +196,10 @@ fun AppsScreen(initialQuery: String? = null) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PetalChip(label = "All", selected = state.filter == RiskFilter.All, onClick = { viewModel.onFilterChanged(RiskFilter.All) })
-                PetalChip(label = "High", selected = state.filter == RiskFilter.High, onClick = { viewModel.onFilterChanged(RiskFilter.High) })
-                PetalChip(label = "Medium", selected = state.filter == RiskFilter.Medium, onClick = { viewModel.onFilterChanged(RiskFilter.Medium) })
-                PetalChip(label = "Safe", selected = state.filter == RiskFilter.Low, onClick = { viewModel.onFilterChanged(RiskFilter.Low) })
+                ExpressiveChip(label = "All", selected = state.filter == RiskFilter.All, onClick = { viewModel.onFilterChanged(RiskFilter.All) })
+                ExpressiveChip(label = "High", selected = state.filter == RiskFilter.High, onClick = { viewModel.onFilterChanged(RiskFilter.High) })
+                ExpressiveChip(label = "Medium", selected = state.filter == RiskFilter.Medium, onClick = { viewModel.onFilterChanged(RiskFilter.Medium) })
+                ExpressiveChip(label = "Safe", selected = state.filter == RiskFilter.Low, onClick = { viewModel.onFilterChanged(RiskFilter.Low) })
             }
 
             Spacer(modifier = Modifier.heightIn(min = 16.dp))
@@ -204,8 +218,15 @@ fun AppsScreen(initialQuery: String? = null) {
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    items(items = groups) { group ->
-                        PetalRowGroup {
+                    items(items = groups.entries.toList(), key = { it.key }) { (initial, group) ->
+                        Column(modifier = Modifier.animateItem()) {
+                            Text(
+                                text = initial,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
+                            )
+                            ExpressiveRowGroup {
                             group.forEach { app ->
                                 // Protected apps cannot join a batch, so their row never
                                 // joins one — and says why instead of failing silently,
@@ -239,6 +260,7 @@ fun AppsScreen(initialQuery: String? = null) {
                                     selected = app.packageName in state.selected,
                                     onLongClick = longPress,
                                 )
+                            }
                             }
                         }
                     }
@@ -277,10 +299,10 @@ fun AppsScreen(initialQuery: String? = null) {
         apkName = pickedApk?.let { uri -> withContext(Dispatchers.IO) { apkDisplayName(context, uri) } }
     }
     if (pickedApk != null && canInstallSilently) {
-        PetalDialog(onDismiss = { viewModel.dismissInstallChoice() }) {
+        ExpressiveDialog(onDismiss = { viewModel.dismissInstallChoice() }) {
             Text(
                 text = "Install APK",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.emphasizedTitleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -289,12 +311,12 @@ fun AppsScreen(initialQuery: String? = null) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PetalButton(
+            ExpressiveButton(
                 text = "Install with system installer",
                 onClick = { viewModel.install(pickedApk, silent = false) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            PetalOutlinedButton(
+            ExpressiveOutlinedButton(
                 text = "Install silently",
                 onClick = { viewModel.install(pickedApk, silent = true) },
                 modifier = Modifier.fillMaxWidth(),
@@ -304,10 +326,10 @@ fun AppsScreen(initialQuery: String? = null) {
 
     val confirmUninstall = batchConfirm
     if (confirmUninstall != null) {
-        PetalDialog(onDismiss = { viewModel.dismissBatchConfirm() }) {
+        ExpressiveDialog(onDismiss = { viewModel.dismissBatchConfirm() }) {
             Text(
                 text = "Uninstall ${confirmUninstall.size} apps?",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.emphasizedTitleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -330,18 +352,18 @@ fun AppsScreen(initialQuery: String? = null) {
                 )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                PetalOutlinedButton(text = "Cancel", onClick = { viewModel.dismissBatchConfirm() })
+                ExpressiveOutlinedButton(text = "Cancel", onClick = { viewModel.dismissBatchConfirm() })
                 Spacer(modifier = Modifier.width(8.dp))
-                PetalButton(text = "Uninstall", onClick = { viewModel.confirmBatchUninstall() })
+                ExpressiveButton(text = "Uninstall", onClick = { viewModel.confirmBatchUninstall() })
             }
         }
     }
 
     if (batchState.finished) {
-        PetalDialog(onDismiss = { viewModel.dismissBatchResult() }) {
+        ExpressiveDialog(onDismiss = { viewModel.dismissBatchResult() }) {
             Text(
                 text = batchTitle(batchState.action),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.emphasizedTitleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -364,7 +386,7 @@ fun AppsScreen(initialQuery: String? = null) {
                 )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                PetalButton(text = "Done", onClick = { viewModel.dismissBatchResult() })
+                ExpressiveButton(text = "Done", onClick = { viewModel.dismissBatchResult() })
             }
         }
     }
@@ -389,6 +411,7 @@ fun AppsScreen(initialQuery: String? = null) {
 }
 
 /** Batch controls shown under the list while apps are selected. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BatchActionBar(
     apps: List<AppPrivacyInfo>,
@@ -401,7 +424,7 @@ private fun BatchActionBar(
     val plan = remember(apps, selection) { freezePlan(apps, selection) }
     val freeze = plan?.freeze ?: true
 
-    PetalCard {
+    ExpressiveCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -427,7 +450,7 @@ private fun BatchActionBar(
                     0f
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LinearProgressIndicator(
+                    LinearWavyProgressIndicator(
                         progress = { progress },
                         modifier = Modifier
                             .weight(1f)
@@ -508,19 +531,13 @@ internal fun EmptyAppsState(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.size(4.dp))
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        ExpressiveEmptyState(
+            title = title,
+            body = body,
+            icon = Icons.Outlined.Search,
+            shape = ExpressiveBadgeShape.BURST,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
     }
 }
 
@@ -589,7 +606,7 @@ private fun FrozenPill() {
 }
 
 /**
- * One app inside a [PetalRowGroup]: real launcher icon, name, permission summary
+ * One app inside a [ExpressiveRowGroup]: real launcher icon, name, permission summary
  * and a risk marker. The row draws no silhouette of its own; the group does.
  *
  * [onLongClick] lets a caller open selection; in selection mode the trailing slot
@@ -629,13 +646,13 @@ internal fun AppRow(
                     contentDescription = null,
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
                 )
             } else {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(PrivateShapeValues.iconTile))
                         .background(riskColor.tileContainer()),
                     contentAlignment = Alignment.Center,
                 ) {

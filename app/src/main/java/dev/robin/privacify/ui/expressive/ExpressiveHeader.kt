@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -25,28 +28,56 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import dev.robin.privacify.ui.theme.PrivateShapes
+import dev.robin.privacify.ui.theme.emphasizedBodyLarge
+import dev.robin.privacify.ui.theme.emphasizedDisplayMedium
+import dev.robin.privacify.ui.theme.emphasizedDisplaySmall
+import dev.robin.privacify.ui.theme.emphasizedHeadlineLarge
+import dev.robin.privacify.ui.theme.emphasizedLabelLarge
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
 
 /**
- * Page header: a large page title, an optional supporting line, trailing actions
- * and an optional search field.
+ * Page header: an emphasized page title, an optional supporting line, a back
+ * affordance for detail screens, trailing actions and an optional search field.
  *
- * The title uses [MaterialTheme.typography.headlineLarge] with the semibold cut
- * already baked into the type scale, so callers do not need to restate weights.
+ * The title uses the emphasized headline-large role, which is the expressive
+ * opt-in for a screen's primary passage. It is deliberately the largest text on
+ * the page so the page name is the first thing a reader lands on.
  */
 @Composable
-fun PetalHeader(
+fun ExpressiveHeader(
     title: String,
     subtitle: String?,
+    onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     search: @Composable (() -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        if (onBack != null) {
+            FilledTonalIconButton(
+                onClick = onBack,
+                modifier = Modifier.size(56.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = colorScheme.surfaceContainerHigh,
+                    contentColor = colorScheme.onSurface,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -54,15 +85,23 @@ fun PetalHeader(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineLarge,
+                    // Top-level pages open with display-medium: the page name is
+                    // the loudest object on the screen and the first thing the eye
+                    // lands on. A detail page shares the screen with its parent, so
+                    // it steps down to display-small rather than shouting twice.
+                    style = if (onBack == null) {
+                        MaterialTheme.typography.emphasizedDisplayMedium
+                    } else {
+                        MaterialTheme.typography.emphasizedDisplaySmall
+                    },
                     color = colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
                 if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.emphasizedBodyLarge,
                         color = colorScheme.onSurfaceVariant,
                     )
                 }
@@ -86,24 +125,33 @@ fun PetalHeader(
 /**
  * A titled section within a page.
  *
- * The label is intentionally small and muted: cards carry the hierarchy, so the
- * label only groups them. [PetalSectionSpacing] separates sections in the page
- * column.
+ * The label is a short, emphasized title so it reads as a category header rather
+ * than a caption. Containers below it carry the visual weight.
  */
 @Composable
-fun PetalSection(
+fun ExpressiveSection(
     title: String,
+    modifier: Modifier = Modifier,
+    trailing: @Composable (RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .padding(start = 4.dp, bottom = 10.dp)
-                .semantics { heading() },
-        )
+                .fillMaxWidth()
+                .padding(start = 4.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.emphasizedTitleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            trailing?.invoke(this)
+        }
         content()
     }
 }
@@ -111,11 +159,11 @@ fun PetalSection(
 /**
  * Filled, borderless search field.
  *
- * Sits on the page gutter like a pill: neutral container, no indicator line, and
- * an explicit submit button so a search is never ambiguous.
+ * Sits on the page gutter like a pill: a high surface container, no indicator
+ * line, and an explicit submit action so a search is never ambiguous.
  */
 @Composable
-fun PetalSearchField(
+fun ExpressiveSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
@@ -141,17 +189,22 @@ fun PetalSearchField(
     TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp),
         singleLine = true,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50),
+        shape = PrivateShapes.extraLarge,
         placeholder = {
-            Text(text = placeholder, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = placeholder,
+                style = MaterialTheme.typography.bodyLarge,
+            )
         },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Filled.Search,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(26.dp),
             )
         },
         trailingIcon = if (value.isNotEmpty()) {

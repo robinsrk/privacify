@@ -86,20 +86,20 @@ import dev.robin.privacify.core.theme.ThemeStateProvider
 import dev.robin.privacify.data.theme.ThemeRepository
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
 import dev.robin.privacify.ui.components.PrivacifyProDialog
-import dev.robin.privacify.ui.expressive.PetalActionRow
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalChip
-import dev.robin.privacify.ui.expressive.PetalGroupPosition
-import dev.robin.privacify.ui.expressive.PetalGroupRow
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalMotionKind
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSection
-import dev.robin.privacify.ui.expressive.PetalSectionSpacing
-import dev.robin.privacify.ui.expressive.PetalToggleRow
-import dev.robin.privacify.ui.expressive.petalEffects
-import dev.robin.privacify.ui.expressive.petalSpatial
+import dev.robin.privacify.ui.expressive.ExpressiveActionRow
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveChip
+import dev.robin.privacify.ui.expressive.ExpressiveGroupPosition
+import dev.robin.privacify.ui.expressive.ExpressiveGroupRow
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveMotionKind
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSection
+import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
+import dev.robin.privacify.ui.expressive.ExpressiveToggleRow
+import dev.robin.privacify.ui.expressive.expressiveEffects
+import dev.robin.privacify.ui.expressive.expressiveSpatial
 import dev.robin.privacify.ui.theme.EmberSeed
 import dev.robin.privacify.ui.theme.ForestSeed
 import dev.robin.privacify.ui.theme.TideSeed
@@ -109,6 +109,8 @@ import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
 import dev.robin.privacify.ui.theme.successColor
 import kotlinx.coroutines.launch
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedLabelLarge
 
 @Composable
 fun SettingsScreen(onNavigateToExemptions: () -> Unit = {}) {
@@ -121,14 +123,14 @@ fun SettingsScreen(onNavigateToExemptions: () -> Unit = {}) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    PetalPage {
+    ExpressivePage {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing)
+            verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing)
         ) {
-            PetalHeader(title = "Settings", subtitle = null)
+            ExpressiveHeader(title = "Settings", subtitle = null)
             ProtectionSection(
                 enabled = state.automationEnabled,
                 onToggle = viewModel::onAutomationChanged,
@@ -179,7 +181,7 @@ private fun AppearanceSection() {
     val navSounds by userPreferences.navSoundsEnabled.collectAsState()
     val supportsMonet = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    PetalSection(title = "Appearance") {
+    ExpressiveSection(title = "Appearance") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ControlLabel("Theme")
             ThemeModePicker(selected = mode, onSelect = { chosen -> scope.launch { repository.setMode(chosen) } })
@@ -189,20 +191,20 @@ private fun AppearanceSection() {
             // wallpaper scheme is not in charge, and it expands into view when
             // the scheme is switched off instead of popping in.
             val monetActive = monet && supportsMonet
-            val paletteSpatial = petalSpatial<IntSize>(PetalMotionKind.DEFAULT, reduceMotion)
-            val paletteEffects = petalEffects<Float>(PetalMotionKind.DEFAULT, reduceMotion)
+            val paletteSpatial = expressiveSpatial<IntSize>(ExpressiveMotionKind.DEFAULT, reduceMotion)
+            val paletteEffects = expressiveEffects<Float>(ExpressiveMotionKind.DEFAULT, reduceMotion)
             Column {
                 ControlLabel("Colors")
                 Spacer(modifier = Modifier.height(12.dp))
-                PetalRowGroup {
-                    PetalToggleRow(
+                ExpressiveRowGroup {
+                    ExpressiveToggleRow(
                         icon = Icons.Outlined.Wallpaper,
                         iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                         title = "Wallpaper colors",
                         subtitle = if (supportsMonet) "Match the system palette (Android 12+)" else "Requires Android 12 or newer",
                         checked = monet,
                         onCheckedChange = { v -> scope.launch { repository.setMonet(v) } },
-                        position = PetalGroupPosition.SINGLE,
+                        position = ExpressiveGroupPosition.SINGLE,
                         enabled = supportsMonet,
                     )
                 }
@@ -241,56 +243,56 @@ private fun AppearanceSection() {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        PetalRowGroup {
+        ExpressiveRowGroup {
             FontRow(
                 selectedFont = font,
                 onSelect = { chosen -> scope.launch { repository.setFont(chosen) } },
-                position = PetalGroupPosition.TOP,
+                position = ExpressiveGroupPosition.TOP,
             )
-            PetalToggleRow(
+            ExpressiveToggleRow(
                 icon = Icons.Outlined.Brightness4,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "AMOLED black",
                 subtitle = "Pure black background in dark mode",
                 checked = amoled,
                 onCheckedChange = { v -> scope.launch { repository.setAmoled(v) } },
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
             )
-            PetalToggleRow(
+            ExpressiveToggleRow(
                 icon = Icons.Outlined.Label,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "Navigation labels",
                 subtitle = "Show the active tab name",
                 checked = navLabels,
                 onCheckedChange = { v -> userPreferences.setNavLabelsEnabled(v) },
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
             )
-            PetalToggleRow(
+            ExpressiveToggleRow(
                 icon = Icons.Outlined.MotionPhotosOff,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "Reduce motion",
                 subtitle = "Collapse animations to instant snaps",
                 checked = reduceMotion,
                 onCheckedChange = { v -> userPreferences.setReduceMotion(v) },
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
             )
-            PetalToggleRow(
+            ExpressiveToggleRow(
                 icon = Icons.Outlined.Vibration,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "Haptics",
                 subtitle = "Vibrate on touch",
                 checked = haptics,
                 onCheckedChange = { v -> userPreferences.setHapticsEnabled(v) },
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
             )
-            PetalToggleRow(
+            ExpressiveToggleRow(
                 icon = Icons.Outlined.MusicNote,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "Navigation sounds",
                 subtitle = "Play a sound when switching tabs",
                 checked = navSounds,
                 onCheckedChange = { v -> userPreferences.setNavSoundsEnabled(v) },
-                position = PetalGroupPosition.BOTTOM,
+                position = ExpressiveGroupPosition.BOTTOM,
             )
         }
     }
@@ -323,7 +325,7 @@ private fun ThemeModePicker(selected: String, onSelect: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         listOf("Light", "Dark", "System").forEach { mode ->
-            PetalChip(label = mode, selected = selected == mode, onClick = { onSelect(mode) })
+            ExpressiveChip(label = mode, selected = selected == mode, onClick = { onSelect(mode) })
         }
     }
 }
@@ -365,7 +367,7 @@ private fun PaletteCell(
     val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(PrivateShapeValues.card),
         color = if (selected) scheme.surfaceContainerHigh else scheme.surfaceContainer,
         border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, color) else null,
     ) {
@@ -415,7 +417,7 @@ private fun ColorStylePicker(selected: String, onSelect: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         styles.forEach { style ->
-            PetalChip(
+            ExpressiveChip(
                 label = style,
                 selected = selected.equals(style, ignoreCase = true),
                 onClick = { onSelect(style) },
@@ -425,12 +427,12 @@ private fun ColorStylePicker(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-private fun FontRow(selectedFont: String, onSelect: (String) -> Unit, position: PetalGroupPosition) {
+private fun FontRow(selectedFont: String, onSelect: (String) -> Unit, position: ExpressiveGroupPosition) {
     val fonts = listOf("GoogleSansFlex", "Inter", "Nunito", "Outfit", "Lexend", "Manrope", "SpaceGrotesk")
     var expanded by remember { mutableStateOf(false) }
 
     Box {
-        PetalGroupRow(
+        ExpressiveGroupRow(
             icon = Icons.Outlined.TextFields,
             iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
             title = "Font",
@@ -454,10 +456,38 @@ private fun FontRow(selectedFont: String, onSelect: (String) -> Unit, position: 
             },
             onClick = { expanded = true },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(PrivateShapeValues.card),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 0.dp,
+        ) {
             fonts.forEach { fontName ->
+                val isSelected = selectedFont.equals(fontName, ignoreCase = true)
                 DropdownMenuItem(
-                    text = { Text(text = fontName) },
+                    text = {
+                        Text(
+                            text = fontName,
+                            style = if (isSelected) {
+                                MaterialTheme.typography.emphasizedLabelLarge
+                            } else {
+                                MaterialTheme.typography.labelLarge
+                            },
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
                     onClick = {
                         onSelect(fontName)
                         expanded = false
@@ -485,33 +515,33 @@ private fun ProtectionSection(
     var locationEnabled by remember { mutableStateOf(prefs.getBoolean("auto_guard_location_enabled", false)) }
     var toastEnabled by remember { mutableStateOf(prefs.getBoolean("auto_guard_toast_enabled", true)) }
 
-    PetalSection(title = "Protection") {
+    ExpressiveSection(title = "Protection") {
         PrivacifyAutoGuardCard(enabled = enabled, onToggle = onToggle)
 
         if (enabled && isPro) {
             Spacer(modifier = Modifier.height(10.dp))
-            PetalRowGroup {
-                PetalToggleRow(icon = Icons.Outlined.Mic, iconTint = MaterialTheme.colorScheme.micColor, title = "Microphone", subtitle = "Block the mic while apps are listening", checked = micEnabled, onCheckedChange = { micEnabled = it; prefs.edit().putBoolean("auto_guard_mic_enabled", it).apply() }, position = PetalGroupPosition.TOP)
-                PetalToggleRow(icon = Icons.Outlined.Videocam, iconTint = MaterialTheme.colorScheme.cameraColor, title = "Camera", subtitle = "Block the camera while apps are recording", checked = cameraEnabled, onCheckedChange = { cameraEnabled = it; prefs.edit().putBoolean("auto_guard_camera_enabled", it).apply() }, position = PetalGroupPosition.MIDDLE)
-                PetalToggleRow(icon = Icons.Outlined.LocationOn, iconTint = MaterialTheme.colorScheme.locationColor, title = "Location", subtitle = "Block location while apps are tracking", checked = locationEnabled, onCheckedChange = { locationEnabled = it; prefs.edit().putBoolean("auto_guard_location_enabled", it).apply() }, position = PetalGroupPosition.MIDDLE)
-                PetalToggleRow(icon = Icons.Outlined.Notifications, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Notifications", subtitle = "Toast when sensors are blocked or released", checked = toastEnabled, onCheckedChange = { toastEnabled = it; prefs.edit().putBoolean("auto_guard_toast_enabled", it).apply() }, position = PetalGroupPosition.BOTTOM)
+            ExpressiveRowGroup {
+                ExpressiveToggleRow(icon = Icons.Outlined.Mic, iconTint = MaterialTheme.colorScheme.micColor, title = "Microphone", subtitle = "Block the mic while apps are listening", checked = micEnabled, onCheckedChange = { micEnabled = it; prefs.edit().putBoolean("auto_guard_mic_enabled", it).apply() }, position = ExpressiveGroupPosition.TOP)
+                ExpressiveToggleRow(icon = Icons.Outlined.Videocam, iconTint = MaterialTheme.colorScheme.cameraColor, title = "Camera", subtitle = "Block the camera while apps are recording", checked = cameraEnabled, onCheckedChange = { cameraEnabled = it; prefs.edit().putBoolean("auto_guard_camera_enabled", it).apply() }, position = ExpressiveGroupPosition.MIDDLE)
+                ExpressiveToggleRow(icon = Icons.Outlined.LocationOn, iconTint = MaterialTheme.colorScheme.locationColor, title = "Location", subtitle = "Block location while apps are tracking", checked = locationEnabled, onCheckedChange = { locationEnabled = it; prefs.edit().putBoolean("auto_guard_location_enabled", it).apply() }, position = ExpressiveGroupPosition.MIDDLE)
+                ExpressiveToggleRow(icon = Icons.Outlined.Notifications, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Notifications", subtitle = "Toast when sensors are blocked or released", checked = toastEnabled, onCheckedChange = { toastEnabled = it; prefs.edit().putBoolean("auto_guard_toast_enabled", it).apply() }, position = ExpressiveGroupPosition.BOTTOM)
             }
             Spacer(modifier = Modifier.height(10.dp))
-            PetalRowGroup {
-                PetalActionRow(icon = Icons.Outlined.Shield, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Exempted apps", subtitle = "Apps that bypass Auto Guard", position = PetalGroupPosition.SINGLE, onClick = onNavigateToExemptions)
+            ExpressiveRowGroup {
+                ExpressiveActionRow(icon = Icons.Outlined.Shield, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Exempted apps", subtitle = "Apps that bypass Auto Guard", position = ExpressiveGroupPosition.SINGLE, onClick = onNavigateToExemptions)
             }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
-        PetalRowGroup {
-            PetalToggleRow(
+        ExpressiveRowGroup {
+            ExpressiveToggleRow(
                 icon = Icons.Outlined.PowerSettingsNew,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "App autostart",
                 subtitle = "Start automatically at boot",
                 checked = autostartEnabled,
                 onCheckedChange = { if (isPro) onAutostartToggle(it) else showAutostartProDialog = true },
-                position = PetalGroupPosition.SINGLE,
+                position = ExpressiveGroupPosition.SINGLE,
             )
         }
     }
@@ -526,10 +556,10 @@ private fun GeneralSection(
     onNotificationsChanged: (Boolean) -> Unit,
     onScanFrequencyClick: () -> Unit,
 ) {
-    PetalSection(title = "General") {
-        PetalRowGroup {
-            PetalToggleRow(icon = Icons.Outlined.Notifications, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Notifications", subtitle = "Receive alerts when sensors are accessed", checked = state.notificationsEnabled, onCheckedChange = onNotificationsChanged, position = PetalGroupPosition.TOP)
-            PetalActionRow(icon = Icons.Outlined.Radar, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Scan frequency", subtitle = state.scanFrequencyLabel, position = PetalGroupPosition.BOTTOM, onClick = onScanFrequencyClick)
+    ExpressiveSection(title = "General") {
+        ExpressiveRowGroup {
+            ExpressiveToggleRow(icon = Icons.Outlined.Notifications, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Notifications", subtitle = "Receive alerts when sensors are accessed", checked = state.notificationsEnabled, onCheckedChange = onNotificationsChanged, position = ExpressiveGroupPosition.TOP)
+            ExpressiveActionRow(icon = Icons.Outlined.Radar, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Scan frequency", subtitle = state.scanFrequencyLabel, position = ExpressiveGroupPosition.BOTTOM, onClick = onScanFrequencyClick)
         }
     }
 }
@@ -547,41 +577,41 @@ private fun InstallationSection(state: SettingsUiState) {
     // reports what it currently resolves to.
     val method = state.activeShellMethod.ifBlank { state.shellTypeLabel }
 
-    PetalSection(title = "Installation") {
-        PetalRowGroup {
-            PetalToggleRow(
+    ExpressiveSection(title = "Installation") {
+        ExpressiveRowGroup {
+            ExpressiveToggleRow(
                 icon = Icons.Outlined.Notifications,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "Install notifications",
                 subtitle = "Tell me when a background install finishes",
                 checked = notifications,
                 onCheckedChange = prefs::setInstallNotifications,
-                position = PetalGroupPosition.TOP,
+                position = ExpressiveGroupPosition.TOP,
             )
-            PetalToggleRow(
+            ExpressiveToggleRow(
                 icon = Icons.Outlined.CloudDownload,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "Continue in background",
                 subtitle = "Close the sheet and keep installing",
                 checked = autoBackground,
                 onCheckedChange = prefs::setInstallAutoBackground,
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
             )
-            PetalToggleRow(
+            ExpressiveToggleRow(
                 icon = Icons.Outlined.Info,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "Show update changes",
                 subtitle = "List new permissions before an update",
                 checked = showChanges,
                 onCheckedChange = prefs::setInstallShowChanges,
-                position = PetalGroupPosition.MIDDLE,
+                position = ExpressiveGroupPosition.MIDDLE,
             )
-            PetalGroupRow(
+            ExpressiveGroupRow(
                 icon = Icons.Outlined.Terminal,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "Install method",
                 subtitle = method,
-                position = PetalGroupPosition.BOTTOM,
+                position = ExpressiveGroupPosition.BOTTOM,
                 trailing = {},
             )
         }
@@ -598,8 +628,8 @@ private fun AdvancedSection(
     onRequestShizukuPermission: () -> Unit,
 ) {
     val shellOptions = listOf("Auto", "Root", "Shizuku")
-    PetalSection(title = "Advanced") {
-        PetalCard {
+    ExpressiveSection(title = "Advanced") {
+        ExpressiveCard {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -612,7 +642,7 @@ private fun AdvancedSection(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     shellOptions.forEach { option ->
-                        PetalChip(
+                        ExpressiveChip(
                             label = option,
                             selected = option == state.shellTypeLabel,
                             onClick = {
@@ -633,7 +663,7 @@ private fun AdvancedSection(
 
         if (!state.rootAvailable && !state.shizukuReady) {
             Spacer(modifier = Modifier.height(12.dp))
-            PetalCard {
+            ExpressiveCard {
                 Row(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -656,13 +686,13 @@ private fun AdvancedSection(
 
         if (state.automationEnabled) {
             Spacer(modifier = Modifier.height(12.dp))
-            PetalRowGroup {
-                PetalActionRow(
+            ExpressiveRowGroup {
+                ExpressiveActionRow(
                     icon = Icons.Outlined.LocalFireDepartment,
                     iconTint = if (state.batteryOptimizationGranted) MaterialTheme.colorScheme.successColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     title = "Battery optimization",
                     subtitle = if (state.batteryOptimizationGranted) "Unrestricted" else "Allow reliable background operation",
-                    position = PetalGroupPosition.SINGLE,
+                    position = ExpressiveGroupPosition.SINGLE,
                     onClick = {
                         try {
                             val intent = Intent().apply {
@@ -745,11 +775,11 @@ private fun AboutSection() {
             "1.0.0"
         }
     }
-    PetalSection(title = "About") {
-        PetalRowGroup {
-            PetalActionRow(icon = Icons.Outlined.Code, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Open source", subtitle = "View source on GitHub", position = PetalGroupPosition.TOP, onClick = { try { uriHandler.openUri("https://github.com/robinsrk/privacify") } catch (_: Exception) {} })
-            PetalActionRow(icon = Icons.Outlined.CloudDownload, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Check for updates", subtitle = "Get the latest release", position = PetalGroupPosition.MIDDLE, onClick = { if (ProFeature.isAutoGuardAvailable()) { try { val intent = Intent().apply { setClassName(context, "dev.robin.privacify.pro.update.UpdateActivity"); putExtra("manual_check", true); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }; context.startActivity(intent) } catch (_: Exception) {} } else showUpdateProDialog = true })
-            PetalGroupRow(icon = Icons.Outlined.Info, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Version", subtitle = versionName, position = PetalGroupPosition.BOTTOM, trailing = {})
+    ExpressiveSection(title = "About") {
+        ExpressiveRowGroup {
+            ExpressiveActionRow(icon = Icons.Outlined.Code, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Open source", subtitle = "View source on GitHub", position = ExpressiveGroupPosition.TOP, onClick = { try { uriHandler.openUri("https://github.com/robinsrk/privacify") } catch (_: Exception) {} })
+            ExpressiveActionRow(icon = Icons.Outlined.CloudDownload, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Check for updates", subtitle = "Get the latest release", position = ExpressiveGroupPosition.MIDDLE, onClick = { if (ProFeature.isAutoGuardAvailable()) { try { val intent = Intent().apply { setClassName(context, "dev.robin.privacify.pro.update.UpdateActivity"); putExtra("manual_check", true); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }; context.startActivity(intent) } catch (_: Exception) {} } else showUpdateProDialog = true })
+            ExpressiveGroupRow(icon = Icons.Outlined.Info, iconTint = MaterialTheme.colorScheme.onSurfaceVariant, title = "Version", subtitle = versionName, position = ExpressiveGroupPosition.BOTTOM, trailing = {})
         }
     }
     if (showUpdateProDialog) {
