@@ -53,6 +53,9 @@ class UserPreferencesManager(context: Context) {
     private val _installShowChanges = MutableStateFlow(prefs.getBoolean("install_show_changes", true))
     val installShowChanges: StateFlow<Boolean> = _installShowChanges
 
+    private val _appIcon = MutableStateFlow(prefs.getString("app_icon", "incognito") ?: "incognito")
+    val appIcon: StateFlow<String> = _appIcon
+
     fun setNotificationsEnabled(enabled: Boolean) {
         _notificationsEnabled.value = enabled
         prefs.edit().putBoolean("notifications_enabled", enabled).apply()
@@ -126,6 +129,11 @@ class UserPreferencesManager(context: Context) {
     fun setInstallShowChanges(enabled: Boolean) {
         _installShowChanges.value = enabled
         prefs.edit().putBoolean("install_show_changes", enabled).apply()
+    }
+
+    fun setAppIcon(id: String) {
+        _appIcon.value = id
+        prefs.edit().putString("app_icon", id).apply()
     }
 
     companion object {

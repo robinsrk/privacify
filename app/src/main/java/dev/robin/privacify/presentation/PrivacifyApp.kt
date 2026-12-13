@@ -52,7 +52,7 @@ import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun PrivacifyApp() {
+fun PrivacifyApp(startDestination: String = BottomNavDestination.HomeDestination.route) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val reduceMotion = LocalReduceMotion.current
@@ -108,7 +108,7 @@ fun PrivacifyApp() {
         ) { innerPadding ->
             NavHost(
                 navController = navController,
-                startDestination = BottomNavDestination.HomeDestination.route,
+                startDestination = startDestination,
                 modifier = Modifier.padding(innerPadding),
                 enterTransition = {
                     slideInHorizontally(animationSpec = navSpatial) { it / 4 } +

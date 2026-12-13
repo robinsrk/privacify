@@ -1,5 +1,6 @@
 package dev.robin.privacify.presentation.settings
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -8,6 +9,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -73,6 +77,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -80,6 +85,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.robin.privacify.core.icon.AppIcon
+import dev.robin.privacify.core.icon.AppIconManager
+import dev.robin.privacify.core.icon.IconSwapActivity
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.core.settings.UserPreferencesManager
 import dev.robin.privacify.core.theme.ThemeStateProvider
@@ -87,6 +95,7 @@ import dev.robin.privacify.data.theme.ThemeRepository
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
 import dev.robin.privacify.ui.components.PrivacifyProDialog
 import dev.robin.privacify.ui.expressive.ExpressiveActionRow
+import dev.robin.privacify.ui.expressive.ExpressiveBottomSheet
 import dev.robin.privacify.ui.expressive.ExpressiveCard
 import dev.robin.privacify.ui.expressive.ExpressiveChip
 import dev.robin.privacify.ui.expressive.ExpressiveGroupPosition
@@ -179,7 +188,9 @@ private fun AppearanceSection() {
     val reduceMotion by userPreferences.reduceMotion.collectAsState()
     val haptics by userPreferences.hapticsEnabled.collectAsState()
     val navSounds by userPreferences.navSoundsEnabled.collectAsState()
+    val appIcon by userPreferences.appIcon.collectAsState()
     val supportsMonet = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    var showIconSheet by remember { mutableStateOf(false) }
 
     ExpressiveSection(title = "Appearance") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -226,7 +237,7 @@ private fun AppearanceSection() {
                             onSelect = { chosen ->
                                 val locked = (chosen == "Ember" || chosen == "Forest") && !isPro
                                 if (locked) {
-                                    proLockedFeature = chosen
+                                    proLockedFeature = "the $chosen palette"
                                     showProDialog = true
                                 } else {
                                     scope.launch { repository.setPalette(chosen) }
@@ -244,10 +255,15 @@ private fun AppearanceSection() {
         Spacer(modifier = Modifier.height(12.dp))
 
         ExpressiveRowGroup {
+            AppIconRow(
+                selected = AppIcon.fromId(appIcon),
+                position = ExpressiveGroupPosition.TOP,
+                onClick = { showIconSheet = true },
+            )
             FontRow(
                 selectedFont = font,
                 onSelect = { chosen -> scope.launch { repository.setFont(chosen) } },
-                position = ExpressiveGroupPosition.TOP,
+                position = ExpressiveGroupPosition.MIDDLE,
             )
             ExpressiveToggleRow(
                 icon = Icons.Outlined.Brightness4,
@@ -296,10 +312,37 @@ private fun AppearanceSection() {
             )
         }
     }
+    if (showIconSheet) {
+        AppIconSheet(
+            selected = AppIcon.fromId(appIcon),
+            isPro = isPro,
+            onDismiss = { showIconSheet = false },
+            onSelect = { icon ->
+                showIconSheet = false
+                if (icon != AppIcon.fromId(appIcon)) {
+                    // Disabling the launcher entry this task was started from tears
+                    // the task down. The swap runs from its own activity, and this
+                    // task is removed first so the restarted app gets a task rooted
+                    // at MainActivity, which is never disabled.
+                    context.startActivity(
+                        Intent(context, IconSwapActivity::class.java)
+                            .putExtra(IconSwapActivity.EXTRA_ICON, icon.id)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                    (context as? Activity)?.finishAndRemoveTask()
+                }
+            },
+            onLocked = { icon ->
+                showIconSheet = false
+                proLockedFeature = "the ${icon.label} icon"
+                showProDialog = true
+            },
+        )
+    }
     if (showProDialog) {
         PrivacifyProDialog(
-            featureName = "$proLockedFeature palette",
-            description = "Unlock the full set of palettes with Privacify Pro.",
+            featureName = proLockedFeature,
+            description = "Unlock the full set of palettes and launcher icons with Privacify Pro.",
             onDismiss = { showProDialog = false },
         )
     }
@@ -401,6 +444,142 @@ private fun PaletteCell(
             Text(
                 text = name,
                 style = MaterialTheme.typography.labelMedium,
+                color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppIconRow(
+    selected: AppIcon,
+    position: ExpressiveGroupPosition,
+    onClick: () -> Unit,
+) {
+    ExpressiveGroupRow(
+        title = "App icon",
+        subtitle = "Launcher icon",
+        position = position,
+        leading = {
+            Image(
+                painter = painterResource(selected.preview),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
+            )
+        },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = selected.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun AppIconSheet(
+    selected: AppIcon,
+    isPro: Boolean,
+    onSelect: (AppIcon) -> Unit,
+    onLocked: (AppIcon) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ExpressiveBottomSheet(onDismiss = onDismiss, title = "App icon") {
+        Text(
+            text = "Pick how Privacify appears on your home screen and in the app drawer.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppIcon.entries.chunked(2).forEach { rowIcons ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    rowIcons.forEach { icon ->
+                        AppIconCell(
+                            icon = icon,
+                            selected = icon == selected,
+                            locked = icon.proOnly && !isPro,
+                            onClick = { if (icon.proOnly && !isPro) onLocked(icon) else onSelect(icon) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (rowIcons.size == 1) Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        Text(
+            text = "Your launcher may need a moment, or ask you to add the icon again, after it changes.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun AppIconCell(
+    icon: AppIcon,
+    selected: Boolean,
+    locked: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(PrivateShapeValues.card),
+        color = if (selected) scheme.surfaceContainerHigh else scheme.surfaceContainer,
+        border = if (selected) BorderStroke(1.5.dp, scheme.primary) else null,
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box {
+                Image(
+                    painter = painterResource(icon.preview),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp)),
+                )
+                if (selected || locked) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 4.dp, y = 4.dp)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(if (locked) scheme.surfaceContainerHighest else scheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (locked) Icons.Outlined.Lock else Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = if (locked) scheme.onSurfaceVariant else scheme.onPrimary,
+                            modifier = Modifier.size(12.dp),
+                        )
+                    }
+                }
+            }
+            Text(
+                text = icon.label,
+                style = MaterialTheme.typography.labelLarge,
                 color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
             )
         }

@@ -54,13 +54,74 @@
 			android:exported="true"
 			android:label="@string/app_name"
 			android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-			android:theme="@style/Theme.Privacify">
+			android:theme="@style/Theme.Privacify" />
+
+		<activity
+			android:name=".core.icon.IconSwapActivity"
+			android:excludeFromRecents="true"
+			android:exported="false"
+			android:noHistory="true"
+			android:taskAffinity=""
+			android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+		<!-- Launcher entries. Exactly one alias is enabled at a time; the
+		     launcher icon picker in Settings toggles them. -->
+		<activity-alias
+			android:name=".AppIconIncognito"
+			android:enabled="true"
+			android:exported="true"
+			android:icon="@mipmap/ic_launcher"
+			android:label="@string/app_name"
+			android:roundIcon="@mipmap/ic_launcher_round"
+			android:targetActivity=".MainActivity">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
 
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>
-		</activity>
+		</activity-alias>
+
+		<activity-alias
+			android:name=".AppIconPadlock"
+			android:enabled="false"
+			android:exported="true"
+			android:icon="@mipmap/ic_launcher_padlock"
+			android:label="@string/app_name"
+			android:targetActivity=".MainActivity">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+
+		<activity-alias
+			android:name=".AppIconBlindspot"
+			android:enabled="false"
+			android:exported="true"
+			android:icon="@mipmap/ic_launcher_blindspot"
+			android:label="@string/app_name"
+			android:targetActivity=".MainActivity">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
+
+		<activity-alias
+			android:name=".AppIconShield"
+			android:enabled="false"
+			android:exported="true"
+			android:icon="@mipmap/ic_launcher_shield"
+			android:label="@string/app_name"
+			android:targetActivity=".MainActivity">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity-alias>
 
 		<service
 			android:name=".core.widget.LockdownTileService"
