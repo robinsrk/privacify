@@ -2,6 +2,10 @@
   <img src="fastlane/metadata/android/en-US/images/featuregraphic.png" alt="Privacify" width="100%" />
 </div>
 
+<div align="center">
+  <img src="fastlane/metadata/android/en-US/images/icon.png" width="104" alt="Privacify icon" />
+</div>
+
 <h1 align="center">Privacify</h1>
 
 <p align="center">
@@ -29,7 +33,7 @@
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square" alt="License" />
   </a>
-  <img src="https://img.shields.io/badge/Min%20SDK-24-brightgreen?style=flat-square" alt="Min SDK" />
+  <img src="https://img.shields.io/badge/Min%20SDK-26-brightgreen?style=flat-square" alt="Min SDK" />
   <img src="https://img.shields.io/badge/Target%20SDK-34-brightgreen?style=flat-square" alt="Target SDK" />
   <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
   <img src="https://img.shields.io/github/stars/robinsrk/privacify?style=flat-square&logo=github" alt="Stars" />
@@ -44,10 +48,11 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Privacy Dashboard** | Real-time privacy score with sensor usage timeline and app risk overview |
-| **Permission Scanner** | Identifies apps with risky permission combinations and provides risk ratings |
-| **App Monitoring** | Tracks microphone, camera, and location access across all installed apps |
-| **Permission Analytics** | Usage breakdown by permission type, risk level, and historical trends |
+| **Privacy Dashboard** | Real-time privacy score, sensor overview and the state of every kill switch |
+| **Permission Scanner** | Rates every installed app by the sensitive permissions it holds |
+| **App Monitoring** | Tracks microphone, camera and location access across all installed apps |
+| **Sensor History** | A local log of sensor use, grouped by day, so nothing goes unnoticed |
+| **Permission Analytics** | Grants and risk levels broken down by permission type |
 | **Quick Settings Tile** | One-tap lockdown toggle from the notification shade |
 | **Home Screen Widget** | Lockdown toggle widget with live status |
 
@@ -55,19 +60,28 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Hardware Kill Switches** | Disable microphone and camera at the system level |
+| **Hardware Kill Switches** | Block the microphone, camera and location at the system level |
 | **Lockdown Mode** | Instant system-wide sensor deactivation with panic button |
 | **AppOps Management** | Fine-grained permission control per app through AppOps |
-| **Auto-Guard** ⭐ | Automatically pauses kill switches when camera/mic are actively in use, restores after idle period |
+| **Auto-Guard** ⭐ | Releases a kill switch only while a sensor is genuinely in use, then re-blocks and verifies it — even after sleep, restarts or root hiccups |
+
+### 💎 Pro
+
+| Feature | Description |
+|---------|-------------|
+| **App Icons** | Swap the launcher icon for Incognito, Padlock, Blind spot or Shield |
+| **Extra Palettes** | Ember and Forest accent palettes on top of Tide and Zen |
+| **Update Check** | Reads the latest Pro release from the Patreon post and offers the download |
 
 <div align="center">
 
 ## 📸 Preview
 
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1. Dashboard.png" width="22%" alt="Dashboard" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2. Apps.png" width="22%" alt="Permission Scanner" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3. Analytics.png" width="22%" alt="Analytics" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4. Auto Guard.png" width="22%" alt="Auto-Guard" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1. Dashboard.png" width="19%" alt="Dashboard" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2. Apps.png" width="19%" alt="Permission Scanner" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3. Analytics.png" width="19%" alt="Analytics" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4. Auto Guard.png" width="19%" alt="Auto-Guard" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5. App icons.png" width="19%" alt="App icons" />
 
 </div>
 
@@ -104,9 +118,9 @@
 ## 🔒 Privacy
 
 - **No ads** — zero advertising SDKs
-- **No tracking** — no analytics, crash reporting, or telemetry
-- **No network** — no HTTP client libraries; `INTERNET` is only used by Shizuku for IPC
-- **All data stays local** — stored in DataStore on your device
+- **No tracking** — no analytics, crash reporting or telemetry
+- **Local by default** — permissions, sensor history and settings stay in DataStore on your device
+- **One outbound request** — only the Pro update check asks the Patreon post for the latest version; nothing about you or your device is sent
 
 ---
 
@@ -119,8 +133,9 @@
 | **Architecture** | MVVM with StateFlow |
 | **DI** | Manual dependency injection via providers |
 | **Storage** | DataStore Preferences |
+| **Theming** | Material 3 Expressive, dynamic color, AMOLED, palettes |
 | **Root access** | Shizuku API |
-| **Min SDK** | 24 |
+| **Min SDK** | 26 |
 | **Target SDK** | 34 |
 
 ---

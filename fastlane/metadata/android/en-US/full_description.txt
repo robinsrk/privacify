@@ -1,19 +1,30 @@
-Privacify is a privacy control center that monitors app permissions, tracks sensor access, and secures your device — all without sending data anywhere.
+Privacify is a privacy control center that monitors app permissions, tracks sensor access, and secures your device — all without sending your data anywhere.
 
 CORE FEATURES:
 
-• Privacy Dashboard — real-time privacy score with sensor usage overview
-• Permission Scanner — identifies apps with risky permission combinations
-• App Monitoring — tracks camera, microphone, and location access across apps
-• Permission Analytics — breakdowns by permission type and risk level
+• Privacy Dashboard — real-time privacy score, sensor overview and kill-switch state
+• Permission Scanner — rates every installed app by its sensitive permissions
+• App Monitoring — tracks camera, microphone and location access across apps
+• Sensor History — a local, day-grouped log of sensor use
+• Permission Analytics — grants and risk levels broken down by permission type
 • Quick Settings Tile — one-tap lockdown from the notification shade
-• Home Screen Widget — lockdown toggle with live status indicator
+• Home Screen Widget — lockdown toggle with live status
 • Lockdown Mode — instant system-wide sensor deactivation
 
-ADVANCED MODE (Root/Shizuku):
+ADVANCED MODE (ROOT / SHIZUKU):
 
-• Hardware Kill Switches — disable mic and camera at the system level
+• Hardware Kill Switches — block microphone, camera and location at the system level
 • AppOps Control — fine-grained permission management per app
-• Auto-Guard — automatically pauses kill switches when sensors are in use
+• Auto-Guard — releases a switch only while a sensor is genuinely in use, then re-blocks and verifies it, even after sleep, restarts or root hiccups
 
-No ads. No tracking. No network access required. All data stays on your device.
+APPEARANCE:
+
+• Material 3 Expressive design with dynamic color, AMOLED black and several palettes
+• Light, dark or system theme, with adjustable motion and haptics
+• Four launcher icons — Incognito, Padlock, Blind spot and Shield (Pro)
+
+PRIVACY:
+
+No ads. No tracking. No data collection. Permissions, sensor history and settings stay on your device — the only outbound request is the optional update check.
+
+Requires Android 8.0 (API 26) or newer. Root or Shizuku is needed for hardware kill switches; the rest works on any device.
