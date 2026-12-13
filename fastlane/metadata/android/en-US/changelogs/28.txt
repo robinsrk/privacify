@@ -1,9 +1,7 @@
-• Complete visual redesign — neutral surfaces, grouped cards and a calmer, more native layout across every screen
-• New Appearance controls — theme mode, palette, color style, font, AMOLED black, wallpaper colors, motion and haptics in one place
-• Wallpaper colors and the palette now share one Colors section, and the palette slides in when wallpaper colors are off
-• Auto Guard verifies every sensor change, releases kill switches only during genuine use, and re-blocks promptly after use
-• Auto Guard keeps restoring after sleep, restarts and root hiccups with unlock retries and a heartbeat check
-• Fix bottom navigation crash on cold start
-• Fix status bar icons blending into the background on custom ROMs
-• Fix sensor detection so camera and microphone use is no longer falsely reported
-• Face Unlock pre-unblock option removed — sensors are released only when an app is actually using them
+• Complete visual redesign with neutral surfaces and grouped cards
+• New Appearance controls: theme, palette, color style, font, AMOLED, wallpaper colors, motion, haptics
+• Auto Guard verifies sensor changes, re-blocks promptly and retries after sleep or root hiccups
+• Bottom navigation no longer crashes on cold start
+• Status bar icons fixed on custom ROMs
+• Camera and microphone use no longer falsely reported
+• Face Unlock option removed; sensors release only for genuine use
