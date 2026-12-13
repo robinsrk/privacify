@@ -2,6 +2,10 @@
   <img src="fastlane/metadata/android/en-US/images/featuregraphic.png" alt="Privacify" width="100%" />
 </div>
 
+<div align="center">
+  <img src="fastlane/metadata/android/en-US/images/icon.png" width="104" alt="Privacify icon" />
+</div>
+
 <h1 align="center">Privacify</h1>
 
 <p align="center">
