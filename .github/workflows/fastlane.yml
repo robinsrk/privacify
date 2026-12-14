@@ -1,0 +1,50 @@
+name: Fastlane metadata
+
+# Validates the fastlane tree against the store limits (title 30, short
+# description 80, full description 4000, each changelog 500, icon 512x512,
+# feature graphic 1024x500 and opaque, screenshot sizes and edge ratio) and
+# fails when the changelog for the current versionCode is missing. Runs on
+# every pull request and on main, so a broken tree is caught before a
+# release tag is cut, not after.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fastlane-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate fastlane tree
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate metadata against the store limits
+        uses: ashutoshgngwr/validate-fastlane-supply-metadata@v2.1.0
+        with:
+          fastlaneDir: ./fastlane/metadata/android
+
+      - name: Require a changelog for the current versionCode
+        run: |
+          set -euo pipefail
+          version_code="$(sed -n 's/^.*versionCode *= *\([0-9][0-9]*\).*$/\1/p' app/build.gradle.kts | head -n 1)"
+          if [ -z "$version_code" ]; then
+            echo "::error file=app/build.gradle.kts::Could not read versionCode"
+            exit 1
+          fi
+          changelog="fastlane/metadata/android/en-US/changelogs/${version_code}.txt"
+          if [ ! -s "$changelog" ]; then
+            echo "::error file=${changelog}::Missing or empty changelog for versionCode ${version_code}"
+            exit 1
+          fi
+          characters="$(wc -m < "$changelog" | tr -d '[:space:]')"
+          echo "versionCode ${version_code}: ${changelog} (${characters} characters)"
