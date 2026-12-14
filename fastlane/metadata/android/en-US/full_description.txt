@@ -10,7 +10,6 @@ CORE FEATURES:
 • Quick Settings Tile — one-tap lockdown from the notification shade
 • Home Screen Widget — lockdown toggle with live status
 • Lockdown Mode — instant system-wide sensor deactivation
-• Incognito Icon — anonymous launcher artwork that stays crisp in every launcher
 
 ADVANCED MODE (ROOT / SHIZUKU):
 
