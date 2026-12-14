@@ -25,8 +25,10 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.data.sensorlog.SensorEvent
@@ -49,13 +53,15 @@ import dev.robin.privacify.data.sensorlog.SensorLogRepository
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.presentation.apps.AppDetailBottomSheet
 import dev.robin.privacify.ui.components.rememberAppIcon
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalIconTile
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSection
-import dev.robin.privacify.ui.expressive.PetalSectionSpacing
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveBadgeShape
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveEmptyState
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveIconTile
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSection
+import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
@@ -65,6 +71,11 @@ import dev.robin.privacify.ui.theme.riskMediumColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedDisplaySmall
+import dev.robin.privacify.ui.theme.successColor
+import dev.robin.privacify.ui.theme.emphasizedHeadlineMedium
+import dev.robin.privacify.ui.theme.tabular
 
 @Composable
 fun AnalyticsScreen(
@@ -77,30 +88,33 @@ fun AnalyticsScreen(
     val state by viewModel.state.collectAsState()
     var selectedApp by remember { mutableStateOf<AppPrivacyInfo?>(null) }
 
-    PetalPage {
+    // The analytics are derived from the app list, so they need the same rescan.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+
+    ExpressivePage {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing)
+            verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing)
         ) {
-            PetalHeader(
+            ExpressiveHeader(
                 title = "Analytics",
                 subtitle = "${state.totalPermissionGrants} grants across ${state.totalApps} apps",
             )
 
             RiskSummaryCard(state = state, onRiskClick = onRiskClick)
 
-            PetalSection(title = "Permission grants") {
+            ExpressiveSection(title = "Permission grants") {
                 PermissionDistributionCard(state, onPermissionClick)
             }
 
-            PetalSection(title = "High risk apps") {
+            ExpressiveSection(title = "High risk apps") {
                 HighRiskAppsCard(state = state, onAppClick = { selectedApp = it })
             }
 
             if (ProFeature.isAutoGuardAvailable()) {
-                PetalSection(title = "Sensor activity") {
+                ExpressiveSection(title = "Sensor activity") {
                     SensorHistoryCard(onClick = onNavigateToHistory)
                 }
             }
@@ -115,7 +129,7 @@ fun AnalyticsScreen(
 /** Real per-risk app counts, one tappable column each. */
 @Composable
 private fun RiskSummaryCard(state: AnalyticsUiState, onRiskClick: (String) -> Unit) {
-    PetalCard(modifier = Modifier.padding(vertical = 4.dp)) {
+    ExpressiveCard(modifier = Modifier.padding(vertical = 4.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -159,20 +173,20 @@ private fun RiskStat(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(PrivateShapeValues.iconTile))
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = count.toString(),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.emphasizedDisplaySmall.tabular(),
             color = color,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -200,17 +214,18 @@ private fun PermissionDistributionCard(state: AnalyticsUiState, onPermissionClic
         1,
     )
 
-    PetalCard {
+    ExpressiveCard {
         Column(modifier = Modifier.padding(vertical = 6.dp)) {
             PermissionBar("Location", state.locationAppCount, MaterialTheme.colorScheme.locationColor, maxCount) { onPermissionClick("location_on") }
             PermissionBar("Camera", state.cameraAppCount, MaterialTheme.colorScheme.cameraColor, maxCount) { onPermissionClick("photo_camera") }
             PermissionBar("Microphone", state.micAppCount, MaterialTheme.colorScheme.micColor, maxCount) { onPermissionClick("mic") }
-            PermissionBar("Contacts", state.contactsAppCount, MaterialTheme.colorScheme.onSurfaceVariant, maxCount) { onPermissionClick("contacts") }
-            PermissionBar("SMS and phone", state.smsAppCount, MaterialTheme.colorScheme.onSurfaceVariant, maxCount) { onPermissionClick("phone") }
+            PermissionBar("Contacts", state.contactsAppCount, MaterialTheme.colorScheme.primary, maxCount) { onPermissionClick("contacts") }
+            PermissionBar("SMS and phone", state.smsAppCount, MaterialTheme.colorScheme.tertiary, maxCount) { onPermissionClick("phone") }
         }
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PermissionBar(
     label: String,
@@ -239,49 +254,36 @@ private fun PermissionBar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Box(
+        // The amplitude-based indicator needs room to read as a wave instead of a
+        // scribble, so the bar is taller than a stock progress line.
+        LinearWavyProgressIndicator(
+            progress = { (count.toFloat() / maxCount).coerceIn(0f, 1f) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(percent = 50))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth((count.toFloat() / maxCount).coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(color),
-            )
-        }
+                .height(18.dp)
+                .padding(horizontal = 1.dp),
+            color = color,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            amplitude = { 1f },
+        )
     }
 }
 
 @Composable
 private fun HighRiskAppsCard(state: AnalyticsUiState, onAppClick: (AppPrivacyInfo) -> Unit) {
     if (state.highRiskApps.isEmpty()) {
-        PetalCard {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "No high risk apps",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Every installed app stays in the low risk band",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        ExpressiveCard {
+            ExpressiveEmptyState(
+                title = "No high risk apps",
+                body = "Every installed app stays in the low risk band.",
+                icon = Icons.Outlined.Shield,
+                shape = ExpressiveBadgeShape.CLOVER,
+                tint = MaterialTheme.colorScheme.successColor,
+                modifier = Modifier.padding(vertical = 24.dp),
+            )
         }
     } else {
-        PetalRowGroup {
+        ExpressiveRowGroup {
             state.highRiskApps.forEach { app ->
                 HighRiskAppRow(app = app, onClick = { onAppClick(app) })
             }
@@ -310,10 +312,10 @@ private fun HighRiskAppRow(app: AppPrivacyInfo, onClick: () -> Unit) {
                 contentDescription = null,
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(RoundedCornerShape(13.dp)),
+                    .clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
             )
         } else {
-            PetalIconTile(
+            ExpressiveIconTile(
                 icon = Icons.Outlined.Warning,
                 tint = MaterialTheme.colorScheme.riskHighColor,
             )
@@ -347,7 +349,7 @@ private fun SensorHistoryCard(onClick: () -> Unit) {
     val repository = remember { SensorLogRepository(context.applicationContext) }
     val events = remember { repository.getEvents() }
 
-    PetalCard(modifier = Modifier.clickable(onClick = onClick)) {
+    ExpressiveCard(modifier = Modifier.clickable(onClick = onClick)) {
         Column(modifier = Modifier.padding(vertical = 6.dp)) {
             Row(
                 modifier = Modifier
@@ -355,7 +357,7 @@ private fun SensorHistoryCard(onClick: () -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PetalIconTile(
+                ExpressiveIconTile(
                     icon = Icons.Outlined.History,
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -424,7 +426,7 @@ private fun MiniTimelineRow(session: MiniSession) {
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PetalIconTile(icon = sensorIcon, tint = sensorColor)
+        ExpressiveIconTile(icon = sensorIcon, tint = sensorColor)
         Spacer(modifier = Modifier.width(14.dp))
         val title = appIcon.name?.takeIf { it.isNotBlank() } ?: label
         Column(modifier = Modifier.weight(1f)) {

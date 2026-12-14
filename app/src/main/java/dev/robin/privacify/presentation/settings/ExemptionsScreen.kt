@@ -54,18 +54,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalCard
-import dev.robin.privacify.ui.expressive.PetalButton
-import dev.robin.privacify.ui.expressive.PetalChip
-import dev.robin.privacify.ui.expressive.PetalDialog
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalIconTile
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSearchField
-import dev.robin.privacify.ui.expressive.PetalSection
-import dev.robin.privacify.ui.expressive.PetalSectionSpacing
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveButton
+import dev.robin.privacify.ui.expressive.ExpressiveBadgeShape
+import dev.robin.privacify.ui.expressive.ExpressiveChip
+import dev.robin.privacify.ui.expressive.ExpressiveEmptyState
+import dev.robin.privacify.ui.expressive.ExpressiveDialog
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveIconTile
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSearchField
+import dev.robin.privacify.ui.expressive.ExpressiveSection
+import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
 import dev.robin.privacify.ui.theme.successColor
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
 
 private const val PREFS_NAME = "privacify_prefs"
 
@@ -111,9 +115,9 @@ fun ExemptionsScreen() {
 		getExemptionSet(context, currentSensor)
 	}
 
-	PetalPage {
+	ExpressivePage {
 		Column(modifier = Modifier.fillMaxSize()) {
-			PetalHeader(
+			ExpressiveHeader(
 				title = "Exemptions",
 				subtitle = "Apps that bypass Auto Guard",
 				actions = {
@@ -129,7 +133,7 @@ fun ExemptionsScreen() {
 				verticalArrangement = Arrangement.spacedBy(8.dp),
 			) {
 				sensorTabs.forEachIndexed { index, tab ->
-					PetalChip(
+					ExpressiveChip(
 						label = tab.label,
 						selected = selectedTabIndex == index,
 						onClick = { selectedTabIndex = index },
@@ -142,7 +146,7 @@ fun ExemptionsScreen() {
 					.weight(1f)
 					.fillMaxWidth(),
 				contentPadding = PaddingValues(top = 20.dp, bottom = 24.dp),
-				verticalArrangement = Arrangement.spacedBy(PetalSectionSpacing),
+				verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing),
 			) {
 				if (exemptions.isEmpty()) {
 					item {
@@ -153,8 +157,8 @@ fun ExemptionsScreen() {
 					}
 				} else {
 					item {
-						PetalSection(title = sensorTabs[selectedTabIndex].label) {
-							PetalRowGroup {
+						ExpressiveSection(title = sensorTabs[selectedTabIndex].label) {
+							ExpressiveRowGroup {
 								exemptions.toList().forEach { pkg ->
 									ExemptionRow(
 										packageName = pkg,
@@ -187,35 +191,14 @@ fun ExemptionsScreen() {
 
 @Composable
 private fun EmptyExemptions(sensorLabel: String, onAdd: () -> Unit) {
-	val colorScheme = MaterialTheme.colorScheme
-	PetalCard {
-		Column(
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(horizontal = 24.dp, vertical = 28.dp),
-			horizontalAlignment = Alignment.CenterHorizontally,
-			verticalArrangement = Arrangement.spacedBy(10.dp),
-		) {
-			PetalIconTile(
-				icon = Icons.Outlined.Shield,
-				tint = colorScheme.successColor,
-				size = 52.dp,
-			)
-			Text(
-				text = "No exemptions yet",
-				style = MaterialTheme.typography.titleMedium,
-				color = colorScheme.onSurface,
-			)
-			Text(
-				text = "Apps you exempt will keep using the ${sensorLabel.lowercase()} while Auto Guard is protecting the rest.",
-				style = MaterialTheme.typography.bodySmall,
-				color = colorScheme.onSurfaceVariant,
-				textAlign = TextAlign.Center,
-			)
-			Spacer(modifier = Modifier.size(2.dp))
-			PetalButton(text = "Add app", onClick = onAdd)
-		}
-	}
+	ExpressiveEmptyState(
+		title = "No exemptions yet",
+		body = "Apps you exempt will keep using the ${sensorLabel.lowercase()} while Auto Guard is protecting the rest.",
+		icon = Icons.Outlined.Shield,
+		shape = ExpressiveBadgeShape.SUNNY,
+		tint = MaterialTheme.colorScheme.successColor,
+		action = { ExpressiveButton(text = "Add app", onClick = onAdd) },
+	)
 }
 
 @Composable
@@ -261,13 +244,13 @@ private fun ExemptionRow(packageName: String, onRemove: () -> Unit) {
 				contentDescription = null,
 				modifier = Modifier
 					.size(42.dp)
-					.clip(RoundedCornerShape(13.dp)),
+					.clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
 			)
 		} else {
 			Box(
 				modifier = Modifier
 					.size(42.dp)
-					.clip(RoundedCornerShape(13.dp))
+					.clip(RoundedCornerShape(PrivateShapeValues.iconTile))
 					.background(MaterialTheme.colorScheme.surfaceContainerHighest),
 				contentAlignment = Alignment.Center,
 			) {
@@ -361,14 +344,14 @@ private fun AppPickerDialog(
 		}
 	}
 
-	PetalDialog(onDismiss = onDismiss) {
+	ExpressiveDialog(onDismiss = onDismiss) {
 		Text(
 			text = "Add app",
-			style = MaterialTheme.typography.titleLarge,
+			style = MaterialTheme.typography.emphasizedTitleLarge,
 			color = MaterialTheme.colorScheme.onSurface,
 		)
 
-		PetalSearchField(
+		ExpressiveSearchField(
 			value = searchQuery,
 			onValueChange = { searchQuery = it },
 			placeholder = "Search apps",
@@ -422,13 +405,13 @@ private fun PickerRow(
 				contentDescription = null,
 				modifier = Modifier
 					.size(32.dp)
-					.clip(RoundedCornerShape(9.dp)),
+					.clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
 			)
 		} else {
 			Box(
 				modifier = Modifier
 					.size(32.dp)
-					.clip(RoundedCornerShape(9.dp))
+					.clip(RoundedCornerShape(PrivateShapeValues.iconTile))
 					.background(MaterialTheme.colorScheme.surfaceContainerHighest),
 				contentAlignment = Alignment.Center,
 			) {

@@ -1,10 +1,18 @@
 package dev.robin.privacify.presentation.apps
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +31,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.InstallMobile
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.StopCircle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,21 +65,46 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.robin.privacify.MainActivity
+import dev.robin.privacify.data.apps.BatchAction
+import dev.robin.privacify.data.apps.BatchState
+import dev.robin.privacify.data.apps.batchSummary
+import dev.robin.privacify.domain.apps.AppControlPolicy
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.domain.apps.AppRiskLevel
-import dev.robin.privacify.ui.expressive.PetalPage
-import dev.robin.privacify.ui.expressive.PetalChip
-import dev.robin.privacify.ui.expressive.PetalHeader
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSearchField
+import dev.robin.privacify.domain.apps.freezePlan
+import dev.robin.privacify.ui.expressive.ExpressivePage
+import dev.robin.privacify.ui.expressive.ExpressiveButton
+import dev.robin.privacify.ui.expressive.ExpressiveBadgeShape
+import dev.robin.privacify.ui.expressive.ExpressiveCard
+import dev.robin.privacify.ui.expressive.ExpressiveEmptyState
+import dev.robin.privacify.ui.expressive.ExpressiveChip
+import dev.robin.privacify.ui.expressive.ExpressiveDialog
+import dev.robin.privacify.ui.expressive.ExpressiveHeader
+import dev.robin.privacify.ui.expressive.ExpressiveOutlinedButton
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSearchField
 import dev.robin.privacify.ui.theme.riskHighColor
 import dev.robin.privacify.ui.theme.riskLowColor
 import dev.robin.privacify.ui.theme.riskMediumColor
 import dev.robin.privacify.ui.theme.tileContainer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedTitleLarge
+
+/** MIME types the system picker accepts for an APK, including renamed binaries. */
+private val APK_MIME_TYPES = arrayOf(
+    "application/vnd.android.package-archive",
+    "application/octet-stream",
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -64,6 +112,12 @@ fun AppsScreen(initialQuery: String? = null) {
     val context = LocalContext.current
     val viewModel: AppsViewModel = viewModel(factory = AppsViewModel.factory(context))
     val state by viewModel.state.collectAsState()
+    val capabilities by viewModel.capabilities.collectAsState()
+    val batchState by viewModel.batchState.collectAsState()
+    val pendingReason by viewModel.pendingBatchReason.collectAsState()
+    val installChoice by viewModel.installChoice.collectAsState()
+    val installResult by viewModel.installResult.collectAsState()
+    val batchConfirm by viewModel.batchConfirm.collectAsState()
     var selectedApp by remember { mutableStateOf<AppPrivacyInfo?>(null) }
 
     // Search text is remembered across recreation; an incoming [initialQuery]
@@ -71,15 +125,62 @@ fun AppsScreen(initialQuery: String? = null) {
     var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery.orEmpty()) }
     LaunchedEffect(query) { viewModel.onQueryChanged(query) }
 
-    val groups = remember(state.filteredApps) { state.filteredApps.chunked(8) }
+    // Rows are grouped under their initial: a segmented gap only means
+    // something when it separates real sections, so a fixed chunk of eight
+    // would break the list in arbitrary places.
+    val groups = remember(state.filteredApps) {
+        state.filteredApps.groupBy { app ->
+            app.appName.trim().firstOrNull()?.uppercaseChar()
+                ?.takeIf { it.isLetter() }
+                ?.toString() ?: "#"
+        }
+    }
 
-    PetalPage {
+    // Installers and uninstall dialogs return before the package state settles, so
+    // a broadcast can be missed; rescanning on resume recovers the list.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+
+    val pickApk = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::onApkPicked)
+    }
+
+    BackHandler(enabled = state.selectionMode) { viewModel.exitSelection() }
+
+    LaunchedEffect(installResult) {
+        installResult?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            viewModel.clearInstallResult()
+        }
+    }
+
+    ExpressivePage {
         Column(modifier = Modifier.fillMaxSize()) {
-            PetalHeader(
+            ExpressiveHeader(
                 title = "Apps",
-                subtitle = "${state.apps.size} apps scanned",
+                subtitle = if (state.selectionMode) {
+                    "${state.selected.size} selected"
+                } else {
+                    "${state.apps.size} apps scanned"
+                },
+                actions = {
+                    if (state.selectionMode) {
+                        IconButton(onClick = { viewModel.exitSelection() }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Exit selection",
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = { pickApk.launch(APK_MIME_TYPES) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.InstallMobile,
+                                contentDescription = "Install APK",
+                            )
+                        }
+                    }
+                },
                 search = {
-                    PetalSearchField(
+                    ExpressiveSearchField(
                         value = query,
                         onValueChange = { query = it },
                         placeholder = "Search apps or permissions",
@@ -95,10 +196,10 @@ fun AppsScreen(initialQuery: String? = null) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PetalChip(label = "All", selected = state.filter == RiskFilter.All, onClick = { viewModel.onFilterChanged(RiskFilter.All) })
-                PetalChip(label = "High", selected = state.filter == RiskFilter.High, onClick = { viewModel.onFilterChanged(RiskFilter.High) })
-                PetalChip(label = "Medium", selected = state.filter == RiskFilter.Medium, onClick = { viewModel.onFilterChanged(RiskFilter.Medium) })
-                PetalChip(label = "Safe", selected = state.filter == RiskFilter.Low, onClick = { viewModel.onFilterChanged(RiskFilter.Low) })
+                ExpressiveChip(label = "All", selected = state.filter == RiskFilter.All, onClick = { viewModel.onFilterChanged(RiskFilter.All) })
+                ExpressiveChip(label = "High", selected = state.filter == RiskFilter.High, onClick = { viewModel.onFilterChanged(RiskFilter.High) })
+                ExpressiveChip(label = "Medium", selected = state.filter == RiskFilter.Medium, onClick = { viewModel.onFilterChanged(RiskFilter.Medium) })
+                ExpressiveChip(label = "Safe", selected = state.filter == RiskFilter.Low, onClick = { viewModel.onFilterChanged(RiskFilter.Low) })
             }
 
             Spacer(modifier = Modifier.heightIn(min = 16.dp))
@@ -117,14 +218,65 @@ fun AppsScreen(initialQuery: String? = null) {
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    items(items = groups) { group ->
-                        PetalRowGroup {
+                    items(items = groups.entries.toList(), key = { it.key }) { (initial, group) ->
+                        Column(modifier = Modifier.animateItem()) {
+                            Text(
+                                text = initial,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
+                            )
+                            ExpressiveRowGroup {
                             group.forEach { app ->
-                                AppRow(app = app, onClick = { selectedApp = app })
+                                // Protected apps cannot join a batch, so their row never
+                                // joins one — and says why instead of failing silently,
+                                // whether the gesture is a tap while selecting or the
+                                // long-press that would otherwise start a selection.
+                                val protected = viewModel.isProtected(app.packageName)
+                                val blocked = state.selectionMode && protected
+                                val explainProtected = {
+                                    Toast.makeText(
+                                        context,
+                                        "Protected apps can't be changed in a batch",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    Unit
+                                }
+                                val longPress: (() -> Unit)? = when {
+                                    state.selectionMode -> null
+                                    protected -> explainProtected
+                                    else -> ({ viewModel.enterSelection(app.packageName) })
+                                }
+                                AppRow(
+                                    app = app,
+                                    onClick = {
+                                        when {
+                                            blocked -> explainProtected()
+                                            state.selectionMode -> viewModel.toggleSelection(app.packageName)
+                                            else -> selectedApp = app
+                                        }
+                                    },
+                                    selectionMode = state.selectionMode,
+                                    selected = app.packageName in state.selected,
+                                    onLongClick = longPress,
+                                )
+                            }
                             }
                         }
                     }
                 }
+            }
+
+            if (state.selectionMode) {
+                Spacer(modifier = Modifier.heightIn(min = 12.dp))
+                BatchActionBar(
+                    apps = state.apps,
+                    selection = state.selected,
+                    batch = batchState,
+                    onAction = viewModel::startBatch,
+                    onCancel = viewModel::cancelBatch,
+                    onClose = { viewModel.exitSelection() },
+                )
             }
         }
     }
@@ -132,6 +284,241 @@ fun AppsScreen(initialQuery: String? = null) {
     selectedApp?.let { app ->
         AppDetailBottomSheet(packageName = app.packageName, onDismiss = { selectedApp = null })
     }
+
+    val pickedApk = installChoice
+    // With no backend the system installer is the only route, so the choice would be
+    // a lie: hand the APK straight to it, as the design asks.
+    val canInstallSilently = AppControlPolicy.isSilentInstallAvailable(capabilities)
+    LaunchedEffect(pickedApk, canInstallSilently) {
+        if (pickedApk != null && !canInstallSilently) viewModel.install(pickedApk, silent = false)
+    }
+    // The display name is read from the document provider, so it is resolved off the
+    // main thread once the picker hands the URI over.
+    var apkName by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(pickedApk) {
+        apkName = pickedApk?.let { uri -> withContext(Dispatchers.IO) { apkDisplayName(context, uri) } }
+    }
+    if (pickedApk != null && canInstallSilently) {
+        ExpressiveDialog(onDismiss = { viewModel.dismissInstallChoice() }) {
+            Text(
+                text = "Install APK",
+                style = MaterialTheme.typography.emphasizedTitleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = apkName?.let { "Install $it on this device." }
+                    ?: "Install the APK you picked on this device.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ExpressiveButton(
+                text = "Install with system installer",
+                onClick = { viewModel.install(pickedApk, silent = false) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            ExpressiveOutlinedButton(
+                text = "Install silently",
+                onClick = { viewModel.install(pickedApk, silent = true) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+
+    val confirmUninstall = batchConfirm
+    if (confirmUninstall != null) {
+        ExpressiveDialog(onDismiss = { viewModel.dismissBatchConfirm() }) {
+            Text(
+                text = "Uninstall ${confirmUninstall.size} apps?",
+                style = MaterialTheme.typography.emphasizedTitleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "These apps will be removed from this device:",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            confirmUninstall.take(5).forEach { packageName ->
+                Text(
+                    text = packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (confirmUninstall.size > 5) {
+                Text(
+                    text = "+${confirmUninstall.size - 5} more",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                ExpressiveOutlinedButton(text = "Cancel", onClick = { viewModel.dismissBatchConfirm() })
+                Spacer(modifier = Modifier.width(8.dp))
+                ExpressiveButton(text = "Uninstall", onClick = { viewModel.confirmBatchUninstall() })
+            }
+        }
+    }
+
+    if (batchState.finished) {
+        ExpressiveDialog(onDismiss = { viewModel.dismissBatchResult() }) {
+            Text(
+                text = batchTitle(batchState.action),
+                style = MaterialTheme.typography.emphasizedTitleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = batchSummary(batchState),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            batchState.failures.take(5).forEach { failure ->
+                Text(
+                    text = failure,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (batchState.failures.size > 5) {
+                Text(
+                    text = "+${batchState.failures.size - 5} more",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                ExpressiveButton(text = "Done", onClick = { viewModel.dismissBatchResult() })
+            }
+        }
+    }
+
+    val reason = pendingReason
+    if (reason != null) {
+        PrivilegeRequestSheet(
+            reason = reason,
+            capabilities = capabilities,
+            onGrantShizuku = { MainActivity.instance?.requestShizukuPermission() },
+            onCheckRoot = { viewModel.onBatchPrivilege() },
+            onOpenShellSettings = {
+                Toast.makeText(
+                    context,
+                    "Open Settings › Advanced to change the shell backend",
+                    Toast.LENGTH_LONG,
+                ).show()
+            },
+            onDismiss = { viewModel.dismissBatchPrivilege() },
+        )
+    }
+}
+
+/** Batch controls shown under the list while apps are selected. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BatchActionBar(
+    apps: List<AppPrivacyInfo>,
+    selection: Set<String>,
+    batch: BatchState,
+    onAction: (BatchAction) -> Unit,
+    onCancel: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val plan = remember(apps, selection) { freezePlan(apps, selection) }
+    val freeze = plan?.freeze ?: true
+
+    ExpressiveCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "${selection.size} selected",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onClose) {
+                    Icon(imageVector = Icons.Filled.Close, contentDescription = "Exit selection")
+                }
+            }
+
+            if (batch.running) {
+                val progress = if (batch.total > 0) {
+                    batch.completed.toFloat() / batch.total.toFloat()
+                } else {
+                    0f
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LinearWavyProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 4.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    TextButton(onClick = onCancel) {
+                        Text(text = "Cancel", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BatchActionButton(
+                    icon = Icons.Outlined.Delete,
+                    label = "Uninstall",
+                    enabled = !batch.running,
+                    onClick = { onAction(BatchAction.UNINSTALL) },
+                )
+                BatchActionButton(
+                    icon = if (freeze) Icons.Outlined.Block else Icons.Outlined.LockOpen,
+                    label = if (freeze) "Freeze" else "Unfreeze",
+                    enabled = plan != null && !batch.running,
+                    onClick = { onAction(BatchAction.FREEZE) },
+                )
+                BatchActionButton(
+                    icon = Icons.Outlined.CleaningServices,
+                    label = "Clear cache",
+                    enabled = !batch.running,
+                    onClick = { onAction(BatchAction.CLEAR_CACHE) },
+                )
+                BatchActionButton(
+                    icon = Icons.Outlined.StopCircle,
+                    label = "Force stop",
+                    enabled = !batch.running,
+                    onClick = { onAction(BatchAction.FORCE_STOP) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BatchActionButton(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(imageVector = icon, contentDescription = label)
+    }
+}
+
+private fun batchTitle(action: BatchAction?): String = when (action) {
+    BatchAction.UNINSTALL -> "Uninstall"
+    BatchAction.FREEZE -> "Freeze"
+    BatchAction.CLEAR_CACHE -> "Clear cache"
+    BatchAction.FORCE_STOP -> "Force stop"
+    null -> "Batch"
+}
+
+private fun apkDisplayName(context: Context, uri: Uri): String? = try {
+    context.contentResolver
+        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+} catch (_: Exception) {
+    null
 }
 
 @Composable
@@ -144,19 +531,13 @@ internal fun EmptyAppsState(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.size(4.dp))
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        ExpressiveEmptyState(
+            title = title,
+            body = body,
+            icon = Icons.Outlined.Search,
+            shape = ExpressiveBadgeShape.BURST,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
     }
 }
 
@@ -210,12 +591,37 @@ internal fun RiskBadge(label: String, color: Color, modifier: Modifier = Modifie
     }
 }
 
-/**
- * One app inside a [PetalRowGroup]: real launcher icon, name, permission summary
- * and a risk marker. The row draws no silhouette of its own; the group does.
- */
+/** Muted pill marking an app that is currently frozen. */
 @Composable
-internal fun AppRow(app: AppPrivacyInfo, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun FrozenPill() {
+    Text(
+        text = "Frozen",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
+}
+
+/**
+ * One app inside a [ExpressiveRowGroup]: real launcher icon, name, permission summary
+ * and a risk marker. The row draws no silhouette of its own; the group does.
+ *
+ * [onLongClick] lets a caller open selection; in selection mode the trailing slot
+ * becomes a check mark instead of the risk marker.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun AppRow(
+    app: AppPrivacyInfo,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+) {
     val riskColor = appRiskColor(app.riskLevel)
     val riskLabel = appRiskLabel(app.riskLevel)
     val iconPainter = rememberAppIconPainter(app.packageName)
@@ -223,7 +629,7 @@ internal fun AppRow(app: AppPrivacyInfo, onClick: () -> Unit, modifier: Modifier
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         shape = RectangleShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -240,13 +646,13 @@ internal fun AppRow(app: AppPrivacyInfo, onClick: () -> Unit, modifier: Modifier
                     contentDescription = null,
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
                 )
             } else {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(PrivateShapeValues.iconTile))
                         .background(riskColor.tileContainer()),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -279,7 +685,25 @@ internal fun AppRow(app: AppPrivacyInfo, onClick: () -> Unit, modifier: Modifier
             }
 
             Spacer(modifier = Modifier.width(12.dp))
-            RiskBadge(label = riskLabel, color = riskColor)
+
+            if (selectionMode) {
+                Icon(
+                    imageVector = if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                    contentDescription = if (selected) "Selected" else "Not selected",
+                    tint = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(22.dp),
+                )
+            } else {
+                if (!app.enabled) {
+                    FrozenPill()
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                RiskBadge(label = riskLabel, color = riskColor)
+            }
         }
     }
 }

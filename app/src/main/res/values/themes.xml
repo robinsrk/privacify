@@ -12,4 +12,16 @@
 		<item name="android:enforceStatusBarContrast">false</item>
 		<item name="android:enforceNavigationBarContrast">false</item>
 	</style>
+
+	<!-- The sheet for an install request is a dialog: the window behind it keeps
+	     the app that opened the file visible, and no splash icon is shown. -->
+	<style name="Theme.Privacify.InstallSheet" parent="Theme.Privacify">
+		<item name="android:windowIsTranslucent">true</item>
+		<item name="android:windowBackground">@android:color/transparent</item>
+		<item name="android:windowNoTitle">true</item>
+		<item name="android:windowContentOverlay">@null</item>
+		<item name="android:windowAnimationStyle">@null</item>
+		<item name="android:backgroundDimEnabled">true</item>
+		<item name="android:windowDisablePreview">true</item>
+	</style>
 </resources>

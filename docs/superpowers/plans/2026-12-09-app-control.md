@@ -204,6 +204,12 @@ class AppCapabilitiesTest {
         assertTrue(AppCapabilities.resolve("shizuku", null, true, 30).canClearCache)
         assertTrue(AppCapabilities.resolve("root", true, false, 29).canClearCache)
     }
+
+    @Test fun clearCacheIsUnavailableWithoutABackendAtAnyApiLevel() {
+        listOf(29, 30, 34).forEach { sdk ->
+            assertFalse(AppCapabilities.resolve("auto", false, false, sdk).canClearCache)
+        }
+    }
 }
 
 class AppProtectionTest {
@@ -336,7 +342,8 @@ object AppCapabilities {
             rootReady = rootReady,
             shizukuReady = shizukuReady,
             effectiveBackend = effective,
-            canClearCache = sdkInt >= 30 || effective == ShellBackend.ROOT,
+            canClearCache = effective == ShellBackend.ROOT ||
+                (effective == ShellBackend.SHIZUKU && sdkInt >= 30),
         )
     }
 }
@@ -450,9 +457,9 @@ Behaviour to implement exactly:
 - Resolve `ProtectionContext` once in `init` with `context.packageName`, the launcher via `PackageManager.resolveActivity(Intent(ACTION_MAIN).addCategory(CATEGORY_HOME), MATCH_DEFAULT_ONLY)?.activityInfo?.packageName`, and `ProtectionContext.DEFAULT_CRITICAL`.
 - Every mutating method: run inside a private `Mutex`, on `Dispatchers.IO`, call `isActionBlocked` and return `Unsupported("Protected app")` when blocked, then `ensurePrivileged()` semantics (probe root on attempt), then run the command with `shell.run`, parse `parsePmOutcome`, and verify:
   - `freeze`: read `packageManager.getApplicationInfo(pkg, 0).enabled`; expected `!freeze`; message "App frozen"/"App unfrozen".
-  - `clearCache`: require `capabilities.value.canClearCache`; otherwise `Unsupported("Clearing cache needs root on this Android version")`; verify `PmOutcome.Success`; message "Cache cleared".
+  - `clearCache`: require `capabilities.value.canClearCache`; otherwise `Unsupported("Clearing cache needs root on this Android version")`; on API 30+ verify `PmOutcome.Success`, but on the API 26–29 root `rm -rf` path accept empty output as success because `rm` prints nothing; message "Cache cleared".
   - `clearData`: verify `PmOutcome.Success`; message "App data cleared".
-  - `forceStop`: verify `PmOutcome.Success`; message "Force-stop requested".
+  - `forceStop`: verify nothing — `am force-stop` prints no output, so a `PmOutcome` check would fail on every device; return `Success("Force-stop requested")` per the spec's "best effort; report requested".
   - `uninstall`: if `AppControlPolicy.uninstallMode(capabilities.value) == DIALOG`, start `Intent(ACTION_DELETE, Uri.parse("package:$pkg"))` with `FLAG_ACTIVITY_NEW_TASK` and return `Requested("Uninstall requested")`. Otherwise run `pm uninstall`, and if it fails and the app is disabled, run `unfreeze` and retry once, then verify `getPackageInfo` throws `NameNotFoundException`; message "App uninstalled".
 - `sensorAccess(pkg)`: privileged only; run `appops get $pkg CAMERA`, return `null` when the backend is unavailable or the mode is unknown, `true` for `IGNORE`, `false` for `ALLOW`/`DEFAULT`.
 - `setSensorAccess(pkg, blocked)`: privileged; run `AppControlCommands.sensorAccess`, then re-read `sensorAccess(pkg)` and succeed only when it matches; message "Sensor access blocked"/"Sensor access restored".

@@ -27,13 +27,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import dev.robin.privacify.core.provider.ProFeature
-import dev.robin.privacify.ui.expressive.PetalButton
-import dev.robin.privacify.ui.expressive.PetalDialog
-import dev.robin.privacify.ui.expressive.PetalGroupPosition
-import dev.robin.privacify.ui.expressive.PetalGroupRow
-import dev.robin.privacify.ui.expressive.PetalOutlinedButton
-import dev.robin.privacify.ui.expressive.PetalRowGroup
-import dev.robin.privacify.ui.expressive.PetalSwitch
+import dev.robin.privacify.ui.expressive.ExpressiveButton
+import dev.robin.privacify.ui.expressive.ExpressiveDialog
+import dev.robin.privacify.ui.expressive.ExpressiveGroupPosition
+import dev.robin.privacify.ui.expressive.ExpressiveGroupRow
+import dev.robin.privacify.ui.expressive.ExpressiveOutlinedButton
+import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
+import dev.robin.privacify.ui.expressive.ExpressiveSwitch
+import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.PrivateShapes
 
 /**
  * Small caps badge used to mark an optional or premium capability.
@@ -49,7 +51,7 @@ fun PrivacifyBadge(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(PrivateShapes.small)
             .background(color.copy(alpha = 0.14f))
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
@@ -71,8 +73,8 @@ fun PrivacifyAutoGuardCard(
     val showProDialog = remember { mutableStateOf(false) }
     val colorScheme = MaterialTheme.colorScheme
 
-    PetalRowGroup {
-        PetalGroupRow(
+    ExpressiveRowGroup {
+        ExpressiveGroupRow(
             icon = Icons.Outlined.Shield,
             iconTint = colorScheme.primary,
             title = "Auto Guard",
@@ -81,9 +83,9 @@ fun PrivacifyAutoGuardCard(
             } else {
                 "Off — sensors stay blocked"
             },
-            position = PetalGroupPosition.SINGLE,
+            position = ExpressiveGroupPosition.SINGLE,
             trailing = {
-                PetalSwitch(
+                ExpressiveSwitch(
                     checked = enabled,
                     onCheckedChange = { newValue ->
                         if (isPro) {
@@ -124,12 +126,12 @@ fun PrivacifyProDialog(
 ) {
     val uriHandler = LocalUriHandler.current
 
-    PetalDialog(onDismiss = onDismiss) {
+    ExpressiveDialog(onDismiss = onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .clip(RoundedCornerShape(PrivateShapeValues.iconTile))
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -167,7 +169,7 @@ fun PrivacifyProDialog(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        PetalButton(
+        ExpressiveButton(
             text = "Support on Patreon",
             onClick = {
                 try {
@@ -178,7 +180,7 @@ fun PrivacifyProDialog(
             modifier = Modifier.fillMaxWidth()
         )
 
-        PetalOutlinedButton(
+        ExpressiveOutlinedButton(
             text = "Maybe later",
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth()

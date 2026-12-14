@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
 	companion object {
 		const val SHIZUKU_PERMISSION_REQUEST_CODE = 1001
+		const val EXTRA_OPEN_SETTINGS = "open_settings"
 		var instance: MainActivity? = null
 	}
 
@@ -77,6 +78,12 @@ class MainActivity : ComponentActivity() {
 
 		enableEdgeToEdge()
 
+		val startDestination = if (intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true) {
+			"settings"
+		} else {
+			"home"
+		}
+
 		setContent {
 			val context = this@MainActivity
 			val themeRepository = remember { ThemeStateProvider.repository(context) }
@@ -110,7 +117,7 @@ class MainActivity : ComponentActivity() {
 				haptics = haptics,
 				navSounds = navSounds,
 			) {
-				PrivacifyApp()
+				PrivacifyApp(startDestination = startDestination)
 			}
 
 			LaunchedEffect(Unit) {
@@ -146,6 +153,11 @@ class MainActivity : ComponentActivity() {
 						CoroutineScope(Dispatchers.IO).launch {
 							try {
 								dev.robin.privacify.core.root.RootManagerProvider.instance.refresh()
+							} catch (_: Exception) {}
+							try {
+								// Lets an app-detail action that was waiting for Shizuku retry.
+								dev.robin.privacify.core.provider.AppControlProvider.get(this@MainActivity)
+									.refreshCapabilities(probeRoot = false)
 							} catch (_: Exception) {}
 						}
 					} else {

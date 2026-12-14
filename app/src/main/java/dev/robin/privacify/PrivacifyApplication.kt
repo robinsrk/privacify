@@ -3,6 +3,7 @@ package dev.robin.privacify
 import android.app.Application
 import android.util.Log
 import dev.robin.privacify.core.utils.AppContextProvider
+import dev.robin.privacify.core.icon.AppIconManager
 import dev.robin.privacify.core.settings.UserPreferencesManager
 import dev.robin.privacify.core.security.PrivacyControllersProvider
 import dev.robin.privacify.pro.utils.ShellUtils
@@ -61,6 +62,12 @@ class PrivacifyApplication : Application() {
 		applicationScope.launch {
 			try {
 				checkAndStartShizuku()
+			} catch (_: Exception) {}
+		}
+
+		applicationScope.launch {
+			try {
+				AppIconManager.ensureApplied(this@PrivacifyApplication)
 			} catch (_: Exception) {}
 		}
 	}

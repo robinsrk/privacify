@@ -1,9 +1,13 @@
 package dev.robin.privacify.data.apps
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import dev.robin.privacify.domain.apps.AppPrivacyInfo
 import dev.robin.privacify.domain.apps.AppRiskLevel
 import dev.robin.privacify.domain.apps.PermissionScanner
@@ -14,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SystemPermissionScanner private constructor(
 	private val context: Context
@@ -25,6 +30,7 @@ class SystemPermissionScanner private constructor(
 	override val apps: StateFlow<List<AppPrivacyInfo>> = mutableApps.asStateFlow()
 
 	init {
+		registerPackageChangeReceiver()
 		scope.launch {
 			loadInstalledApps()
 		}
@@ -41,6 +47,27 @@ class SystemPermissionScanner private constructor(
 				}
 			}
 		}
+	}
+
+	private fun registerPackageChangeReceiver() {
+		ContextCompat.registerReceiver(
+			context,
+			object : BroadcastReceiver() {
+				override fun onReceive(context: Context?, intent: Intent?) {
+					if (packageEventRequiresRefresh(intent?.action)) {
+						scope.launch { loadInstalledApps() }
+					}
+				}
+			},
+			IntentFilter().apply {
+				addAction(Intent.ACTION_PACKAGE_ADDED)
+				addAction(Intent.ACTION_PACKAGE_REMOVED)
+				addAction(Intent.ACTION_PACKAGE_REPLACED)
+				addAction(Intent.ACTION_PACKAGE_CHANGED)
+				addDataScheme("package")
+			},
+			ContextCompat.RECEIVER_NOT_EXPORTED,
+		)
 	}
 
 	private fun loadInstalledApps() {
@@ -69,7 +96,8 @@ class SystemPermissionScanner private constructor(
 				appName = appName,
 				riskLevel = risk,
 				permissionsSummary = summary.ifBlank { "No sensitive permissions granted" },
-				permissionIcons = icons
+				permissionIcons = icons,
+				enabled = appInfo.enabled
 			)
 		}.sortedBy { it.appName.lowercase() }
 
@@ -77,7 +105,9 @@ class SystemPermissionScanner private constructor(
 	}
 
 	override suspend fun refresh() {
-		loadInstalledApps()
+		withContext(Dispatchers.IO) {
+			loadInstalledApps()
+		}
 	}
 
 	private fun getGrantedPermissions(pkgInfo: PackageInfo): List<String> {
