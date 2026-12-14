@@ -1,0 +1,6 @@
+• New Material 3 Expressive design on every screen, with springy motion and shapes
+• Open APK and bundle files from any file manager; install with root or hand off to the system installer
+• Pro: switch the launcher icon between Incognito, Padlock, Blind spot and Shield
+• Calls keep the microphone for the whole call instead of muting after a minute
+• Auto Guard restores kill switches after sleep, restarts and on custom ROMs
+• Pro: the update check now reads the real release from Patreon
