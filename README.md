@@ -42,6 +42,12 @@
 
 ---
 
+## 🎬 Privacify in motion
+
+https://github.com/user-attachments/assets/36bd5212-9024-4792-94d7-86a14e81eb59
+
+---
+
 ## ✨ Features
 
 ### 🛡️ Standard Mode (all devices)
