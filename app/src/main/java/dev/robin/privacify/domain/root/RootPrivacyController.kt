@@ -17,6 +17,13 @@ interface RootPrivacyController {
 	val cameraBlockedNow: StateFlow<Boolean>
 	val locationBlockedNow: StateFlow<Boolean>
 
+	/**
+	 * True once the persisted kill-switch intent has been adopted and enforced
+	 * after process start. Auto Guard waits for this before it grants temporary
+	 * releases, so the startup enforcement cannot overwrite an allowance.
+	 */
+	val ready: StateFlow<Boolean>
+
 	suspend fun setMicDisabled(disabled: Boolean)
 	suspend fun setCameraDisabled(disabled: Boolean)
 	suspend fun setLocationDisabled(disabled: Boolean)

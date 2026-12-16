@@ -34,6 +34,8 @@ class RealRootPrivacyController : RootPrivacyController {
     private val mutableCameraBlockedNow = MutableStateFlow(false)
     private val mutableLocationBlockedNow = MutableStateFlow(false)
 
+    private val mutableReady = MutableStateFlow(false)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val micDisabled: StateFlow<Boolean> = mutableMicDisabled
@@ -43,6 +45,8 @@ class RealRootPrivacyController : RootPrivacyController {
     override val micBlockedNow: StateFlow<Boolean> = mutableMicBlockedNow
     override val cameraBlockedNow: StateFlow<Boolean> = mutableCameraBlockedNow
     override val locationBlockedNow: StateFlow<Boolean> = mutableLocationBlockedNow
+
+    override val ready: StateFlow<Boolean> = mutableReady
 
     @Volatile
     private var micStateKnown = false
@@ -57,17 +61,24 @@ class RealRootPrivacyController : RootPrivacyController {
 
     init {
         scope.launch {
-            // The shell may not be ready (or the device may be locked) when the
-            // controller is first created. Retry adoption for a short while so an
-            // upgrade from the old version cannot lose the user's kill switches.
-            repeat(INIT_ATTEMPTS) { attempt ->
-                val ready = try {
-                    syncState()
-                } catch (_: Exception) {
-                    false
+            try {
+                // The shell may not be ready (or the device may be locked) when the
+                // controller is first created. Retry adoption for a short while so an
+                // upgrade from the old version cannot lose the user's kill switches.
+                repeat(INIT_ATTEMPTS) { attempt ->
+                    val ready = try {
+                        syncState()
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (ready) return@launch
+                    if (attempt < INIT_ATTEMPTS - 1) delay(INIT_RETRY_DELAY_MS)
                 }
-                if (ready) return@launch
-                if (attempt < INIT_ATTEMPTS - 1) delay(INIT_RETRY_DELAY_MS)
+            } finally {
+                // Auto Guard must not grant an allowance before the startup
+                // enforcement has finished, or the enforcement would block the
+                // sensor under the freshly opened allowance.
+                mutableReady.value = true
             }
         }
     }
@@ -118,7 +129,13 @@ class RealRootPrivacyController : RootPrivacyController {
         if (mutableCameraDisabled.value && !mutableCameraBlockedNow.value) {
             applyCameraHardware(true)
         }
-        if (mutableLocationDisabled.value && !mutableLocationBlockedNow.value) {
+        // Location is the exception: once its master switch is off, Android
+        // stops reporting the app that wants location, so blocking it here
+        // would strand a navigation session after a service restart. A live
+        // allowance marker tells Auto Guard to re-check and let the next poll
+        // decide whether location is still used.
+        val locationAllowanceActive = prefs.getBoolean(KEY_TEMP_LOCATION_ACTIVE, false)
+        if (mutableLocationDisabled.value && !mutableLocationBlockedNow.value && !locationAllowanceActive) {
             applyLocationHardware(true)
         }
     }
@@ -401,6 +418,7 @@ class RealRootPrivacyController : RootPrivacyController {
         private const val KEY_MIC_INTENT = "auto_guard_mic_kill_intent"
         private const val KEY_CAMERA_INTENT = "auto_guard_camera_kill_intent"
         private const val KEY_LOCATION_INTENT = "auto_guard_location_kill_intent"
+        private const val KEY_TEMP_LOCATION_ACTIVE = "auto_guard_temp_location_active"
         private const val KEY_LOCATION_RESTORE_MODE = "auto_guard_location_restore_mode"
         private const val KEY_WIFI_SCAN = "auto_guard_wifi_scan_restore"
         private const val KEY_BT_SCAN = "auto_guard_bt_scan_restore"
