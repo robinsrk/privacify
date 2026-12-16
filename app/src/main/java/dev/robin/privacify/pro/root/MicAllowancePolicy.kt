@@ -1,6 +1,7 @@
 package dev.robin.privacify.pro.root
 
 import android.media.AudioManager
+import android.telephony.TelephonyManager
 
 /**
  * Call detection and allowance expiry for the microphone kill switch.
@@ -67,4 +68,46 @@ object MicAllowancePolicy {
      * is keeping a call audible.
      */
     fun survivesScreenOff(callActive: Boolean): Boolean = callActive
+
+    /**
+     * Whether a release may be *attempted* while the keyguard is secure.
+     *
+     * Android refuses every mic/camera privacy change while locked
+     * (`SensorPrivacyServiceImpl.canChangeToggleSensorPrivacy` returns false and
+     * the command still exits 0), so a write while locked normally cannot land.
+     * A call is the one case worth trying: it is the moment the microphone has
+     * to work and the moment the user cannot unlock to allow it. The Pro Xposed
+     * bridge lifts exactly that guard for the microphone while a call is ringing
+     * or in progress; without the bridge the attempt is a verified no-op that
+     * leaves the state untouched.
+     */
+    fun canAttemptReleaseWhileLocked(callActive: Boolean): Boolean = callActive
+
+    /**
+     * Telephony call state, parsed from the root backend's `dumpsys` read.
+     *
+     * The audio stack cannot answer this question: while a call is *ringing* it
+     * reports [AudioManager.MODE_NORMAL], and it only switches to
+     * [AudioManager.MODE_IN_CALL] once the call is answered. An incoming call on
+     * a locked phone is therefore invisible to [isCallInProgress] until it is
+     * too late — SystemUI's "unblock microphone" prompt is already up and the
+     * user is being asked to unlock to answer a call.
+     *
+     * `READ_PHONE_STATE` is still not requested; Auto Guard already runs a root
+     * backend, and reading the call state through it costs one `dumpsys` line
+     * instead of a telephony permission in a privacy app.
+     */
+    fun isTelephonyCallActive(callState: Int?): Boolean = when (callState) {
+        TelephonyManager.CALL_STATE_RINGING,
+        TelephonyManager.CALL_STATE_OFFHOOK,
+        -> true
+
+        else -> false
+    }
+
+    /** Every `mCallState` reported by `dumpsys telephony.registry`, one per SIM. */
+    fun parseCallStates(dump: String): List<Int> =
+        CALL_STATE_PATTERN.findAll(dump).mapNotNull { it.groupValues[1].toIntOrNull() }.toList()
+
+    private val CALL_STATE_PATTERN = Regex("""mCallState=(?:(\d+)|null)""")
 }

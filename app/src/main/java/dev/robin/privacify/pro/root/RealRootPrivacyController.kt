@@ -229,8 +229,8 @@ class RealRootPrivacyController : RootPrivacyController {
         withContext(Dispatchers.IO) { applyLocationHardware(disabled, temporaryAllow = false) }
     }
 
-    override suspend fun setMicHardwareBlocked(blocked: Boolean) {
-        withContext(Dispatchers.IO) { applyMicHardware(blocked) }
+    override suspend fun setMicHardwareBlocked(blocked: Boolean, releaseWhileLocked: Boolean) {
+        withContext(Dispatchers.IO) { applyMicHardware(blocked, releaseWhileLocked) }
     }
 
     override suspend fun setCameraHardwareBlocked(blocked: Boolean) {
@@ -241,8 +241,12 @@ class RealRootPrivacyController : RootPrivacyController {
         withContext(Dispatchers.IO) { applyLocationHardware(blocked, temporaryAllow = !blocked) }
     }
 
-    private suspend fun applyMicHardware(blocked: Boolean) {
-        if (!canChangeSensorPrivacy()) {
+    private suspend fun applyMicHardware(blocked: Boolean, releaseWhileLocked: Boolean = false) {
+        // A block is always deferred while locked. A release is worth attempting
+        // during a call: the Pro Xposed bridge lifts the platform's keyguard
+        // guard for the microphone. Without the bridge the write changes nothing,
+        // and the read-back below leaves the state as it was.
+        if (!canChangeSensorPrivacy() && !(releaseWhileLocked && !blocked)) {
             android.util.Log.d(TAG, "mic blocked=$blocked deferred: device is locked")
             return
         }

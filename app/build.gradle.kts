@@ -32,6 +32,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Keep rules for the Xposed bridge, which lives in the pro module.
+            val proRules = File(project.rootDir.parentFile, "privacify_pro/app/proguard-rules.pro")
+            if (isProBuild && proRules.exists()) {
+                proguardFile(proRules)
+            }
         }
     }
     
@@ -66,6 +71,12 @@ android {
 			}
 			getByName("main") {
 				java.srcDirs(File(proDir, "java"))
+				// META-INF/xposed/* must land at the APK root so LSPosed/Vector
+				// recognises the Pro APK as an Xposed module.
+				val proResources = File(proDir, "resources")
+				if (proResources.exists()) {
+					resources.srcDirs(proResources)
+				}
 			}
 			getByName("debug").manifest.srcFile(File(proDir, "AndroidManifest.xml"))
 			getByName("release").manifest.srcFile(File(proDir, "AndroidManifest.xml"))
@@ -118,4 +129,10 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    // The Xposed bridge lives in the pro module; the API is provided by the
+    // framework at runtime, so it is compile-only and never packaged.
+    if (isProBuild) {
+        compileOnly(libs.libxposed.api)
+    }
 }
