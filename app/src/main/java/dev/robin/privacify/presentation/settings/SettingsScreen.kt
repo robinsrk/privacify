@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.robin.privacify.core.discount.ProDiscount
 import dev.robin.privacify.core.icon.AppIcon
 import dev.robin.privacify.core.icon.AppIconManager
 import dev.robin.privacify.core.icon.IconSwapActivity
@@ -94,6 +95,7 @@ import dev.robin.privacify.core.theme.ThemeStateProvider
 import dev.robin.privacify.data.theme.ThemeRepository
 import dev.robin.privacify.ui.components.PrivacifyAutoGuardCard
 import dev.robin.privacify.ui.components.PrivacifyProDialog
+import dev.robin.privacify.ui.components.ProDiscountCard
 import dev.robin.privacify.ui.expressive.ExpressiveActionRow
 import dev.robin.privacify.ui.expressive.ExpressiveBottomSheet
 import dev.robin.privacify.ui.expressive.ExpressiveCard
@@ -124,6 +126,7 @@ import dev.robin.privacify.ui.theme.emphasizedLabelLarge
 @Composable
 fun SettingsScreen(onNavigateToExemptions: () -> Unit = {}) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(context))
     val state by viewModel.state.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -140,6 +143,16 @@ fun SettingsScreen(onNavigateToExemptions: () -> Unit = {}) {
             verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing)
         ) {
             ExpressiveHeader(title = "Settings", subtitle = null)
+            if (!ProFeature.isAutoGuardAvailable() && ProDiscount.isActive()) {
+                ProDiscountCard(
+                    onGetOffer = {
+                        try {
+                            uriHandler.openUri(ProDiscount.URL)
+                        } catch (_: Exception) {
+                        }
+                    },
+                )
+            }
             ProtectionSection(
                 enabled = state.automationEnabled,
                 onToggle = viewModel::onAutomationChanged,
