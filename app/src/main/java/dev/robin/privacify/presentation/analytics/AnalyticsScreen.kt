@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,21 +18,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -43,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -76,6 +80,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import dev.robin.privacify.ui.theme.PrivateShapeValues
+import dev.robin.privacify.ui.theme.emphasizedHeadlineLarge
+import dev.robin.privacify.ui.theme.emphasizedHeadlineMedium
+import dev.robin.privacify.ui.theme.emphasizedLabelMedium
+import dev.robin.privacify.ui.theme.emphasizedTitleSmall
 import dev.robin.privacify.ui.theme.successColor
 
 @Composable
@@ -247,83 +255,186 @@ private fun RiskBreakdownDivider() {
     )
 }
 
-/** Real grant counts per permission group. */
+/** Real grant counts per permission group, laid out as a dashboard grid. */
 @Composable
 private fun PermissionDistributionCard(state: AnalyticsUiState, onPermissionClick: (String) -> Unit) {
-    val maxCount = maxOf(
-        state.locationAppCount,
-        state.cameraAppCount,
-        state.micAppCount,
-        state.contactsAppCount,
-        state.smsAppCount,
-        1,
-    )
+    val tileGap = 12.dp
 
-    ExpressiveCard {
-        Column(modifier = Modifier.padding(vertical = 6.dp)) {
-            Text(
-                text = "Tap a permission to see which apps have it.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(tileGap)) {
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(tileGap),
+        ) {
+            PermissionMetricTile(
+                label = "Location",
+                count = state.locationAppCount,
+                icon = Icons.Outlined.LocationOn,
+                tint = MaterialTheme.colorScheme.locationColor,
+                onClick = { onPermissionClick("location_on") },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
             )
-            PermissionBar("Location", state.locationAppCount, MaterialTheme.colorScheme.locationColor, maxCount) { onPermissionClick("location_on") }
-            PermissionBar("Camera", state.cameraAppCount, MaterialTheme.colorScheme.cameraColor, maxCount) { onPermissionClick("photo_camera") }
-            PermissionBar("Microphone", state.micAppCount, MaterialTheme.colorScheme.micColor, maxCount) { onPermissionClick("mic") }
-            PermissionBar("Contacts", state.contactsAppCount, MaterialTheme.colorScheme.primary, maxCount) { onPermissionClick("contacts") }
-            PermissionBar("SMS & phone", state.smsAppCount, MaterialTheme.colorScheme.tertiary, maxCount) { onPermissionClick("phone") }
+            PermissionMetricTile(
+                label = "Camera",
+                count = state.cameraAppCount,
+                icon = Icons.Outlined.CameraAlt,
+                tint = MaterialTheme.colorScheme.cameraColor,
+                onClick = { onPermissionClick("photo_camera") },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+        }
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(tileGap),
+        ) {
+            PermissionMetricTile(
+                label = "Microphone",
+                count = state.micAppCount,
+                icon = Icons.Outlined.Mic,
+                tint = MaterialTheme.colorScheme.micColor,
+                onClick = { onPermissionClick("mic") },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+            PermissionMetricTile(
+                label = "Contacts",
+                count = state.contactsAppCount,
+                icon = Icons.Outlined.Contacts,
+                tint = MaterialTheme.colorScheme.primary,
+                onClick = { onPermissionClick("contacts") },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+        }
+        PermissionWideTile(
+            label = "SMS & phone",
+            count = state.smsAppCount,
+            icon = Icons.Outlined.Sms,
+            tint = MaterialTheme.colorScheme.tertiary,
+            onClick = { onPermissionClick("phone") },
+        )
+    }
+}
+
+@Composable
+private fun PermissionMetricTile(
+    label: String,
+    count: Int,
+    icon: ImageVector,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tileShape = RoundedCornerShape(PrivateShapeValues.card)
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = tileShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 148.dp)
+                .padding(16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ExpressiveIconTile(icon = icon, tint = tint, size = 44.dp)
+                Spacer(modifier = Modifier.weight(1f))
+                Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.emphasizedHeadlineLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (count == 1) "app" else "apps",
+                    style = MaterialTheme.typography.emphasizedLabelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+            Spacer(modifier = Modifier.size(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.emphasizedTitleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PermissionBar(
+private fun PermissionWideTile(
     label: String,
     count: Int,
-    color: Color,
-    maxCount: Int,
+    icon: ImageVector,
+    tint: Color,
     onClick: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = "View apps", onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    val tileShape = RoundedCornerShape(PrivateShapeValues.card)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = tileShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = "$count app${if (count != 1) "s" else ""}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.width(2.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 84.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ExpressiveIconTile(icon = icon, tint = tint, size = 44.dp)
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.emphasizedTitleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = count.toString(),
+                        style = MaterialTheme.typography.emphasizedHeadlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (count == 1) "app" else "apps",
+                        style = MaterialTheme.typography.emphasizedLabelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
             Icon(
                 imageVector = Icons.Filled.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
-        // The amplitude-based indicator needs room to read as a wave instead of a
-        // scribble, so the bar is taller than a stock progress line.
-        LinearWavyProgressIndicator(
-            progress = { (count.toFloat() / maxCount).coerceIn(0f, 1f) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(18.dp)
-                .padding(horizontal = 1.dp),
-            color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            amplitude = { 1f },
-        )
     }
 }
 
