@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,11 +58,14 @@ import dev.robin.privacify.ui.expressive.ExpressivePage
 import dev.robin.privacify.ui.expressive.ExpressiveBadgeShape
 import dev.robin.privacify.ui.expressive.ExpressiveCard
 import dev.robin.privacify.ui.expressive.ExpressiveEmptyState
+import dev.robin.privacify.ui.expressive.ExpressiveGroupRow
 import dev.robin.privacify.ui.expressive.ExpressiveHeader
 import dev.robin.privacify.ui.expressive.ExpressiveIconTile
 import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
 import dev.robin.privacify.ui.expressive.ExpressiveSection
 import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
+import dev.robin.privacify.ui.expressive.ExpressiveStatusHeroCard
+import dev.robin.privacify.ui.expressive.ExpressiveTonalButton
 import dev.robin.privacify.ui.theme.cameraColor
 import dev.robin.privacify.ui.theme.locationColor
 import dev.robin.privacify.ui.theme.micColor
@@ -72,10 +76,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import dev.robin.privacify.ui.theme.PrivateShapeValues
-import dev.robin.privacify.ui.theme.emphasizedDisplaySmall
 import dev.robin.privacify.ui.theme.successColor
-import dev.robin.privacify.ui.theme.emphasizedHeadlineMedium
-import dev.robin.privacify.ui.theme.tabular
 
 @Composable
 fun AnalyticsScreen(
@@ -98,19 +99,61 @@ fun AnalyticsScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(ExpressiveSectionSpacing)
         ) {
+            val permissionCount = if (state.totalPermissionGrants == 1) {
+                "1 permission"
+            } else {
+                "${state.totalPermissionGrants} permissions"
+            }
+            val appCount = if (state.totalApps == 1) "1 app" else "${state.totalApps} apps"
             ExpressiveHeader(
                 title = "Analytics",
-                subtitle = "${state.totalPermissionGrants} grants across ${state.totalApps} apps",
+                subtitle = if (state.totalApps == 0) {
+                    "No apps scanned yet"
+                } else {
+                    "$permissionCount across $appCount"
+                },
             )
 
-            RiskSummaryCard(state = state, onRiskClick = onRiskClick)
+            val insight = analyticsInsight(
+                totalApps = state.totalApps,
+                highRiskCount = state.highRiskCount,
+                mediumRiskCount = state.mediumRiskCount,
+                lowRiskCount = state.lowRiskCount,
+            )
+            val insightAccent = when {
+                state.totalApps == 0 -> MaterialTheme.colorScheme.primary
+                state.highRiskCount > 0 -> MaterialTheme.colorScheme.riskHighColor
+                state.mediumRiskCount > 0 -> MaterialTheme.colorScheme.riskMediumColor
+                else -> MaterialTheme.colorScheme.successColor
+            }
+            val insightAction: (() -> Unit)? = when (insight.action) {
+                AnalyticsInsightAction.HIGH_RISK -> { { onRiskClick("high") } }
+                AnalyticsInsightAction.MEDIUM_RISK -> { { onRiskClick("medium") } }
+                null -> null
+            }
+            ExpressiveStatusHeroCard(
+                title = insight.title,
+                subtitle = insight.subtitle,
+                accent = insightAccent,
+                actionLabel = insight.actionLabel,
+                onAction = insightAction,
+                decorativeShape = ExpressiveBadgeShape.CLOVER,
+            )
+
+            ExpressiveSection(title = "Risk breakdown") {
+                RiskBreakdownCard(state = state, onRiskClick = onRiskClick)
+            }
 
             ExpressiveSection(title = "Permission grants") {
                 PermissionDistributionCard(state, onPermissionClick)
             }
 
             ExpressiveSection(title = "High risk apps") {
-                HighRiskAppsCard(state = state, onAppClick = { selectedApp = it })
+                HighRiskAppsCard(
+                    state = state,
+                    onAppClick = { selectedApp = it },
+                    onRiskClick = onRiskClick,
+                )
             }
 
             if (ProFeature.isAutoGuardAvailable()) {
@@ -126,79 +169,81 @@ fun AnalyticsScreen(
     }
 }
 
-/** Real per-risk app counts, one tappable column each. */
+/** Per-risk app counts as full-width, clearly tappable rows. */
 @Composable
-private fun RiskSummaryCard(state: AnalyticsUiState, onRiskClick: (String) -> Unit) {
-    ExpressiveCard(modifier = Modifier.padding(vertical = 4.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RiskStat(
-                label = "High",
-                count = state.highRiskCount,
-                color = MaterialTheme.colorScheme.riskHighColor,
-                onClick = { onRiskClick("high") },
-                modifier = Modifier.weight(1f),
-            )
-            VerticalRule()
-            RiskStat(
-                label = "Medium",
-                count = state.mediumRiskCount,
-                color = MaterialTheme.colorScheme.riskMediumColor,
-                onClick = { onRiskClick("medium") },
-                modifier = Modifier.weight(1f),
-            )
-            VerticalRule()
-            RiskStat(
-                label = "Low",
-                count = state.lowRiskCount,
-                color = MaterialTheme.colorScheme.riskLowColor,
-                onClick = { onRiskClick("low") },
-                modifier = Modifier.weight(1f),
-            )
-        }
+private fun RiskBreakdownCard(state: AnalyticsUiState, onRiskClick: (String) -> Unit) {
+    ExpressiveCard {
+        RiskBreakdownRow(
+            label = "High risk",
+            count = state.highRiskCount,
+            color = MaterialTheme.colorScheme.riskHighColor,
+            onClick = { onRiskClick("high") },
+        )
+        RiskBreakdownDivider()
+        RiskBreakdownRow(
+            label = "Medium risk",
+            count = state.mediumRiskCount,
+            color = MaterialTheme.colorScheme.riskMediumColor,
+            onClick = { onRiskClick("medium") },
+        )
+        RiskBreakdownDivider()
+        RiskBreakdownRow(
+            label = "Low risk",
+            count = state.lowRiskCount,
+            color = MaterialTheme.colorScheme.riskLowColor,
+            onClick = { onRiskClick("low") },
+        )
     }
 }
 
 @Composable
-private fun RiskStat(
+private fun RiskBreakdownRow(
     label: String,
     count: Int,
     color: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(PrivateShapeValues.iconTile))
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClickLabel = "View apps", onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.emphasizedDisplaySmall.tabular(),
-            color = color,
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(color),
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = if (count == 1) "1 app" else "$count apps",
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Icon(
+            imageVector = Icons.Filled.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.size(20.dp),
         )
     }
 }
 
 @Composable
-private fun VerticalRule() {
-    Box(
-        modifier = Modifier
-            .height(36.dp)
-            .width(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+private fun RiskBreakdownDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 38.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
     )
 }
 
@@ -216,11 +261,17 @@ private fun PermissionDistributionCard(state: AnalyticsUiState, onPermissionClic
 
     ExpressiveCard {
         Column(modifier = Modifier.padding(vertical = 6.dp)) {
+            Text(
+                text = "Tap a permission to see which apps have it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
+            )
             PermissionBar("Location", state.locationAppCount, MaterialTheme.colorScheme.locationColor, maxCount) { onPermissionClick("location_on") }
             PermissionBar("Camera", state.cameraAppCount, MaterialTheme.colorScheme.cameraColor, maxCount) { onPermissionClick("photo_camera") }
             PermissionBar("Microphone", state.micAppCount, MaterialTheme.colorScheme.micColor, maxCount) { onPermissionClick("mic") }
             PermissionBar("Contacts", state.contactsAppCount, MaterialTheme.colorScheme.primary, maxCount) { onPermissionClick("contacts") }
-            PermissionBar("SMS and phone", state.smsAppCount, MaterialTheme.colorScheme.tertiary, maxCount) { onPermissionClick("phone") }
+            PermissionBar("SMS & phone", state.smsAppCount, MaterialTheme.colorScheme.tertiary, maxCount) { onPermissionClick("phone") }
         }
     }
 }
@@ -237,7 +288,7 @@ private fun PermissionBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = "View apps", onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -252,6 +303,13 @@ private fun PermissionBar(
                 text = "$count app${if (count != 1) "s" else ""}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.width(2.dp))
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(18.dp),
             )
         }
         // The amplitude-based indicator needs room to read as a wave instead of a
@@ -269,23 +327,39 @@ private fun PermissionBar(
     }
 }
 
+private const val MAX_HIGH_RISK_ROWS = 3
+
 @Composable
-private fun HighRiskAppsCard(state: AnalyticsUiState, onAppClick: (AppPrivacyInfo) -> Unit) {
+private fun HighRiskAppsCard(
+    state: AnalyticsUiState,
+    onAppClick: (AppPrivacyInfo) -> Unit,
+    onRiskClick: (String) -> Unit,
+) {
     if (state.highRiskApps.isEmpty()) {
         ExpressiveCard {
             ExpressiveEmptyState(
-                title = "No high risk apps",
-                body = "Every installed app stays in the low risk band.",
+                title = "No high-risk apps",
+                body = "No installed app is in the high-risk band.",
                 icon = Icons.Outlined.Shield,
                 shape = ExpressiveBadgeShape.CLOVER,
                 tint = MaterialTheme.colorScheme.successColor,
-                modifier = Modifier.padding(vertical = 24.dp),
+                modifier = Modifier.padding(vertical = 16.dp),
             )
         }
     } else {
-        ExpressiveRowGroup {
-            state.highRiskApps.forEach { app ->
-                HighRiskAppRow(app = app, onClick = { onAppClick(app) })
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ExpressiveRowGroup {
+                state.highRiskApps.take(MAX_HIGH_RISK_ROWS).forEach { app ->
+                    HighRiskAppRow(app = app, onClick = { onAppClick(app) })
+                }
+            }
+            if (state.highRiskApps.size > MAX_HIGH_RISK_ROWS) {
+                ExpressiveTonalButton(
+                    text = "View all ${state.highRiskApps.size} high-risk apps",
+                    onClick = { onRiskClick("high") },
+                    modifier = Modifier.fillMaxWidth(),
+                    trailingIcon = Icons.Filled.ChevronRight,
+                )
             }
         }
     }
@@ -299,48 +373,36 @@ private fun HighRiskAppsCard(state: AnalyticsUiState, onAppClick: (AppPrivacyInf
 private fun HighRiskAppRow(app: AppPrivacyInfo, onClick: () -> Unit) {
     val icon = rememberAppIcon(app.packageName)
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon.painter != null) {
-            Image(
-                painter = icon.painter,
+    ExpressiveGroupRow(
+        leading = {
+            if (icon.painter != null) {
+                Image(
+                    painter = icon.painter,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
+                )
+            } else {
+                ExpressiveIconTile(
+                    icon = Icons.Outlined.Warning,
+                    tint = MaterialTheme.colorScheme.riskHighColor,
+                    size = 42.dp,
+                )
+            }
+        },
+        title = app.appName,
+        subtitle = app.permissionsSummary,
+        trailing = {
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
                 contentDescription = null,
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(PrivateShapeValues.iconTile)),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(20.dp),
             )
-        } else {
-            ExpressiveIconTile(
-                icon = Icons.Outlined.Warning,
-                tint = MaterialTheme.colorScheme.riskHighColor,
-            )
-        }
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = app.appName,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = app.permissionsSummary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Icon(
-            imageVector = Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.size(20.dp),
-        )
-    }
+        },
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -348,8 +410,9 @@ private fun SensorHistoryCard(onClick: () -> Unit) {
     val context = LocalContext.current
     val repository = remember { SensorLogRepository(context.applicationContext) }
     val events = remember { repository.getEvents() }
+    val sessions = remember(events) { pairMiniSessions(events) }
 
-    ExpressiveCard(modifier = Modifier.clickable(onClick = onClick)) {
+    ExpressiveCard(modifier = Modifier.clickable(onClickLabel = "View sensor history", onClick = onClick)) {
         Column(modifier = Modifier.padding(vertical = 6.dp)) {
             Row(
                 modifier = Modifier
@@ -364,12 +427,17 @@ private fun SensorHistoryCard(onClick: () -> Unit) {
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Usage history",
+                        text = "Sensor history",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = if (events.isEmpty()) "No sensor usage recorded yet" else "${pairMiniSessions(events).size} sessions recorded",
+                        text = if (sessions.isEmpty()) {
+                            "No sensor usage recorded yet"
+                        } else {
+                            val sessionCount = if (sessions.size == 1) "1 session" else "${sessions.size} sessions"
+                            "$sessionCount recorded · Tap to view all"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -382,8 +450,7 @@ private fun SensorHistoryCard(onClick: () -> Unit) {
                 )
             }
 
-            val sessions = pairMiniSessions(events).take(3)
-            sessions.forEach { session ->
+            sessions.take(2).forEach { session ->
                 HorizontalDivider(
                     modifier = Modifier.padding(start = 72.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
