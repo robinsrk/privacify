@@ -40,7 +40,7 @@ fun AppListScreen(kind: String, value: String) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { scanner.refresh() } }
 
     val title = when (kind) {
-        "risk" -> when (value) { "high" -> "High risk apps"; "medium" -> "Moderate risk apps"; else -> "Safe apps" }
+        "risk" -> when (value) { "high" -> "High risk apps"; "medium" -> "Moderate risk apps"; else -> "Low risk apps" }
         "perm" -> {
             val label = when (value) { "location_on" -> "Location"; "photo_camera" -> "Camera"; "mic" -> "Microphone"; "contacts" -> "Contacts"; "phone" -> "SMS/Phone"; else -> value }
             "Apps with $label access"
@@ -66,7 +66,7 @@ fun AppListScreen(kind: String, value: String) {
             if (groups.isEmpty()) {
                 EmptyAppsState(
                     title = when (kind) {
-                        "risk" -> when (value) { "high" -> "No high risk apps" ; "medium" -> "No moderate risk apps"; else -> "No safe apps" }
+                        "risk" -> when (value) { "high" -> "No high risk apps" ; "medium" -> "No moderate risk apps"; else -> "No low risk apps" }
                         else -> "No apps found"
                     },
                     body = "Nothing to review here right now.",

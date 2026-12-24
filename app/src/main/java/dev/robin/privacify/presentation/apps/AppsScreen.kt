@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Block
@@ -67,6 +69,8 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -91,6 +95,7 @@ import dev.robin.privacify.ui.expressive.ExpressiveHeader
 import dev.robin.privacify.ui.expressive.ExpressiveOutlinedButton
 import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
 import dev.robin.privacify.ui.expressive.ExpressiveSearchField
+import dev.robin.privacify.ui.expressive.ExpressiveTonalButton
 import dev.robin.privacify.ui.theme.riskHighColor
 import dev.robin.privacify.ui.theme.riskLowColor
 import dev.robin.privacify.ui.theme.riskMediumColor
@@ -157,10 +162,11 @@ fun AppsScreen(initialQuery: String? = null) {
         Column(modifier = Modifier.fillMaxSize()) {
             ExpressiveHeader(
                 title = "Apps",
-                subtitle = if (state.selectionMode) {
-                    "${state.selected.size} selected"
-                } else {
-                    "${state.apps.size} apps scanned"
+                subtitle = when {
+                    state.selectionMode -> "${state.selected.size} selected · Tap apps to toggle"
+                    query.isNotBlank() || state.filter != RiskFilter.All ->
+                        "${state.filteredApps.size} of ${state.apps.size} apps"
+                    else -> "${state.apps.size} apps · Hold to select"
                 },
                 actions = {
                     if (state.selectionMode) {
@@ -171,12 +177,11 @@ fun AppsScreen(initialQuery: String? = null) {
                             )
                         }
                     } else {
-                        IconButton(onClick = { pickApk.launch(APK_MIME_TYPES) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.InstallMobile,
-                                contentDescription = "Install APK",
-                            )
-                        }
+                        ExpressiveTonalButton(
+                            text = "Install APK",
+                            leadingIcon = Icons.Outlined.InstallMobile,
+                            onClick = { pickApk.launch(APK_MIME_TYPES) },
+                        )
                     }
                 },
                 search = {
@@ -196,20 +201,59 @@ fun AppsScreen(initialQuery: String? = null) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ExpressiveChip(label = "All", selected = state.filter == RiskFilter.All, onClick = { viewModel.onFilterChanged(RiskFilter.All) })
-                ExpressiveChip(label = "High", selected = state.filter == RiskFilter.High, onClick = { viewModel.onFilterChanged(RiskFilter.High) })
-                ExpressiveChip(label = "Medium", selected = state.filter == RiskFilter.Medium, onClick = { viewModel.onFilterChanged(RiskFilter.Medium) })
-                ExpressiveChip(label = "Safe", selected = state.filter == RiskFilter.Low, onClick = { viewModel.onFilterChanged(RiskFilter.Low) })
+                ExpressiveChip(
+                    label = "All ${state.countFor(RiskFilter.All)}",
+                    selected = state.filter == RiskFilter.All,
+                    leadingIcon = if (state.filter == RiskFilter.All) Icons.Filled.Check else null,
+                    onClick = { viewModel.onFilterChanged(RiskFilter.All) },
+                )
+                ExpressiveChip(
+                    label = "High ${state.countFor(RiskFilter.High)}",
+                    selected = state.filter == RiskFilter.High,
+                    leadingIcon = if (state.filter == RiskFilter.High) Icons.Filled.Check else null,
+                    onClick = { viewModel.onFilterChanged(RiskFilter.High) },
+                )
+                ExpressiveChip(
+                    label = "Medium ${state.countFor(RiskFilter.Medium)}",
+                    selected = state.filter == RiskFilter.Medium,
+                    leadingIcon = if (state.filter == RiskFilter.Medium) Icons.Filled.Check else null,
+                    onClick = { viewModel.onFilterChanged(RiskFilter.Medium) },
+                )
+                ExpressiveChip(
+                    label = "Low ${state.countFor(RiskFilter.Low)}",
+                    selected = state.filter == RiskFilter.Low,
+                    leadingIcon = if (state.filter == RiskFilter.Low) Icons.Filled.Check else null,
+                    onClick = { viewModel.onFilterChanged(RiskFilter.Low) },
+                )
             }
 
             Spacer(modifier = Modifier.heightIn(min = 16.dp))
 
             if (groups.isEmpty()) {
-                EmptyAppsState(
-                    title = "No matching apps",
-                    body = "Try a different name, package or permission.",
-                    modifier = Modifier.weight(1f),
-                )
+                if (state.apps.isEmpty()) {
+                    EmptyAppsState(
+                        title = "No apps found",
+                        body = "No installed apps were returned by the last scan.",
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    val hasQueryOrFilter = query.isNotBlank() || state.filter != RiskFilter.All
+                    EmptyAppsState(
+                        title = "No matching apps",
+                        body = "Try a different name, permission or filter.",
+                        modifier = Modifier.weight(1f),
+                        actionLabel = if (hasQueryOrFilter) "Clear search and filters" else null,
+                        onAction = if (hasQueryOrFilter) {
+                            {
+                                query = ""
+                                viewModel.onQueryChanged("")
+                                viewModel.onFilterChanged(RiskFilter.All)
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -469,24 +513,28 @@ private fun BatchActionBar(
                     label = "Uninstall",
                     enabled = !batch.running,
                     onClick = { onAction(BatchAction.UNINSTALL) },
+                    modifier = Modifier.weight(1f),
                 )
                 BatchActionButton(
                     icon = if (freeze) Icons.Outlined.Block else Icons.Outlined.LockOpen,
                     label = if (freeze) "Freeze" else "Unfreeze",
                     enabled = plan != null && !batch.running,
                     onClick = { onAction(BatchAction.FREEZE) },
+                    modifier = Modifier.weight(1f),
                 )
                 BatchActionButton(
                     icon = Icons.Outlined.CleaningServices,
                     label = "Clear cache",
                     enabled = !batch.running,
                     onClick = { onAction(BatchAction.CLEAR_CACHE) },
+                    modifier = Modifier.weight(1f),
                 )
                 BatchActionButton(
                     icon = Icons.Outlined.StopCircle,
                     label = "Force stop",
                     enabled = !batch.running,
                     onClick = { onAction(BatchAction.FORCE_STOP) },
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -499,9 +547,30 @@ private fun BatchActionButton(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(imageVector = icon, contentDescription = label)
+    val contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(PrivateShapeValues.iconTile))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
     }
 }
 
@@ -526,6 +595,8 @@ internal fun EmptyAppsState(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -537,6 +608,16 @@ internal fun EmptyAppsState(
             icon = Icons.Outlined.Search,
             shape = ExpressiveBadgeShape.BURST,
             modifier = Modifier.padding(horizontal = 24.dp),
+            action = if (actionLabel != null && onAction != null) {
+                {
+                    ExpressiveTonalButton(
+                        text = actionLabel,
+                        onClick = onAction,
+                    )
+                }
+            } else {
+                null
+            },
         )
     }
 }
@@ -549,9 +630,9 @@ internal fun appRiskColor(riskLevel: AppRiskLevel): Color = when (riskLevel) {
 }
 
 internal fun appRiskLabel(riskLevel: AppRiskLevel): String = when (riskLevel) {
-    AppRiskLevel.High -> "High"
-    AppRiskLevel.Medium -> "Medium"
-    AppRiskLevel.Low -> "Low"
+    AppRiskLevel.High -> "High risk"
+    AppRiskLevel.Medium -> "Medium risk"
+    AppRiskLevel.Low -> "Low risk"
 }
 
 @Composable
@@ -573,22 +654,19 @@ internal fun rememberAppIconPainter(packageName: String): Painter? {
     }
 }
 
-/** Quiet risk marker used on app rows and detail surfaces. */
+/** Quiet risk pill used on app rows and detail surfaces. */
 @Composable
 internal fun RiskBadge(label: String, color: Color, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(color),
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(text = label, color = color, style = MaterialTheme.typography.labelMedium)
-    }
+    Text(
+        text = label,
+        color = color,
+        style = MaterialTheme.typography.labelMedium,
+        maxLines = 1,
+        modifier = modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(color.copy(alpha = 0.14f))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    )
 }
 
 /** Muted pill marking an app that is currently frozen. */

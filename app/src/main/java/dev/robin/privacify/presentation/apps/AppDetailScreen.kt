@@ -341,11 +341,7 @@ private fun AppIdentityCard(app: AppDetailInfo, riskColor: Color) {
                     Spacer(modifier = Modifier.width(8.dp))
                 }
                 RiskBadge(
-                    label = when (app.riskLevel) {
-                        AppRiskLevel.High -> "High risk"
-                        AppRiskLevel.Medium -> "Medium"
-                        AppRiskLevel.Low -> "Low risk"
-                    },
+                    label = appRiskLabel(app.riskLevel),
                     color = riskColor,
                 )
             }
