@@ -136,6 +136,13 @@ class UserPreferencesManager(context: Context) {
         prefs.edit().putString("app_icon", id).apply()
     }
 
+    fun isDiscountPopupSeen(promoId: String): Boolean =
+        prefs.getString("pro_discount_popup_seen", null) == promoId
+
+    fun markDiscountPopupSeen(promoId: String) {
+        prefs.edit().putString("pro_discount_popup_seen", promoId).apply()
+    }
+
     companion object {
         private var instance: UserPreferencesManager? = null
         fun getInstance(context: Context): UserPreferencesManager {

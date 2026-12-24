@@ -17,14 +17,21 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dev.robin.privacify.core.discount.ProDiscount
+import dev.robin.privacify.core.provider.ProFeature
+import dev.robin.privacify.core.settings.UserPreferencesManager
 import dev.robin.privacify.data.onboarding.DatastoreOnboardingRepository
 import dev.robin.privacify.presentation.analytics.AnalyticsScreen
 import dev.robin.privacify.presentation.apps.AppListScreen
@@ -37,6 +44,7 @@ import dev.robin.privacify.presentation.sensorlog.SensorLogScreen
 import dev.robin.privacify.presentation.settings.ExemptionsScreen
 import dev.robin.privacify.presentation.settings.HostsEditorScreen
 import dev.robin.privacify.presentation.settings.SettingsScreen
+import dev.robin.privacify.ui.components.ProDiscountDialog
 import dev.robin.privacify.ui.expressive.AppsQueryParameter
 import dev.robin.privacify.ui.expressive.AppsQueryRoutePattern
 import dev.robin.privacify.ui.expressive.LocalNavLabelsEnabled
@@ -57,16 +65,48 @@ fun PrivacifyApp(startDestination: String = BottomNavDestination.HomeDestination
     val context = LocalContext.current
     val reduceMotion = LocalReduceMotion.current
     val navLabels = LocalNavLabelsEnabled.current
+    val uriHandler = LocalUriHandler.current
+    val userPreferences = remember(context) { UserPreferencesManager.getInstance(context) }
+    val isProBuild = remember { ProFeature.isAutoGuardAvailable() }
+    var onboardingCompleted by remember { mutableStateOf(false) }
+    var onboardingChecked by remember { mutableStateOf(false) }
+    var showDiscountPopup by remember { mutableStateOf(false) }
+    var discountPopupSeen by remember {
+        mutableStateOf(userPreferences.isDiscountPopupSeen(ProDiscount.ID))
+    }
 
     LaunchedEffect(Unit) {
         val repo = DatastoreOnboardingRepository(context.applicationContext)
-        if (!repo.isOnboardingCompleted.first()) {
+        onboardingCompleted = repo.isOnboardingCompleted.first()
+        onboardingChecked = true
+        if (!onboardingCompleted) {
             navController.navigate("onboarding")
+        }
+        repo.isOnboardingCompleted.collect { completed ->
+            onboardingCompleted = completed
         }
     }
 
     val backstackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backstackEntry?.destination?.route
+
+    LaunchedEffect(onboardingChecked, onboardingCompleted, currentRoute, discountPopupSeen) {
+        if (ProDiscount.shouldShowPopup(
+                isPro = isProBuild,
+                onboardingCompleted = onboardingCompleted,
+                onOnboardingRoute = currentRoute == "onboarding",
+                seen = discountPopupSeen,
+            )
+        ) {
+            showDiscountPopup = true
+        }
+    }
+
+    fun dismissDiscountPopup() {
+        userPreferences.markDiscountPopupSeen(ProDiscount.ID)
+        discountPopupSeen = true
+        showDiscountPopup = false
+    }
 
     // Single source of truth for bottom-bar visibility and detail title.
     val presentation = navPresentation(currentRoute)
@@ -183,5 +223,18 @@ fun PrivacifyApp(startDestination: String = BottomNavDestination.HomeDestination
                 }
             }
         }
+    }
+
+    if (showDiscountPopup) {
+        ProDiscountDialog(
+            onDismiss = { dismissDiscountPopup() },
+            onGetOffer = {
+                try {
+                    uriHandler.openUri(ProDiscount.URL)
+                } catch (_: Exception) {
+                }
+                dismissDiscountPopup()
+            },
+        )
     }
 }
