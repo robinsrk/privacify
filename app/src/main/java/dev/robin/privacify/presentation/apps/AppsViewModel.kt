@@ -35,21 +35,30 @@ data class AppsUiState(
 	val selectionMode: Boolean = false,
 	val selected: Set<String> = emptySet(),
 ) {
-	val filteredApps: List<AppPrivacyInfo>
+	val queryMatchedApps: List<AppPrivacyInfo>
 		get() {
-			val base = when (filter) {
-				RiskFilter.All -> apps
-				RiskFilter.High -> apps.filter { it.riskLevel == AppRiskLevel.High }
-				RiskFilter.Medium -> apps.filter { it.riskLevel == AppRiskLevel.Medium }
-				RiskFilter.Low -> apps.filter { it.riskLevel == AppRiskLevel.Low }
-			}
-			if (query.isBlank()) return base
+			if (query.isBlank()) return apps
 			val q = query.lowercase()
-			return base.filter { app ->
+			return apps.filter { app ->
 				app.appName.lowercase().contains(q) ||
-						app.permissionsSummary.lowercase().contains(q)
+					app.permissionsSummary.lowercase().contains(q)
 			}
 		}
+
+	val filteredApps: List<AppPrivacyInfo>
+		get() = when (filter) {
+			RiskFilter.All -> queryMatchedApps
+			RiskFilter.High -> queryMatchedApps.filter { it.riskLevel == AppRiskLevel.High }
+			RiskFilter.Medium -> queryMatchedApps.filter { it.riskLevel == AppRiskLevel.Medium }
+			RiskFilter.Low -> queryMatchedApps.filter { it.riskLevel == AppRiskLevel.Low }
+		}
+
+	fun countFor(filter: RiskFilter): Int = when (filter) {
+		RiskFilter.All -> queryMatchedApps.size
+		RiskFilter.High -> queryMatchedApps.count { it.riskLevel == AppRiskLevel.High }
+		RiskFilter.Medium -> queryMatchedApps.count { it.riskLevel == AppRiskLevel.Medium }
+		RiskFilter.Low -> queryMatchedApps.count { it.riskLevel == AppRiskLevel.Low }
+	}
 }
 
 enum class RiskFilter {
