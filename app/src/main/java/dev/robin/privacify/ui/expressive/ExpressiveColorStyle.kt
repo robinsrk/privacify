@@ -25,14 +25,14 @@ fun ColorScheme.applyColorStyle(style: ColorStyle, darkTheme: Boolean): ColorSch
     when (style) {
         ColorStyle.TONAL_SPOT -> this
         ColorStyle.EXPRESSIVE -> copy(
-            primaryContainer = lerp(primaryContainer, primary, 0.14f),
-            secondaryContainer = lerp(secondaryContainer, secondary, 0.16f),
-            tertiaryContainer = lerp(tertiaryContainer, tertiary, 0.18f),
+            primaryContainer = lerp(primaryContainer, primary, 0.24f),
+            secondaryContainer = lerp(secondaryContainer, secondary, 0.26f),
+            tertiaryContainer = lerp(tertiaryContainer, tertiary, 0.28f),
         )
         ColorStyle.VIBRANT -> copy(
-            primaryContainer = lerp(primaryContainer, primary, 0.28f),
-            secondaryContainer = lerp(secondaryContainer, secondary, 0.30f),
-            tertiaryContainer = lerp(tertiaryContainer, tertiary, 0.32f),
+            primaryContainer = lerp(primaryContainer, primary, 0.42f),
+            secondaryContainer = lerp(secondaryContainer, secondary, 0.44f),
+            tertiaryContainer = lerp(tertiaryContainer, tertiary, 0.46f),
         )
         ColorStyle.MUTED -> {
             val target = if (darkTheme) surfaceContainerLow else surfaceContainerLowest

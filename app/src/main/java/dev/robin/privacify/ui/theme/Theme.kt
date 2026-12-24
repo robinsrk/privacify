@@ -28,10 +28,12 @@ import dev.robin.privacify.core.theme.ThemeStateProvider
 import dev.robin.privacify.data.theme.ThemeRepository
 import dev.robin.privacify.ui.expressive.ColorStyle
 import dev.robin.privacify.ui.expressive.LocalHapticsEnabled
+import dev.robin.privacify.ui.expressive.LocalNavBarStyle
 import dev.robin.privacify.ui.expressive.LocalNavLabelsEnabled
 import dev.robin.privacify.ui.expressive.LocalNavSoundsEnabled
 import dev.robin.privacify.ui.expressive.LocalReduceMotion
 import dev.robin.privacify.ui.expressive.applyColorStyle
+import dev.robin.privacify.ui.expressive.parseNavBarStyle
 import dev.robin.privacify.ui.expressive.useDynamicColor
 import kotlinx.coroutines.delay
 
@@ -146,8 +148,8 @@ private fun ColorScheme.withNeutralSurfaces(darkTheme: Boolean): ColorScheme {
     // stays close to neutral so status colours and content keep their meaning,
     // while grouped surfaces pick up enough hue to read as "tinted" rather
     // than grey.
-    val surfaceAmount = if (darkTheme) 0.022f else 0.012f
-    val containerAmount = if (darkTheme) 0.052f else 0.032f
+    val surfaceAmount = if (darkTheme) 0.040f else 0.020f
+    val containerAmount = if (darkTheme) 0.090f else 0.055f
 
     fun tint(base: Color, amount: Float) = lerp(base, accent, amount)
 
@@ -180,9 +182,9 @@ private fun accentScheme(
     onPrimaryContainer: Color,
 ): ColorScheme {
     val base = if (darkTheme) DarkColorScheme else LightColorScheme
-    val secondary = lerp(primary, if (darkTheme) OnSurfaceDark else OnSurfaceLight, 0.38f)
-    val secondaryContainer = lerp(base.surfaceContainerHigh, primary, if (darkTheme) 0.26f else 0.18f)
-    val tertiary = lerp(primary, if (darkTheme) Color(0xFFB9C0DA) else Color(0xFF555C79), 0.55f)
+    val secondary = lerp(primary, if (darkTheme) OnSurfaceDark else OnSurfaceLight, 0.34f)
+    val secondaryContainer = lerp(base.surfaceContainerHigh, primary, if (darkTheme) 0.34f else 0.24f)
+    val tertiary = lerp(primary, if (darkTheme) Color(0xFFAFC0FF) else Color(0xFF5262A8), 0.55f)
 
     return base.copy(
         primary = primary,
@@ -194,8 +196,8 @@ private fun accentScheme(
         secondaryContainer = secondaryContainer,
         onSecondaryContainer = if (darkTheme) OnSurfaceDark else OnSurfaceLight,
         tertiary = tertiary,
-        onTertiary = if (darkTheme) Color(0xFF1B2033) else Color(0xFFFFFFFF),
-        tertiaryContainer = lerp(base.surfaceContainerHigh, tertiary, if (darkTheme) 0.30f else 0.20f),
+        onTertiary = if (darkTheme) Color(0xFF101A3D) else Color(0xFFFFFFFF),
+        tertiaryContainer = lerp(base.surfaceContainerHigh, tertiary, if (darkTheme) 0.36f else 0.28f),
         onTertiaryContainer = if (darkTheme) OnSurfaceDark else OnSurfaceLight,
         inversePrimary = primary,
     )
@@ -213,28 +215,28 @@ private fun tideBase(darkTheme: Boolean): ColorScheme =
 private fun emberBase(darkTheme: Boolean): ColorScheme =
     accentScheme(
         darkTheme = darkTheme,
-        primary = if (darkTheme) Color(0xFFFFB4A2) else EmberSeed,
+        primary = if (darkTheme) Color(0xFFFFB59E) else EmberSeed,
         onPrimary = if (darkTheme) Color(0xFF5A1808) else Color(0xFFFFFFFF),
-        primaryContainer = if (darkTheme) Color(0xFF6E2A17) else Color(0xFFFFDBD1),
+        primaryContainer = if (darkTheme) Color(0xFF7A2E18) else Color(0xFFFFD9CE),
         onPrimaryContainer = if (darkTheme) Color(0xFFFFDBD1) else Color(0xFF3B0A00),
     )
 
 private fun forestBase(darkTheme: Boolean): ColorScheme =
     accentScheme(
         darkTheme = darkTheme,
-        primary = if (darkTheme) Color(0xFF9AD7B2) else ForestSeed,
+        primary = if (darkTheme) Color(0xFF7EE2A8) else ForestSeed,
         onPrimary = if (darkTheme) Color(0xFF00391F) else Color(0xFFFFFFFF),
-        primaryContainer = if (darkTheme) Color(0xFF11503A) else Color(0xFFC3F1D6),
+        primaryContainer = if (darkTheme) Color(0xFF0F5838) else Color(0xFFC2F5D8),
         onPrimaryContainer = if (darkTheme) Color(0xFFC3F1D6) else Color(0xFF00210F),
     )
 
 private fun zenBase(darkTheme: Boolean): ColorScheme =
     accentScheme(
         darkTheme = darkTheme,
-        primary = if (darkTheme) Color(0xFFBCC7E4) else ZenSeed,
-        onPrimary = if (darkTheme) Color(0xFF242E44) else Color(0xFFFFFFFF),
-        primaryContainer = if (darkTheme) Color(0xFF3B465F) else Color(0xFFDCE2F5),
-        onPrimaryContainer = if (darkTheme) Color(0xFFDCE2F5) else Color(0xFF131B2C),
+        primary = if (darkTheme) Color(0xFFC4CEFF) else ZenSeed,
+        onPrimary = if (darkTheme) Color(0xFF202B54) else Color(0xFFFFFFFF),
+        primaryContainer = if (darkTheme) Color(0xFF3A4778) else Color(0xFFDDE3FF),
+        onPrimaryContainer = if (darkTheme) Color(0xFFDCE2FF) else Color(0xFF131B38),
     )
 
 private fun ColorScheme.neutralized(darkTheme: Boolean): ColorScheme = withNeutralSurfaces(darkTheme)
@@ -337,6 +339,7 @@ fun PrivacifyThemeFromPreferences(content: @Composable () -> Unit) {
     val haptics by userPreferences.hapticsEnabled.collectAsState()
     val navLabels by userPreferences.navLabelsEnabled.collectAsState()
     val navSounds by userPreferences.navSoundsEnabled.collectAsState()
+    val navBarStyle by userPreferences.navBarStyle.collectAsState()
 
     PrivacifyTheme(
         mode = mode,
@@ -349,6 +352,7 @@ fun PrivacifyThemeFromPreferences(content: @Composable () -> Unit) {
         reduceMotion = reduceMotion,
         haptics = haptics,
         navSounds = navSounds,
+        navBarStyle = navBarStyle,
         content = content,
     )
 }
@@ -425,6 +429,7 @@ fun PrivacifyTheme(
     reduceMotion: Boolean = false,
     haptics: Boolean = true,
     navSounds: Boolean = false,
+    navBarStyle: String = "standard",
     content: @Composable () -> Unit
 ) {
     val darkTheme = resolveDarkTheme(mode, isSystemInDarkTheme())
@@ -452,6 +457,7 @@ fun PrivacifyTheme(
     CompositionLocalProvider(
         LocalMotionScheme provides motionScheme,
         LocalNavLabelsEnabled provides navLabels,
+        LocalNavBarStyle provides parseNavBarStyle(navBarStyle),
         LocalReduceMotion provides reduceMotion,
         LocalHapticsEnabled provides haptics,
         LocalNavSoundsEnabled provides navSounds,

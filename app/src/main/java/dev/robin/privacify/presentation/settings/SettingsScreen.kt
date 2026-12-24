@@ -109,8 +109,10 @@ import dev.robin.privacify.ui.expressive.ExpressiveRowGroup
 import dev.robin.privacify.ui.expressive.ExpressiveSection
 import dev.robin.privacify.ui.expressive.ExpressiveSectionSpacing
 import dev.robin.privacify.ui.expressive.ExpressiveToggleRow
+import dev.robin.privacify.ui.expressive.NavBarStyle
 import dev.robin.privacify.ui.expressive.expressiveEffects
 import dev.robin.privacify.ui.expressive.expressiveSpatial
+import dev.robin.privacify.ui.expressive.parseNavBarStyle
 import dev.robin.privacify.ui.theme.EmberSeed
 import dev.robin.privacify.ui.theme.ForestSeed
 import dev.robin.privacify.ui.theme.TideSeed
@@ -198,6 +200,7 @@ private fun AppearanceSection() {
     val colorStyle by repository.colorStyle.collectAsState(initial = ThemeRepository.DEFAULT_COLOR_STYLE)
     val monet by repository.monet.collectAsState(initial = ThemeRepository.DEFAULT_MONET)
     val navLabels by userPreferences.navLabelsEnabled.collectAsState()
+    val navBarStyle by userPreferences.navBarStyle.collectAsState()
     val reduceMotion by userPreferences.reduceMotion.collectAsState()
     val haptics by userPreferences.hapticsEnabled.collectAsState()
     val navSounds by userPreferences.navSoundsEnabled.collectAsState()
@@ -263,6 +266,12 @@ private fun AppearanceSection() {
 
             ControlLabel("Color style")
             ColorStylePicker(selected = colorStyle, onSelect = { chosen -> scope.launch { repository.setColorStyle(chosen) } })
+
+            ControlLabel("Navigation bar")
+            NavBarStylePicker(
+                selected = navBarStyle,
+                onSelect = { style -> userPreferences.setNavBarStyle(style.prefValue) },
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -612,6 +621,25 @@ private fun ColorStylePicker(selected: String, onSelect: (String) -> Unit) {
             ExpressiveChip(
                 label = style,
                 selected = selected.equals(style, ignoreCase = true),
+                onClick = { onSelect(style) },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NavBarStylePicker(selected: String, onSelect: (NavBarStyle) -> Unit) {
+    val current = parseNavBarStyle(selected)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        NavBarStyle.entries.forEach { style ->
+            ExpressiveChip(
+                label = style.label,
+                selected = current == style,
                 onClick = { onSelect(style) },
             )
         }

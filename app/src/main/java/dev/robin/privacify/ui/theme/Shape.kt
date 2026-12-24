@@ -11,35 +11,35 @@ import androidx.compose.ui.unit.dp
 /** The M3 ten-step corner scale. Values are the published token values. */
 object PrivateShapes {
     val none: CornerBasedShape = RoundedCornerShape(0.dp)
-    val extraSmall: CornerBasedShape = RoundedCornerShape(4.dp)
-    val small: CornerBasedShape = RoundedCornerShape(8.dp)
-    val medium: CornerBasedShape = RoundedCornerShape(12.dp)
-    val large: CornerBasedShape = RoundedCornerShape(16.dp)
-    val largeIncreased: CornerBasedShape = RoundedCornerShape(20.dp)
-    val extraLarge: CornerBasedShape = RoundedCornerShape(28.dp)
-    val extraLargeIncreased: CornerBasedShape = RoundedCornerShape(32.dp)
+    val extraSmall: CornerBasedShape = RoundedCornerShape(6.dp)
+    val small: CornerBasedShape = RoundedCornerShape(12.dp)
+    val medium: CornerBasedShape = RoundedCornerShape(16.dp)
+    val large: CornerBasedShape = RoundedCornerShape(20.dp)
+    val largeIncreased: CornerBasedShape = RoundedCornerShape(24.dp)
+    val extraLarge: CornerBasedShape = RoundedCornerShape(32.dp)
+    val extraLargeIncreased: CornerBasedShape = RoundedCornerShape(40.dp)
     val extraExtraLarge: CornerBasedShape = RoundedCornerShape(48.dp)
     val full: CornerBasedShape = CircleShape
 }
 
 /** Component radii used by this app, as named values rather than magic numbers. */
 object PrivateShapeValues {
-    /** Expressive list item at rest (M3 `ItemContainerExpressiveShape`). */
-    val listItem: Dp = 4.dp
-    /** Expressive list item when pressed, focused or selected. */
-    val listItemActive: Dp = 16.dp
+    /** Rounded list item at rest. */
+    val listItem: Dp = 20.dp
+    /** List item when pressed, focused or selected. */
+    val listItemActive: Dp = 28.dp
     /** Gap between segmented list items (M3 `SegmentedGap`). */
-    val listGap: Dp = 2.dp
-    /** Cards (M3 `ContainerShape` = CornerMedium). */
-    val card: Dp = 12.dp
+    val listGap: Dp = 6.dp
+    /** Cards. */
+    val card: Dp = 24.dp
     /** Bottom sheet top corners. */
-    val sheet: Dp = 28.dp
-    /** Dialog corners. */
-    val dialog: Dp = 28.dp
+    val sheet: Dp = 32.dp
+    /** Dialog / sheet corners. */
+    val dialog: Dp = 32.dp
     /** Icon tile inside a list row. */
-    val iconTile: Dp = 12.dp
+    val iconTile: Dp = 16.dp
     /** Button pressed-state corners for the small size. */
-    val buttonPressed: Dp = 8.dp
+    val buttonPressed: Dp = 12.dp
 }
 
 /**

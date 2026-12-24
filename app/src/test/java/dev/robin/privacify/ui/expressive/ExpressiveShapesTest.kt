@@ -11,8 +11,8 @@ import org.junit.Test
 class ExpressiveShapesTest {
 
     @Test
-    fun groupGap_matchesSegmentedGap() {
-        assertEquals(2.dp, ExpressiveGroupGap)
+    fun groupGap_matchesListGap() {
+        assertEquals(6.dp, ExpressiveGroupGap)
         assertEquals(PrivateShapeValues.listGap, ExpressiveGroupGap)
     }
 
@@ -33,19 +33,26 @@ class ExpressiveShapesTest {
     }
 
     @Test
-    fun listItems_areLessRoundThanCards() {
-        // The expressive list is nearly square at rest and morphs to a rounder
-        // shape only while pressed, selected or focused.
+    fun listItems_haveSoftVibrantRounding() {
         assertTrue(PrivateShapeValues.listItem < PrivateShapeValues.card)
         assertTrue(PrivateShapeValues.listItem < PrivateShapeValues.listItemActive)
-        assertEquals(16.dp, PrivateShapeValues.listItemActive)
+        assertEquals(20.dp, PrivateShapeValues.listItem)
+        assertEquals(28.dp, PrivateShapeValues.listItemActive)
+    }
+
+    @Test
+    fun cards_sheetsAndTiles_useRoundedGeometry() {
+        assertEquals(24.dp, PrivateShapeValues.card)
+        assertEquals(32.dp, PrivateShapeValues.sheet)
+        assertEquals(32.dp, PrivateShapeValues.dialog)
+        assertEquals(16.dp, PrivateShapeValues.iconTile)
     }
 
     @Test
     fun innerCorner_subtractsThePadding() {
         val shape = innerCorner(PrivateShapeValues.card, 4.dp)
-        assertEquals(CornerSize(8.dp), shape.topStart)
-        assertEquals(CornerSize(8.dp), shape.bottomEnd)
+        assertEquals(CornerSize(20.dp), shape.topStart)
+        assertEquals(CornerSize(20.dp), shape.bottomEnd)
     }
 
     @Test

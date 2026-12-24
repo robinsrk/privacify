@@ -16,8 +16,8 @@ import androidx.compose.ui.unit.dp
  */
 enum class ExpressiveGroupPosition { TOP, MIDDLE, BOTTOM, SINGLE }
 
-/** Gap between two segmented list items (M3 `SegmentedGap`, 2dp). */
-val ExpressiveGroupGap: Dp = 2.dp
+/** Gap between two segmented list items. */
+val ExpressiveGroupGap: Dp = 6.dp
 
 /**
  * Decorative silhouettes from the M3 shape library.

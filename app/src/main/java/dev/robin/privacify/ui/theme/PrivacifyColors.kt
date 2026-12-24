@@ -40,4 +40,4 @@ val ColorScheme.infoColor: Color get() = status(InfoLight, InfoDark)
 val ColorScheme.sensorGradient: List<Color> get() = listOf(micColor, cameraColor, locationColor)
 
 /** A low-emphasis tint of [this] colour, suitable for icon tiles and badges. */
-fun Color.tileContainer(): Color = copy(alpha = 0.16f)
+fun Color.tileContainer(): Color = copy(alpha = 0.22f)

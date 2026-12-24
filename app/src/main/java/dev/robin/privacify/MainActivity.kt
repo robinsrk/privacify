@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
 			val reduceMotion by userPreferences.reduceMotion.collectAsState()
 			val haptics by userPreferences.hapticsEnabled.collectAsState()
 			val navSounds by userPreferences.navSoundsEnabled.collectAsState()
+			val navBarStyle by userPreferences.navBarStyle.collectAsState()
 
 			PrivacifyTheme(
 				mode = mode,
@@ -116,6 +117,7 @@ class MainActivity : ComponentActivity() {
 				reduceMotion = reduceMotion,
 				haptics = haptics,
 				navSounds = navSounds,
+				navBarStyle = navBarStyle,
 			) {
 				PrivacifyApp(startDestination = startDestination)
 			}

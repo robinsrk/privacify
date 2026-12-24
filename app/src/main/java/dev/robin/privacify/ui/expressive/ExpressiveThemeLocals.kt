@@ -28,7 +28,12 @@ val LocalHapticsEnabled: ProvidableCompositionLocal<Boolean> =
 val LocalNavSoundsEnabled: ProvidableCompositionLocal<Boolean> =
     compositionLocalOf { DefaultNavSoundsEnabled }
 
+/** Selected bottom navigation bar style. Defaults to the standard M3 bar. */
+val LocalNavBarStyle: ProvidableCompositionLocal<NavBarStyle> =
+    compositionLocalOf { DefaultNavBarStyle }
+
 const val DefaultNavLabelsEnabled: Boolean = true
 const val DefaultReduceMotion: Boolean = false
 const val DefaultHapticsEnabled: Boolean = true
 const val DefaultNavSoundsEnabled: Boolean = false
+val DefaultNavBarStyle: NavBarStyle = NavBarStyle.STANDARD

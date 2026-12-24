@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -52,7 +51,7 @@ import dev.robin.privacify.ui.theme.emphasizedLabelLarge
 import dev.robin.privacify.ui.theme.emphasizedTitleMedium
 import dev.robin.privacify.ui.theme.tileContainer
 
-/** Radius of a grouped card surface: the 20dp large-increased step. */
+/** Radius of a grouped card surface. */
 val ExpressiveGroupCornerRadius: Dp = PrivateShapeValues.card
 
 /** Size of the shaped icon tile that leads a row. */
@@ -66,9 +65,6 @@ private val ExpressiveSheetShape = RoundedCornerShape(
     topStart = PrivateShapeValues.sheet,
     topEnd = PrivateShapeValues.sheet,
 )
-
-/** Shape for [ExpressiveDialog]. */
-private val ExpressiveDialogShape = RoundedCornerShape(PrivateShapeValues.dialog)
 
 /**
  * A filled card used to group arbitrary content.
@@ -113,8 +109,8 @@ fun ExpressiveRowGroup(
 /**
  * A single segmented row inside an [ExpressiveRowGroup].
  *
- * The container morphs from 4dp at rest to 16dp while pressed (M3 expressive
- * list), which is a spatial change and therefore uses the fast spatial spring.
+ * The container morphs from 20dp at rest to 28dp while pressed (soft vibrant
+ * geometry), which is a spatial change and therefore uses the fast spatial spring.
  * Optional leading icon tile, title, subtitle and a trailing slot.
  */
 @Composable
@@ -357,7 +353,7 @@ fun ExpressiveStatusHeroCard(
 }
 
 /**
- * Modal bottom sheet with M3 sheet tokens: 28dp top corners, `surface container
+ * Modal bottom sheet with M3 sheet tokens: 32dp top corners, `surface container
  * low`, a 32x4 drag handle, and a 24dp content gutter.
  *
  * [skipPartiallyExpanded] opens the sheet at full height for content that is
@@ -406,32 +402,24 @@ fun ExpressiveBottomSheet(
     }
 }
 
-/** Dialog container: 28dp corners on `surface container high`, 24dp gutter. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Presents content as a modal bottom sheet.
+ *
+ * Historically this was an alert dialog; it now delegates to
+ * [ExpressiveBottomSheet] so every dialog in the app uses the same bottom-sheet
+ * presentation, scrim and drag affordance. Kept under the existing name so all
+ * call sites upgrade together.
+ */
 @Composable
 fun ExpressiveDialog(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BasicAlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.padding(24.dp),
-    ) {
-        Surface(
-            shape = ExpressiveDialogShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                content()
-            }
-        }
-    }
+    ExpressiveBottomSheet(
+        onDismiss = onDismiss,
+        skipPartiallyExpanded = true,
+        content = content,
+    )
 }
 
 /**

@@ -67,9 +67,9 @@ enum class ExpressiveButtonSize(
     val iconSize: Dp,
     val horizontalPadding: Dp,
 ) {
-    SMALL(height = 40.dp, pressedCorner = 8.dp, iconSize = 20.dp, horizontalPadding = 16.dp),
-    MEDIUM(height = 56.dp, pressedCorner = 12.dp, iconSize = 24.dp, horizontalPadding = 24.dp),
-    LARGE(height = 96.dp, pressedCorner = 16.dp, iconSize = 32.dp, horizontalPadding = 48.dp),
+    SMALL(height = 40.dp, pressedCorner = 12.dp, iconSize = 20.dp, horizontalPadding = 16.dp),
+    MEDIUM(height = 56.dp, pressedCorner = 16.dp, iconSize = 24.dp, horizontalPadding = 24.dp),
+    LARGE(height = 96.dp, pressedCorner = 20.dp, iconSize = 32.dp, horizontalPadding = 48.dp),
 }
 
 /**
@@ -389,7 +389,7 @@ fun ExpressiveChip(
             )
         },
         modifier = modifier,
-        shape = PrivateShapes.small,
+        shape = PrivateShapes.full,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = colorScheme.surfaceContainerHigh,
             labelColor = colorScheme.onSurfaceVariant,

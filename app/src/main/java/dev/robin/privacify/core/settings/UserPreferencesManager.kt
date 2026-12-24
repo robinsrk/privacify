@@ -44,6 +44,9 @@ class UserPreferencesManager(context: Context) {
     private val _navSoundsEnabled = MutableStateFlow(prefs.getBoolean("ui_nav_sounds", false))
     val navSoundsEnabled: StateFlow<Boolean> = _navSoundsEnabled
 
+    private val _navBarStyle = MutableStateFlow(prefs.getString("ui_nav_bar_style", "standard") ?: "standard")
+    val navBarStyle: StateFlow<String> = _navBarStyle
+
     private val _installNotifications = MutableStateFlow(prefs.getBoolean("install_notifications", true))
     val installNotifications: StateFlow<Boolean> = _installNotifications
 
@@ -114,6 +117,11 @@ class UserPreferencesManager(context: Context) {
     fun setNavSoundsEnabled(enabled: Boolean) {
         _navSoundsEnabled.value = enabled
         prefs.edit().putBoolean("ui_nav_sounds", enabled).apply()
+    }
+
+    fun setNavBarStyle(style: String) {
+        _navBarStyle.value = style
+        prefs.edit().putString("ui_nav_bar_style", style).apply()
     }
 
     fun setInstallNotifications(enabled: Boolean) {

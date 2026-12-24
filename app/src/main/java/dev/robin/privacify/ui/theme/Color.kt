@@ -49,40 +49,40 @@ val InverseOnSurfaceLight = Color(0xFFF4F4F8)
 
 // --- palette accents --------------------------------------------------------
 
-/** Default (Tide) accent: deep teal. */
-val TideSeed = Color(0xFF0E8C7E)
+/** Default (Tide) accent: vivid teal. */
+val TideSeed = Color(0xFF00A392)
 val TideOnPrimaryLight = Color(0xFFFFFFFF)
-val TideContainerLight = Color(0xFFC6F2EA)
-val TideOnContainerLight = Color(0xFF00332D)
-val TidePrimaryDark = Color(0xFF4FD8C6)
-val TideOnPrimaryDark = Color(0xFF00332D)
-val TideContainerDark = Color(0xFF0A4A43)
-val TideOnContainerDark = Color(0xFFC6F2EA)
+val TideContainerLight = Color(0xFFB8FFF0)
+val TideOnContainerLight = Color(0xFF003730)
+val TidePrimaryDark = Color(0xFF4FF5DD)
+val TideOnPrimaryDark = Color(0xFF003730)
+val TideContainerDark = Color(0xFF07584F)
+val TideOnContainerDark = Color(0xFFC8FFF3)
 
 /** Ember: warm terracotta. */
-val EmberSeed = Color(0xFFD2603F)
+val EmberSeed = Color(0xFFF0623A)
 
-/** Forest: deep green. */
-val ForestSeed = Color(0xFF2F7D4F)
+/** Forest: vibrant green. */
+val ForestSeed = Color(0xFF1F9D58)
 
-/** Zen: dusty blue-grey. */
-val ZenSeed = Color(0xFF55617A)
+/** Zen: richer indigo-blue. */
+val ZenSeed = Color(0xFF5468B8)
 
 // --- status / sensor accents -----------------------------------------------
 
-val SuccessLight = Color(0xFF1B7F4B)
-val SuccessDark = Color(0xFF5FD08F)
-val WarningLight = Color(0xFFA96900)
-val WarningDark = Color(0xFFFFC15E)
-val DangerLight = Color(0xFFC42B3F)
-val DangerDark = Color(0xFFFF9AA6)
-val InfoLight = Color(0xFF2F6FEB)
-val InfoDark = Color(0xFF8AB4FF)
+val SuccessLight = Color(0xFF0E9F62)
+val SuccessDark = Color(0xFF4FE39A)
+val WarningLight = Color(0xFFD97706)
+val WarningDark = Color(0xFFFFC24B)
+val DangerLight = Color(0xFFE11D48)
+val DangerDark = Color(0xFFFF7A90)
+val InfoLight = Color(0xFF2563EB)
+val InfoDark = Color(0xFF7CB3FF)
 
 /** Category colours for sensor tiles; fixed so each sensor keeps its identity. */
-val MicColor = Color(0xFF8B7CFF)
-val CameraColor = Color(0xFFF0A03C)
-val LocationColor = Color(0xFF3BA7F0)
+val MicColor = Color(0xFF7C5CFF)
+val CameraColor = Color(0xFFFF9F1C)
+val LocationColor = Color(0xFF1E9BFF)
 
 // --- error role -------------------------------------------------------------
 

@@ -57,6 +57,7 @@ class InstallRequestActivity : ComponentActivity() {
 			val reduceMotion by userPreferences.reduceMotion.collectAsState()
 			val haptics by userPreferences.hapticsEnabled.collectAsState()
 			val navSounds by userPreferences.navSoundsEnabled.collectAsState()
+			val navBarStyle by userPreferences.navBarStyle.collectAsState()
 			val sheetState by viewModel.state.collectAsState()
 
 			PrivacifyTheme(
@@ -72,6 +73,7 @@ class InstallRequestActivity : ComponentActivity() {
 				reduceMotion = reduceMotion,
 				haptics = haptics,
 				navSounds = navSounds,
+				navBarStyle = navBarStyle,
 			) {
 				BackHandler { viewModel.dismissRequested() }
 
