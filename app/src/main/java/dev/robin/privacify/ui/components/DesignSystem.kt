@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import dev.robin.privacify.core.discount.ProDiscount
 import dev.robin.privacify.core.provider.ProFeature
 import dev.robin.privacify.ui.expressive.ExpressiveButton
 import dev.robin.privacify.ui.expressive.ExpressiveDialog
@@ -116,7 +117,7 @@ fun PrivacifyAutoGuardCard(
     }
 }
 
-private val PRO_URL = "https://www.patreon.com/posts/privacify-159119797"
+private val PRO_URL = ProDiscount.URL
 
 @Composable
 fun PrivacifyProDialog(
