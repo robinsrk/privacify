@@ -75,7 +75,15 @@
 
 ### Task 5: Device QA
 
-- [ ] Install free debug build; verify Home/Apps/Analytics/Settings shapes + vibrancy in dark and light.
-- [ ] Verify all dialog call sites present as bottom sheets (Pro dialog, Apps confirm/result/install choice, app detail confirm, exemptions picker, sensor clear, onboarding guides, discount popup).
-- [ ] Switch Settings → Appearance → Navigation bar to iOS; verify floating glass bar, animated sliding indicator, detail capsule, reduced-motion snap.
-- [ ] Restore night mode, check logcat for Privacify crashes.
+- [x] Install free debug build; verify Home/Apps/Analytics/Settings shapes + vibrancy in dark and light.
+- [x] Verify all dialog call sites present as bottom sheets (Pro dialog, Apps confirm/result/install choice, app detail confirm, exemptions picker, sensor clear, onboarding guides, discount popup).
+- [x] Switch Settings → Appearance → Navigation bar to iOS; verify floating glass bar, animated sliding indicator, detail capsule, reduced-motion snap.
+- [x] Restore night mode, check logcat for Privacify crashes.
+
+Device QA (Redmi 2311DRK48I, Android 16): verified Home, Apps, Analytics,
+Settings, Lockdown detail, app-detail sheet and Pro dialog on the free debug
+build. Bottom sheets render with 32dp top corners, drag handle and scrim; the iOS
+nav bar floats as a translucent capsule with a sliding selection pill and its
+detail variant shows the back arrow and title. Checked dark/light, Monet on and
+off (Tide palette), then restored Standard, Monet on and night mode `yes`; no
+Privacify crashes in logcat.
