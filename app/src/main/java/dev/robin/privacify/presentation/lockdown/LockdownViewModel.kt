@@ -35,6 +35,11 @@ class LockdownViewModel(
 
     init {
         viewModelScope.launch {
+            lockdownUseCase.isActive.collectLatest { active ->
+                _state.update { it.copy(lockdownActive = active) }
+            }
+        }
+        viewModelScope.launch {
             rootPrivacyController.micDisabled.collectLatest { disabled ->
                 _state.update { it.copy(micKilled = disabled) }
             }
@@ -53,12 +58,11 @@ class LockdownViewModel(
 
 	fun toggleLockdown() {
 		viewModelScope.launch {
-			val newActive = !_state.value.lockdownActive
-			_state.update { it.copy(lockdownActive = newActive) }
-			if (newActive) {
-				lockdownUseCase.enableLockdown()
-			} else {
+			// The UI follows the verified isActive flow; never flip it optimistically.
+			if (lockdownUseCase.isActive.value) {
 				lockdownUseCase.disableLockdown()
+			} else {
+				lockdownUseCase.enableLockdown()
 			}
 			dev.robin.privacify.core.widget.LockdownWidgetProvider.updateAllWidgets(AppContextProvider.context)
 		}
@@ -68,6 +72,7 @@ class LockdownViewModel(
 		viewModelScope.launch {
 			val newState = !_state.value.micKilled
 			rootPrivacyController.setMicDisabled(newState)
+			dev.robin.privacify.core.widget.PrivacyControlsWidgetProvider.updateAllWidgets(AppContextProvider.context)
 		}
 	}
 
@@ -75,6 +80,7 @@ class LockdownViewModel(
         viewModelScope.launch {
             val newState = !_state.value.cameraKilled
             rootPrivacyController.setCameraDisabled(newState)
+            dev.robin.privacify.core.widget.PrivacyControlsWidgetProvider.updateAllWidgets(AppContextProvider.context)
         }
     }
 
@@ -82,6 +88,7 @@ class LockdownViewModel(
         viewModelScope.launch {
             val newState = !_state.value.locationKilled
             rootPrivacyController.setLocationDisabled(newState)
+            dev.robin.privacify.core.widget.PrivacyControlsWidgetProvider.updateAllWidgets(AppContextProvider.context)
         }
     }
 

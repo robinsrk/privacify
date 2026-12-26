@@ -413,7 +413,7 @@ class AndroidAppControlRepository(
 		}
 
 	private fun readSensorBlocked(packageName: String): Boolean? =
-		when (parseAppOpsMode(shell.run("appops get $packageName CAMERA"))) {
+		when (parseAppOpsMode(shell.run(AppControlCommands.sensorAccessState(packageName)))) {
 			AppOpsMode.IGNORE -> true
 			AppOpsMode.ALLOW, AppOpsMode.DEFAULT -> false
 			AppOpsMode.UNKNOWN -> null

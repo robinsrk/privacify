@@ -45,6 +45,8 @@ class DashboardViewModel(
 	private val _monthlyScores = MutableStateFlow<List<Int>>(List(30) { 0 })
 	val monthlyScores: StateFlow<List<Int>> = _monthlyScores
 
+	private var latestApps: List<AppPrivacyInfo> = emptyList()
+
 	init {
 		viewModelScope.launch {
 			rootManager.rootStatus.collectLatest { rooted ->
@@ -75,7 +77,16 @@ class DashboardViewModel(
 			}
 		}
 		viewModelScope.launch {
+			lockdownUseCase.isActive.collectLatest { active ->
+				mutableState.update { current ->
+					val updated = current.copy(lockdownEnabled = active)
+					if (latestApps.isNotEmpty()) computeFromApps(updated, latestApps) else updated
+				}
+			}
+		}
+		viewModelScope.launch {
 			permissionScanner.apps.collectLatest { apps ->
+				latestApps = apps
 				mutableState.update { current ->
 					computeFromApps(current, apps)
 				}
@@ -151,16 +162,10 @@ class DashboardViewModel(
 	private fun toggleLockdown() {
 		if (!hasShellAccess()) return
 		viewModelScope.launch {
-			if (state.value.lockdownEnabled) {
+			if (lockdownUseCase.isActive.value) {
 				lockdownUseCase.disableLockdown()
-				mutableState.update { current ->
-					current.copy(lockdownEnabled = false)
-				}
 			} else {
 				lockdownUseCase.enableLockdown()
-				mutableState.update { current ->
-					current.copy(lockdownEnabled = true)
-				}
 			}
 			dev.robin.privacify.core.widget.LockdownWidgetProvider.updateAllWidgets(
 				dev.robin.privacify.core.utils.AppContextProvider.context
@@ -191,11 +196,7 @@ class DashboardViewModel(
 		if (score > 100) score = 100
 		if (score < 0) score = 0
 
-		val status = when {
-			score >= 90 -> "System integrity verified. No unauthorized access detected."
-			score >= 75 -> "Moderate risk detected. Review high permission apps."
-			else -> "High risk detected. Lockdown recommended."
-		}
+		val status = dashboardStatusForScore(score)
 
 		val totalPermissions = micApps.size + cameraApps.size + locationApps.size
 

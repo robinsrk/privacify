@@ -6,33 +6,81 @@ import org.junit.Test
 
 class AppControlCommandsTest {
     @Test fun uninstallUsesUserZero() {
-        assertEquals("pm uninstall --user 0 com.example.app", AppControlCommands.uninstall("com.example.app"))
+        assertEquals("pm uninstall --user 0 'com.example.app'", AppControlCommands.uninstall("com.example.app"))
     }
 
     @Test fun freezeAndUnfreeze() {
-        assertEquals("pm disable-user --user 0 com.example.app", AppControlCommands.freeze("com.example.app"))
-        assertEquals("pm enable --user 0 com.example.app", AppControlCommands.unfreeze("com.example.app"))
+        assertEquals("pm disable-user --user 0 'com.example.app'", AppControlCommands.freeze("com.example.app"))
+        assertEquals("pm enable --user 0 'com.example.app'", AppControlCommands.unfreeze("com.example.app"))
     }
 
     @Test fun clearCacheUsesCacheOnlyFromApi30() {
-        assertEquals("pm clear --cache-only com.example.app", AppControlCommands.clearCache("com.example.app", 30))
-        assertEquals("rm -rf /data/user/0/com.example.app/cache/*", AppControlCommands.clearCache("com.example.app", 29))
+        assertEquals("pm clear --cache-only 'com.example.app'", AppControlCommands.clearCache("com.example.app", 30))
+        assertEquals("rm -rf '/data/user/0/com.example.app/cache'/*", AppControlCommands.clearCache("com.example.app", 29))
     }
 
     @Test fun installQuotesThePath() {
         assertEquals(
-            "pm install -r \"/tmp/x app.apk\"",
+            "pm install -r '/tmp/x app.apk'",
             AppControlCommands.install("/tmp/x app.apk"),
+        )
+        assertEquals(
+            "pm install-multiple -r '/tmp/a.apk' '/tmp/b c.apk'",
+            AppControlCommands.installMultiple(listOf("/tmp/a.apk", "/tmp/b c.apk")),
+        )
+    }
+
+    @Test fun shellQuoteNeutralisesCommandSubstitution() {
+        assertEquals(
+            "'com.example'\\''; touch /sdcard/pwned; echo '\\'''",
+            AppControlCommands.shellQuote("com.example'; touch /sdcard/pwned; echo '"),
+        )
+        assertEquals(
+            "'com.\$(id).apk'",
+            AppControlCommands.shellQuote("com.\$(id).apk"),
+        )
+    }
+
+    @Test fun everyDynamicArgumentIsQuoted() {
+        val hostilePackage = "com.example; touch /sdcard/pwned #"
+        val hostilePermission = "android.permission.CAMERA'; id; echo '"
+        val hostilePath = "/tmp/evil'\"\$(id).apk"
+
+        listOf(
+            AppControlCommands.uninstall(hostilePackage),
+            AppControlCommands.freeze(hostilePackage),
+            AppControlCommands.unfreeze(hostilePackage),
+            AppControlCommands.clearCache(hostilePackage, 30),
+            AppControlCommands.clearCache(hostilePackage, 29),
+            AppControlCommands.clearData(hostilePackage),
+            AppControlCommands.forceStop(hostilePackage),
+            AppControlCommands.sensorAccess(hostilePackage, true),
+            AppControlCommands.sensorAccessState(hostilePackage),
+            AppControlCommands.revoke(hostilePackage, hostilePermission),
+            AppControlCommands.revoke("com.example.app", hostilePermission),
+            AppControlCommands.install(hostilePath),
+            AppControlCommands.installMultiple(listOf(hostilePath)),
+        ).forEach { command ->
+            assertTrue("unquoted command: $command", command.contains("'"))
+        }
+
+        val revoke = AppControlCommands.revoke(hostilePackage, hostilePermission)
+        assertTrue(revoke.endsWith(" 'android.permission.CAMERA'\\''; id; echo '\\'''"))
+        val install = AppControlCommands.install(hostilePath)
+        assertTrue(install.endsWith(" '/tmp/evil'\\''\"\$(id).apk'"))
+        assertEquals(
+            "appops get 'com.example.app' CAMERA",
+            AppControlCommands.sensorAccessState("com.example.app"),
         )
     }
 
     @Test fun sensorAccessTogglesEverySensitiveOp() {
         val blocked = AppControlCommands.sensorAccess("com.example.app", true)
         listOf("CAMERA", "RECORD_AUDIO", "COARSE_LOCATION", "FINE_LOCATION", "BODY_SENSORS").forEach {
-            assertTrue(blocked.contains("appops set com.example.app $it ignore"))
+            assertTrue(blocked.contains("appops set 'com.example.app' $it ignore"))
         }
         val allowed = AppControlCommands.sensorAccess("com.example.app", false)
-        assertTrue(allowed.contains("appops set com.example.app CAMERA allow"))
+        assertTrue(allowed.contains("appops set 'com.example.app' CAMERA allow"))
     }
 
     @Test fun parsePmOutcomes() {

@@ -9,17 +9,10 @@ import android.graphics.Color
 import android.widget.RemoteViews
 import dev.robin.privacify.R
 import dev.robin.privacify.core.security.PrivacyControllersProvider
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class PrivacyControlsWidgetProvider : AppWidgetProvider() {
 
     companion object {
-        private const val ACTION_TOGGLE_MIC = "dev.robin.privacify.action.TOGGLE_MIC"
-        private const val ACTION_TOGGLE_CAMERA = "dev.robin.privacify.action.TOGGLE_CAMERA"
-        private const val ACTION_TOGGLE_LOCATION = "dev.robin.privacify.action.TOGGLE_LOCATION"
-
         private const val COLOR_ACTIVE = "#94A3B8"
         private const val COLOR_BLOCKED = "#10B981"
 
@@ -47,14 +40,14 @@ class PrivacyControlsWidgetProvider : AppWidgetProvider() {
                 setSensorStatus(views, R.id.widget_camera_status, cameraBlocked)
                 setSensorStatus(views, R.id.widget_location_status, locationBlocked)
 
-                val micIntent = Intent(context, PrivacyControlsWidgetProvider::class.java).apply {
-                    action = ACTION_TOGGLE_MIC
+                val micIntent = Intent(context, WidgetActionReceiver::class.java).apply {
+                    action = WidgetActionReceiver.ACTION_TOGGLE_MIC
                 }
-                val cameraIntent = Intent(context, PrivacyControlsWidgetProvider::class.java).apply {
-                    action = ACTION_TOGGLE_CAMERA
+                val cameraIntent = Intent(context, WidgetActionReceiver::class.java).apply {
+                    action = WidgetActionReceiver.ACTION_TOGGLE_CAMERA
                 }
-                val locationIntent = Intent(context, PrivacyControlsWidgetProvider::class.java).apply {
-                    action = ACTION_TOGGLE_LOCATION
+                val locationIntent = Intent(context, WidgetActionReceiver::class.java).apply {
+                    action = WidgetActionReceiver.ACTION_TOGGLE_LOCATION
                 }
 
                 views.setOnClickPendingIntent(
@@ -98,36 +91,5 @@ class PrivacyControlsWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         updateWidget(context, appWidgetManager, appWidgetIds)
-    }
-
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        val controller = PrivacyControllersProvider.rootPrivacyController
-        when (intent.action) {
-            ACTION_TOGGLE_MIC -> {
-                CoroutineScope(Dispatchers.IO).launch {
-                    try {
-                        controller.setMicDisabled(!controller.micDisabled.value)
-                        updateAllWidgets(context)
-                    } catch (_: Exception) {}
-                }
-            }
-            ACTION_TOGGLE_CAMERA -> {
-                CoroutineScope(Dispatchers.IO).launch {
-                    try {
-                        controller.setCameraDisabled(!controller.cameraDisabled.value)
-                        updateAllWidgets(context)
-                    } catch (_: Exception) {}
-                }
-            }
-            ACTION_TOGGLE_LOCATION -> {
-                CoroutineScope(Dispatchers.IO).launch {
-                    try {
-                        controller.setLocationDisabled(!controller.locationDisabled.value)
-                        updateAllWidgets(context)
-                    } catch (_: Exception) {}
-                }
-            }
-        }
     }
 }

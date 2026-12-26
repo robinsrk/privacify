@@ -207,7 +207,7 @@ private fun LockdownHero(active: Boolean) {
             )
             Text(
                 text = if (active) {
-                    "Every sensor is blocked and the device stays quiet until you turn it off."
+                    "The microphone, camera and location are blocked until you turn it off."
                 } else {
                     "Block the microphone, camera and location in a single step."
                 },

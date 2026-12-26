@@ -577,7 +577,7 @@ private fun ProtectionSection(
 
 private fun lockdownSubtitle(isActive: Boolean, hasAccess: Boolean, shellType: String): String {
 	val base = when {
-		isActive -> "All sensors blocked · DND enabled"
+		isActive -> "All sensors blocked"
 		hasAccess -> "Instantly block all sensors"
 		else -> "Requires ${if (shellType == "shizuku") "Shizuku" else "root"} access"
 	}

@@ -10,37 +10,56 @@ object AppControlCommands {
 		"BODY_SENSORS"
 	)
 
-	fun uninstall(packageName: String): String = "pm uninstall --user 0 $packageName"
+	/**
+	 * Quotes one argument for a POSIX shell.
+	 *
+	 * Every dynamic argument (package name, permission, APK path) passes through
+	 * here so a name containing spaces, quotes, `$()` or backticks is data, never
+	 * shell syntax.
+	 */
+	fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
 
-	fun freeze(packageName: String): String = "pm disable-user --user 0 $packageName"
+	fun uninstall(packageName: String): String =
+		"pm uninstall --user 0 ${shellQuote(packageName)}"
 
-	fun unfreeze(packageName: String): String = "pm enable --user 0 $packageName"
+	fun freeze(packageName: String): String =
+		"pm disable-user --user 0 ${shellQuote(packageName)}"
+
+	fun unfreeze(packageName: String): String =
+		"pm enable --user 0 ${shellQuote(packageName)}"
 
 	fun clearCache(packageName: String, sdkInt: Int): String =
 		if (sdkInt >= 30) {
-			"pm clear --cache-only $packageName"
+			"pm clear --cache-only ${shellQuote(packageName)}"
 		} else {
-			"rm -rf /data/user/0/$packageName/cache/*"
+			"rm -rf ${shellQuote("/data/user/0/$packageName/cache")}/*"
 		}
 
-	fun clearData(packageName: String): String = "pm clear $packageName"
+	fun clearData(packageName: String): String =
+		"pm clear ${shellQuote(packageName)}"
 
-	fun forceStop(packageName: String): String = "am force-stop $packageName"
+	fun forceStop(packageName: String): String =
+		"am force-stop ${shellQuote(packageName)}"
 
-	fun install(apkPath: String): String = "pm install -r \"$apkPath\""
+	fun install(apkPath: String): String =
+		"pm install -r ${shellQuote(apkPath)}"
 
 	fun installMultiple(apkPaths: List<String>): String =
-		"pm install-multiple -r " + apkPaths.joinToString(" ") { "\"$it\"" }
+		"pm install-multiple -r " + apkPaths.joinToString(" ") { shellQuote(it) }
 
 	fun sensorAccess(packageName: String, blocked: Boolean): String {
 		val mode = if (blocked) "ignore" else "allow"
+		val quotedPackage = shellQuote(packageName)
 		return SENSOR_OPS.joinToString("; ") { op ->
-			"appops set $packageName $op $mode"
+			"appops set $quotedPackage $op $mode"
 		}
 	}
 
+	fun sensorAccessState(packageName: String): String =
+		"appops get ${shellQuote(packageName)} CAMERA"
+
 	fun revoke(packageName: String, permission: String): String =
-		"pm revoke --user 0 $packageName $permission"
+		"pm revoke --user 0 ${shellQuote(packageName)} ${shellQuote(permission)}"
 }
 
 sealed interface PmOutcome {

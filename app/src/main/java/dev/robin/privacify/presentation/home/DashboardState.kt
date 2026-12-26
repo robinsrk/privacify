@@ -2,7 +2,7 @@ package dev.robin.privacify.presentation.home
 
 data class DashboardUiState(
 	val privacyScore: Int = 100,
-	val statusSubtitle: String = "System integrity verified. No unauthorized access detected.",
+	val statusSubtitle: String = "Reviewing app permissions...",
 	val totalApps: Int = 0,
 	val totalPermissions: Int = 0,
 	val highRiskCount: Int = 0,

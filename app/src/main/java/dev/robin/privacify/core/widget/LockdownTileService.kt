@@ -24,21 +24,25 @@ class LockdownTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        scope.launch {
-            try {
-                val useCase = PrivacyControllersProvider.lockdownUseCase
-                val active = useCase.isActive.value
-                if (active) {
-                    useCase.disableLockdown()
-                    Log.d(TAG, "Lockdown disabled via tile")
-                } else {
-                    useCase.enableLockdown()
-                    Log.d(TAG, "Lockdown enabled via tile")
+        // Lockdown touches system settings and may need the user present; run
+        // through unlockAndRun so tapping the tile on the lock screen works.
+        unlockAndRun {
+            scope.launch {
+                try {
+                    val useCase = PrivacyControllersProvider.lockdownUseCase
+                    if (useCase.isActive.value) {
+                        useCase.disableLockdown()
+                        Log.d(TAG, "Lockdown disabled via tile")
+                    } else {
+                        useCase.enableLockdown()
+                        Log.d(TAG, "Lockdown enabled via tile")
+                    }
+                    updateTile()
+                    LockdownWidgetProvider.updateAllWidgets(this@LockdownTileService)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to toggle lockdown from tile", e)
+                    updateTile()
                 }
-                updateTile()
-                LockdownWidgetProvider.updateAllWidgets(this@LockdownTileService)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to toggle lockdown from tile", e)
             }
         }
     }

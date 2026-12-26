@@ -8,15 +8,10 @@ import android.content.Intent
 import android.widget.RemoteViews
 import dev.robin.privacify.R
 import dev.robin.privacify.core.security.PrivacyControllersProvider
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class LockdownWidgetProvider : AppWidgetProvider() {
 
     companion object {
-        private const val ACTION_TOGGLE_LOCKDOWN = "dev.robin.privacify.action.TOGGLE_LOCKDOWN"
-
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(
@@ -47,8 +42,8 @@ class LockdownWidgetProvider : AppWidgetProvider() {
                     else android.graphics.Color.parseColor("#94A3B8")
                 )
 
-                val toggleIntent = Intent(context, LockdownWidgetProvider::class.java).apply {
-                    action = ACTION_TOGGLE_LOCKDOWN
+                val toggleIntent = Intent(context, WidgetActionReceiver::class.java).apply {
+                    action = WidgetActionReceiver.ACTION_TOGGLE_LOCKDOWN
                 }
                 val pendingIntent = PendingIntent.getBroadcast(
                     context,
@@ -69,23 +64,5 @@ class LockdownWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         updateWidget(context, appWidgetManager, appWidgetIds)
-    }
-
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (ACTION_TOGGLE_LOCKDOWN == intent.action) {
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    val useCase = PrivacyControllersProvider.lockdownUseCase
-                    if (useCase.isActive.value) {
-                        useCase.disableLockdown()
-                    } else {
-                        useCase.enableLockdown()
-                    }
-                    updateAllWidgets(context)
-                } catch (_: Exception) {
-                }
-            }
-        }
     }
 }

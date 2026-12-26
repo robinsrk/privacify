@@ -9,9 +9,9 @@
 <h1 align="center">Privacify</h1>
 
 <p align="center">
-  <strong>Privacy Control Center</strong> — monitor app permissions, track sensor usage, and secure your device.
+  <strong>Privacy Control Center</strong> — monitor app permissions, review sensor history, and secure your device.
   <br />
-  All data stays on your device. No ads, no tracking, no analytics.
+  Your app data stays on your device. No ads, no tracking, no analytics.
 </p>
 
 <p align="center">
@@ -54,27 +54,27 @@ https://github.com/user-attachments/assets/36bd5212-9024-4792-94d7-86a14e81eb59
 
 | Feature | Description |
 |---------|-------------|
-| **Privacy Dashboard** | Real-time privacy score, sensor overview and the state of every kill switch |
-| **Permission Scanner** | Rates every installed app by the sensitive permissions it holds |
-| **App Monitoring** | Tracks microphone, camera and location access across all installed apps |
-| **Sensor History** | A local log of sensor use, grouped by day, so nothing goes unnoticed |
-| **Permission Analytics** | Grants and risk levels broken down by permission type |
-| **Quick Settings Tile** | One-tap lockdown toggle from the notification shade |
-| **Home Screen Widget** | Lockdown toggle widget with live status |
+| **Privacy Dashboard** | Local risk score based on the permissions held by installed apps and the state of the local kill switches |
+| **Permission Scanner** | Rates installed apps by the sensitive permissions they request |
+| **Permission Analytics** | Shows permission grants and risk levels broken down by permission type |
+| **App Details** | Shows an app's requested permissions, risk level and available actions |
+| **APK & Bundle Installer** | Opens `.apk`, `.apks`, `.apkm` and `.xapk` files with Privacify; bundles install through root/Shizuku, single APKs can be handed to the system installer |
 
 ### ⚡ Advanced Mode (Root/Shizuku)
 
 | Feature | Description |
 |---------|-------------|
 | **Hardware Kill Switches** | Block the microphone, camera and location at the system level |
-| **Lockdown Mode** | Instant system-wide sensor deactivation with panic button |
-| **AppOps Management** | Fine-grained permission control per app through AppOps |
-| **Auto-Guard** ⭐ | Releases a kill switch only while a sensor is genuinely in use, then re-blocks and verifies it — even after sleep, restarts or root hiccups |
+| **Lockdown Mode** | Blocks all three sensors together; the active state is only shown after the sensor state is verified |
+| **App Control** | Freeze/unfreeze apps, clear cache or data, force-stop, revoke permissions and manage per-app sensor access through AppOps |
+| **Quick Settings Tile & Widgets** | Lockdown tile and home-screen widgets for lockdown and kill switches (verified through root/Shizuku) |
 
 ### 💎 Pro
 
 | Feature | Description |
 |---------|-------------|
+| **Auto-Guard** ⭐ | Releases a kill switch only while a sensor is genuinely in use, then re-blocks and verifies it — even after sleep, restarts or root hiccups |
+| **Sensor History** | Local log of microphone, camera and location use written by Auto-Guard and grouped by day |
 | **App Icons** | Swap the launcher icon for Incognito, Padlock, Blind spot or Shield |
 | **Extra Palettes** | Ember and Forest accent palettes on top of Tide and Zen |
 | **Update Check** | Reads the latest Pro release from the Patreon post and offers the download |
@@ -95,19 +95,33 @@ https://github.com/user-attachments/assets/36bd5212-9024-4792-94d7-86a14e81eb59
 
 ## 🔐 Permissions
 
+### Base permissions (free and Pro builds)
+
 | Permission | Reason |
 |------------|--------|
-| `PACKAGE_USAGE_STATS` | Detect which apps are currently active to apply privacy rules |
-| `QUERY_ALL_PACKAGES` | List all installed apps for permission scanning |
-| `POST_NOTIFICATIONS` | Alert you when apps access camera or microphone |
-| `FOREGROUND_SERVICE` | Run background monitoring and automation |
-| `FOREGROUND_SERVICE_SPECIAL_USE` | Required for ongoing sensor monitoring service |
-| `RECEIVE_BOOT_COMPLETED` | Restart automation service after device reboot |
-| `INTERNET` | Required by Shizuku for inter-process communication |
-| `ACCESS_NETWORK_STATE` | Required by Shizuku for network state queries |
-| `INTERACT_ACROSS_USERS_FULL` | Required by Shizuku for multi-user support |
-| `WAKE_LOCK` | Keep device awake during critical operations |
-| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Allow user to exempt app from battery optimization |
+| `PACKAGE_USAGE_STATS` | Special app access. Onboarding checks whether it is granted, and Pro Auto-Guard reads recent usage as a fallback to identify the foreground app |
+| `QUERY_ALL_PACKAGES` | List installed apps for the permission scanner and app picker |
+| `POST_NOTIFICATIONS` | Show install progress/result notifications and the Pro Auto-Guard foreground-service notification |
+| `FOREGROUND_SERVICE` | Required to run foreground services |
+| `FOREGROUND_SERVICE_DATA_SYNC` | Keeps `InstallService` alive while an APK or bundle installs in the background |
+| `REQUEST_INSTALL_PACKAGES` | Hand APK files to the installation flow |
+| `REQUEST_DELETE_PACKAGES` | Open the system uninstall confirmation dialog from app control |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Open the system prompt/settings so Auto-Guard can be exempted from battery optimization |
+| `rikka.shizuku.permission.V3` | Shizuku API v3 client permission required to talk to Shizuku Manager |
+| `INTERACT_ACROSS_USERS_FULL` | Declared because the bundled `rikka.shizuku.ShizukuProvider` component is protected by this system permission; it is not requested from the user and grants no ordinary app access |
+
+The Shizuku library also merges `moe.shizuku.manager.permission.API_V23` (compatibility with older Shizuku Manager versions), and AndroidX Core adds its internal signature permission `dev.robin.privacify.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` for non-exported dynamic receivers.
+
+### Pro build only
+
+| Permission | Reason |
+|------------|--------|
+| `INTERNET` | The Pro update check reads the latest release from Patreon's public post API/page. The free build does not declare this permission |
+| `FOREGROUND_SERVICE_SPECIAL_USE` | Runs the Auto-Guard monitoring service |
+| `RECEIVE_BOOT_COMPLETED` | Restart Auto-Guard after a reboot or app update |
+| `USE_EXACT_ALARM` | Schedule exact restore-check alarms while the device is in Doze |
+
+`ACCESS_NETWORK_STATE` and `WAKE_LOCK` are not declared: the app does not use them.
 
 ---
 
@@ -125,8 +139,21 @@ https://github.com/user-attachments/assets/36bd5212-9024-4792-94d7-86a14e81eb59
 
 - **No ads** — zero advertising SDKs
 - **No tracking** — no analytics, crash reporting or telemetry
-- **Local by default** — permissions, sensor history and settings stay in DataStore on your device
-- **One outbound request** — only the Pro update check asks the Patreon post for the latest version; nothing about you or your device is sent
+- **Local storage** — settings and sensor history stay in app-private storage on your device; Android backup and device-to-device transfer are disabled (`android:allowBackup="false"` plus explicit exclude rules)
+- **No network in the free build** — the free build neither declares `INTERNET` nor makes network requests
+- **One outbound request in Pro** — the Pro update check sends an HTTPS `GET` to Patreon's public post API (`https://www.patreon.com/api/posts/159119797`, with the post page as fallback) once when the app comes to the foreground and when you tap "Check for updates". It sends no account, advertising or device identifiers; only the standard HTTP request (including your IP address and the User-Agent header) reaches Patreon
+
+### What is stored locally
+
+| Data | Storage |
+|------|---------|
+| Theme settings | Jetpack DataStore Preferences (`theme_prefs`) |
+| Onboarding completion | Jetpack DataStore Preferences (`onboarding`) |
+| App preferences, kill-switch intent, Auto-Guard settings, exemptions | `SharedPreferences` (`privacify_prefs`) |
+| Lockdown state | `SharedPreferences` (`lockdown_prefs`) |
+| Shell preference | `SharedPreferences` (`shizuku_prefs`) |
+| Sensor history (Pro) | JSON file `sensor_log.json` in the app-private files directory, capped at 200 events |
+| Temporary install/share files | App-private cache and app-specific external files directories; removed after use or by stale-file cleanup |
 
 ---
 
@@ -138,9 +165,9 @@ https://github.com/user-attachments/assets/36bd5212-9024-4792-94d7-86a14e81eb59
 | **UI** | Jetpack Compose + Material 3 Expressive |
 | **Architecture** | MVVM with StateFlow |
 | **DI** | Manual dependency injection via providers |
-| **Storage** | DataStore Preferences |
+| **Storage** | DataStore Preferences, SharedPreferences and a local JSON log |
 | **Theming** | Material 3 Expressive, dynamic color, AMOLED, palettes |
-| **Root access** | Shizuku API |
+| **Privileged access** | Root shell (`su`) and Shizuku API |
 | **Min SDK** | 26 |
 | **Target SDK** | 34 |
 
