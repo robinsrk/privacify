@@ -1,0 +1,6 @@
+• Limited-time offer: 50% off Privacify Pro on Patreon until January 13
+• Auto Guard keeps location on while an app is actively using it
+• Pro: incoming calls keep the microphone working even on a locked phone
+• Clearer Analytics dashboard and Apps filters with plain-language risk labels
+• New soft vibrant colours, sheet-style dialogs and a floating bottom bar
+• Security and privacy hardening for installs, widgets, lockdown and backups
